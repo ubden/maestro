@@ -245,6 +245,7 @@ OTO_DISI = re.compile(
     r"|maestro-git(?![\w-])"
     r"|maestro-gizli(?![\w-])"
     r"|maestro-arac(?![\w-])"
+    r"|maestro-ajan\s+['\"]?adim-onayli\b"           # gönderen / para harcayan / silen düğmeye basar
     r"|maestro-secret\s+(?:ssh|run|with-key)(?![\w-])"
     r"|(?<![\w-])sudo\b", re.I)
 # MCP araç adının sözcükleri (mcp__claude_ai_Gmail__send_message → gmail, send, message; addCommentToJiraIssue → add,
@@ -266,6 +267,7 @@ OKUMA_SOZCUK = frozenset({"get", "list", "read", "search", "show", "describe", "
 # kapısının kendisi, kimlikler ve anahtarlar (HER_ZAMAN_KORUMA; kapının kodunu kuran SURUM_ISI). Ortak'ın kendi kartları (beceri, WhatsApp, dış e-posta) ayrıdır.
 DIS_ILETI = re.compile(r"maestro-api\s+(?:POST|PUT|PATCH|DELETE)\s+chatwoot|maestro-api\s+(?:POST|PUT|PATCH)\s+['\"]?[\w-]*(?:slack|postiz|forum|whatsapp|twilio|resend|telegram)"
                        r"|maestro-paylas\s+(?!--liste\b|--sil\b|-h\b|--help\b)\S"
+                       r"|maestro-ajan\s+['\"]?adim-onayli\b"   # bilgisayardaki "Gönder", "Yayınla", "Satın al", "Sil" düğmesi
                        # hedefi yazılmış Slack dosyası; hedefsizi sahibin kendi DM'ine gider, iletinin kendisi değildir
                        r"|(?<![\w-])maestro-slack-dosya(?![\w-])(?:(?!maestro-slack-dosya)[\s\S])*?\s['\"]?--k"
                        + TARAYICI_TEKRAR +

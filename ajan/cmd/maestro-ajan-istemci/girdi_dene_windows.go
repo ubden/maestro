@@ -45,7 +45,7 @@ import (
 	"github.com/ubden/maestro/protokol"
 )
 
-const girdiDeneKullanim = `Kullanım: maestro-ajan-istemci girdi-dene [--ekran] [--girdi] [--ses] [--json]   (geliştirme)
+const girdiDeneKullanim = `Kullanım: maestro-ajan-istemci girdi-dene [--ekran] [--girdi] [--oge] [--ses] [--json]   (geliştirme)
 
   Aşama 9 gerçek makine denetimleri (seçenek verilmezse hepsi):
   --ekran  bütün masaüstünün ekran görüntüsü (ölçek 1 PNG, 0.5 PNG, 0.5 JPEG): süre, boyut,
@@ -53,6 +53,7 @@ const girdiDeneKullanim = `Kullanım: maestro-ajan-istemci girdi-dene [--ekran] 
   --girdi  kendi geçici penceresinde: odak, Türkçe/emoji metin yazıp geri okuma (bayt bayt),
            Ctrl+A ile değiştirme, düğmeye tık, taşı/boyut/küçült/geri, yazma hızı; imleç geri
            konur, değiştirici tuşların bırakıldığı denetlenir. Odak alınamazsa girdi verilmez.
+  --oge    kendi geçici penceresinde: ögeleri oku, alana yazıp doğrula, düğmeye bas; imleç oynamaz.
   --ses    ses düzeyini okuyup aynı düzeye yeniden ayarlar ve geri okur (sessiz durumu değişmez).
 `
 
@@ -316,13 +317,14 @@ func girdiDene(arg []string) int {
 	fs := flag.NewFlagSet("girdi-dene", flag.ContinueOnError)
 	ekranD := fs.Bool("ekran", false, "ekran görüntüsü ölçümü ve pencere sayısı")
 	girdiD := fs.Bool("girdi", false, "kendi penceresinde klavye/fare/pencere denetimleri")
+	ogeD := fs.Bool("oge", false, "kendi penceresinde öge okuma ve adım dizisi")
 	sesD := fs.Bool("ses", false, "ses düzeyini aynı değere yeniden ayarla")
 	fs.Usage = func() { fmt.Fprint(os.Stderr, girdiDeneKullanim) }
 	if err := fs.Parse(arg); err != nil {
 		return cikisKullanim
 	}
-	if !*ekranD && !*girdiD && !*sesD {
-		*ekranD, *girdiD, *sesD = true, true, true
+	if !*ekranD && !*girdiD && !*ogeD && !*sesD {
+		*ekranD, *girdiD, *ogeD, *sesD = true, true, true, true
 	}
 	gdSetProcessDpiCtx.Call(^uintptr(3)) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4): pencere px = kumanda px
 	arka := kumanda.Gercek()
@@ -342,6 +344,9 @@ func girdiDene(arg []string) int {
 	}
 	if *girdiD {
 		girdiDeneAdimlari(k, r)
+	}
+	if *ogeD {
+		ogeDene(k, r)
 	}
 	if *sesD {
 		sesDene(k, r)
@@ -541,6 +546,59 @@ func girdiDeneAdimlari(k *kumanda.Kumanda, r *gdRapor) {
 	time.Sleep(300 * time.Millisecond)
 	ik, _, _ = gdIsIconic.Call(p.kok)
 	r.yaz(err == nil && ik == 0, "geri: simge durumundan çıktı %v (%v)", ik == 0, err)
+}
+
+// ogeDene, numarali ogeleri ve adim dizisini gecici pencerede dener: fare ve
+// klavye olayi uretilmez, imlec oynamaz.
+func ogeDene(k *kumanda.Kumanda, r *gdRapor) {
+	fmt.Println("== öge (yalnız bu komutun geçici penceresinde; imleç oynamaz)")
+	mon, _, err := ekran.Monitorler()
+	if err != nil || len(mon) == 0 {
+		r.yaz(false, "monitörler okunamadı: %v", err)
+		return
+	}
+	p, err := pencereAc(mon[0].Calisma.Sol+40, mon[0].Calisma.Ust+40, 560, 300)
+	if err != nil {
+		r.yaz(false, "%v", err)
+		return
+	}
+	defer p.kapat()
+	sec := protokol.PencereSecici{Tutamac: ekran.TutamacYaz(p.kok)}
+	var s protokol.OgelerSonuc
+	if _, err := gorev(k, protokol.TurOgeler, protokol.OgelerArg{PencereSecici: sec}, &s); err != nil {
+		r.yaz(false, "ögeler: %v", err)
+		return
+	}
+	alan, dugme := 0, 0
+	for _, o := range s.Ogeler {
+		for _, i := range o.Islemler {
+			switch {
+			case i == protokol.AdimYaz && alan == 0:
+				alan = o.No
+			case i == protokol.AdimBas && o.Bolge == p.bolge(p.dugme):
+				dugme = o.No
+			}
+		}
+	}
+	r.yaz(alan > 0 && dugme > 0, "ögeler: %d öge %d ms; alan #%d, düğme #%d", len(s.Ogeler), s.SureMs, alan, dugme)
+	if alan == 0 || dugme == 0 {
+		return
+	}
+	metin := "Merhaba dünya: İıŞşĞğÜüÖöÇç «€» 😀"
+	var a protokol.AdimlarSonuc
+	_, err = gorev(k, protokol.TurAdimlar, protokol.AdimlarArg{PencereSecici: sec, Ogeler: true, Adimlar: []protokol.Adim{
+		{Is: protokol.AdimYaz, Oge: alan, Metin: metin}, {Is: protokol.AdimBas, Oge: dugme}, {Is: protokol.AdimBekle, Kosul: protokol.BekleDurul}}}, &a)
+	for _, x := range a.Adimlar {
+		r.bilgi("%d. %s (%s) %d ms %s%s", x.No, x.Is, x.Yontem, x.SureMs, x.Not, x.Ileti)
+	}
+	r.yaz(err == nil && p.metniOku() == metin && p.tik.Load() == 1, "adımlar: alan %v, düğme %d kez, toplam %d ms (%v)", p.metniOku() == metin, p.tik.Load(), a.SureMs, err)
+	// Imlec burada olculmez: sahibi o sirada fareyi oynatiyor olabilir. Fare yolu secilmedigi yeter.
+	// Cok satirli EDIT deger kalibi vermez, oraya klavyeyle yazilir.
+	faresiz := true
+	for _, x := range a.Adimlar {
+		faresiz = faresiz && x.Yontem != "fare"
+	}
+	r.yaz(faresiz, "fare olayı üretilmedi")
 }
 
 func yakin(a, b protokol.Dikdortgen, pay int) bool {

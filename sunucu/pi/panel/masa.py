@@ -1106,7 +1106,7 @@ def ses_haritasi_coz(metin):
 # izin listesiyle aynı sınıfı tanımlar ama ondan bağımsızdır (kart, izin listesine uymayan bir yazımla gelmiş olabilir:
 # tek tırnaklı ajan adı gibi). Bilerek dar: kabuk işleci, değişken, yönlendirme, merkez/veri bayrağı, üzerine yazma,
 # dosyayı açma (--ac), hedef klasör seçimi yoksa ve komut tam olarak tanınıyorsa True. fare ve klavye (ajan 0.7.11
-# yayınlanınca kartsız olacak) burada YOK: sınırlı turda kart ister.
+# yayınlanınca kartsız olacak) ile adim / adim-onayli (ajan 0.9.0) burada YOK: sınırlı turda kart ister.
 GUNDELIK_TV = frozenset({"liste", "durum", "uygulamalar", "bul", "ekran", "tus", "ac", "kapat", "ses", "uyut", "uyandir",
                          "baglanti", "yaz"})
 GUNDELIK_KISAYOL = frozenset({"ses_ac", "ses_kis", "ses_sessiz", "ses_ayarla", "ses_durum", "medya_oynat_duraklat",
@@ -1114,7 +1114,7 @@ GUNDELIK_KISAYOL = frozenset({"ses_ac", "ses_kis", "ses_sessiz", "ses_ayarla", "
                               "uygulama_degistir", "pencere_kucult", "pencere_tam_ekran", "adres_ac"})
 GUNDELIK_PENCERE = frozenset({"odakla", "kucult", "tasi", "monitor", "sonraki_monitor", "onceki_monitor", "buyut", "geri",
                               "boyut", "yasla_sol", "yasla_sag", "yasla_ust", "yasla_alt"})
-GUNDELIK_YALIN = frozenset({"ekran", "pencereler", "oturumlar", "uyandir", "kilitle"})
+GUNDELIK_YALIN = frozenset({"ekran", "pencereler", "ogeler", "oturumlar", "uyandir", "kilitle"})
 INDIR_PI_HEDEF = os.path.join(os.path.expanduser("~"), "maestro", "gelen", "")          # panel kullanıcısının gelen klasörü
 _INDIR_PI_KISA = re.compile(r"(?:^|\s)~/maestro/gelen/(?=\s|$)")                        # tırnaksız ~: kabuk aynı yola açar (tırnaklıysa açmaz)
 _KABUK_ISLECI = re.compile(r"[;&|`$<>(){}\\\n\r]")
@@ -1122,7 +1122,7 @@ _KABUK_ISLECI = re.compile(r"[;&|`$<>(){}\\\n\r]")
 _DEGERLI = frozenset({"--kaynak", "--zaman-asimi", "--oturum", "--yon", "--sessiz", "--metin", "--hedef", "--hedef-arg",
                       "--monitor", "--bolge", "--olcek", "--en-buyuk", "--kalite", "-o", "--tutamac", "--baslik", "--surec",
                       "--x", "--y", "--genislik", "--yukseklik", "--ajan", "--kaynak-ajan", "--uzerinden", "--ag", "--bekle",
-                      "--sure", "--tekrar", "--uygulama", "--n"})
+                      "--sure", "--tekrar", "--uygulama", "--n", "--ara", "--en-cok"})
 _YASAK_BAYRAK = re.compile(r"-{1,2}(merkez|veri|ustune-yaz|ac|hedef-yol)(=.*)?")
 
 

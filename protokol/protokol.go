@@ -456,6 +456,8 @@ func VarsayilanZamanAsimi(tur string) int {
 		return VarsayilanClaudeZamanAsimiSn
 	case TurDosyaYukle, TurDosyaIndir:
 		return VarsayilanAktarimZamanAsimiSn
+	case TurOgeler, TurAdimlar:
+		return VarsayilanAdimlaSn
 	}
 	return VarsayilanZamanAsimiSn
 }

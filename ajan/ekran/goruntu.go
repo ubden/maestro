@@ -158,3 +158,30 @@ func Varyans(k *Kare) float64 {
 	ort := top / n
 	return kare/n - ort*ort
 }
+
+// Fark, ayni boyuttaki iki karenin orneklenen piksellerinden degisenlerin
+// oranidir (0-1); boyut tutmazsa 1. Yanip sonen imlec gibi kucuk degisimler
+// cagiranin esiginin altinda kalir.
+func Fark(a, b *Kare) float64 {
+	if a == nil || b == nil || !a.Gecerli() || !b.Gecerli() || a.Genislik != b.Genislik || a.Yukseklik != b.Yukseklik {
+		return 1
+	}
+	const adim = 6
+	bakilan, degisen := 0, 0
+	for y := adim / 2; y < a.Yukseklik; y += adim {
+		for x := adim / 2; x < a.Genislik; x += adim {
+			i := 4 * (y*a.Genislik + x)
+			bakilan++
+			for c := 0; c < 3; c++ {
+				if d := int(a.BGRA[i+c]) - int(b.BGRA[i+c]); d > 12 || d < -12 {
+					degisen++
+					break
+				}
+			}
+		}
+	}
+	if bakilan == 0 {
+		return 0
+	}
+	return float64(degisen) / float64(bakilan)
+}

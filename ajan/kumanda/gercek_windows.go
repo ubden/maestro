@@ -20,6 +20,7 @@ import (
 	"github.com/ubden/maestro/ajan/ekran"
 	"github.com/ubden/maestro/ajan/fare"
 	"github.com/ubden/maestro/ajan/klavye"
+	"github.com/ubden/maestro/ajan/oge"
 	"github.com/ubden/maestro/protokol"
 )
 
@@ -128,6 +129,20 @@ func (gercek) Monitorler() ([]protokol.Monitor, protokol.Dikdortgen, error) {
 
 func (gercek) Yakala(b protokol.Dikdortgen, imlec bool) (*ekran.Kare, *protokol.Nokta, error) {
 	return ekran.Yakala(b, imlec)
+}
+
+func (gercek) IzlemeKaresi(b protokol.Dikdortgen) (*ekran.Kare, error) { return ekran.IzlemeKaresi(b) }
+
+func (gercek) Ogeler(ctx context.Context, t string) (oge.Okuma, error) {
+	h, err := ekran.TutamacCoz(t)
+	if err != nil {
+		return oge.Okuma{}, err
+	}
+	return oge.Oku(ctx, h, t)
+}
+
+func (gercek) OgeYap(ctx context.Context, t string, is oge.Is) (oge.Sonuc, error) {
+	return oge.Yap(ctx, t, is)
 }
 
 func (gercek) Pencereler(hepsi bool, m []protokol.Monitor) ([]protokol.PencereBilgisi, error) {

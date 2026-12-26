@@ -1,6 +1,7 @@
 package kumanda
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"github.com/ubden/maestro/ajan/ekran"
 	"github.com/ubden/maestro/ajan/fare"
 	"github.com/ubden/maestro/ajan/klavye"
+	"github.com/ubden/maestro/ajan/oge"
 	"github.com/ubden/maestro/protokol"
 )
 
@@ -34,6 +36,13 @@ type Sahte struct {
 	KayitDosyasi string
 	// OlayKancasi (bos olabilir), her kayittan sonra cagrilir (kilit disinda).
 	OlayKancasi func(kayit string)
+
+	// OgeListesi, pencerelerin sahte ogeleridir (tutamac -> oge). OgeYap
+	// gercek Planla kararlarini kullanir ve ogeyi degistirir.
+	OgeListesi map[string][]oge.Ham
+	// OgeKancasi (bos olabilir), her OgeYap'tan sonra kilit disinda cagrilir
+	// (dugmenin yeni pencere acmasi gibi).
+	OgeKancasi func(tutamac string, h oge.Ham, yontem string)
 
 	kayitlar   []string
 	konum      fare.Nokta
@@ -532,4 +541,69 @@ func (s *Sahte) UygulamaAc(hedef, arg string) (uint32, error) {
 		Bolge: protokol.Dikdortgen{Sol: 100, Ust: 100, Genislik: 800, Yukseklik: 600}, Monitor: 2, OnPlan: true, Uygulama: true}}, s.PencereListe...)
 	s.kaydet("uygulama ac %s %s", hedef, arg)
 	return pid, nil
+}
+
+// IzlemeKaresi, bolgenin kucuk sentetik karesidir (hep ayni: hemen durulur).
+func (s *Sahte) IzlemeKaresi(b protokol.Dikdortgen) (*ekran.Kare, error) {
+	return ekran.YeniKare(min(b.Genislik, 32), min(b.Yukseklik, 32)), nil
+}
+
+func (s *Sahte) Ogeler(_ context.Context, t string) (oge.Okuma, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, err := s.bul(t); err != nil {
+		return oge.Okuma{}, err
+	}
+	l := append([]oge.Ham(nil), s.OgeListesi[t]...)
+	for i := range l {
+		l[i].Tutamac = t
+		if !oge.DegerOkunur(l[i]) {
+			l[i].Deger = ""
+		}
+	}
+	return oge.Okuma{Ogeler: l, Bakilan: len(l)}, nil
+}
+
+func (s *Sahte) OgeYap(_ context.Context, t string, is oge.Is) (oge.Sonuc, error) {
+	s.mu.Lock()
+	var h *oge.Ham
+	for i := range s.OgeListesi[t] {
+		if s.OgeListesi[t][i].Anahtar == is.Anahtar {
+			h = &s.OgeListesi[t][i]
+		}
+	}
+	if h == nil {
+		s.mu.Unlock()
+		return oge.Sonuc{}, oge.ErrYok
+	}
+	r := oge.Sonuc{Oge: *h}
+	r.Oge.Tutamac = t
+	var err error
+	if r.Yontem, err = oge.Planla(*h, is); err != nil {
+		s.mu.Unlock()
+		return r, err
+	}
+	switch r.Yontem {
+	case oge.YontemDeger:
+		h.Deger, r.Dogrulandi = is.Metin, true
+	case oge.YontemIsaret:
+		h.IsaretDurumu = 1 - h.IsaretDurumu
+	case oge.YontemSec:
+		h.Secili = true
+	case oge.YontemAc:
+		h.AcilirDurumu = oge.AcilirAcik
+	case oge.YontemKapat:
+		h.AcilirDurumu = oge.AcilirKapali
+	case oge.YontemOdak:
+		h.Odakta = true
+	}
+	if r.Yontem != oge.YontemGerekmez && r.Yontem != oge.YontemFare && r.Yontem != oge.YontemKlavye {
+		s.kaydet("oge %s %s %q", r.Yontem, t, h.Ad)
+	}
+	kanca, son := s.OgeKancasi, r.Oge
+	s.mu.Unlock()
+	if kanca != nil {
+		kanca(t, son, r.Yontem)
+	}
+	return r, nil
 }

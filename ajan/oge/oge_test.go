@@ -1,0 +1,151 @@
+package oge
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/ubden/maestro/protokol"
+)
+
+func kutu() protokol.Dikdortgen {
+	return protokol.Dikdortgen{Sol: 10, Ust: 10, Genislik: 80, Yukseklik: 24}
+}
+
+func TestPlanla(t *testing.T) {
+	dugme := Ham{Tur: TurDugme, Ad: "Kaydet", Etkin: true, Bolge: kutu(), Basilir: true}
+	alan := Ham{Tur: TurAlan, Ad: "Ad", Etkin: true, Bolge: kutu(), Degerli: true, Odaklanir: true}
+	onay := Ham{Tur: TurOnayKutusu, Ad: "Hatırla", Etkin: true, Bolge: kutu(), Isaretli: true, IsaretDurumu: IsaretVar}
+	degis := func(h Ham, f func(*Ham)) Ham { f(&h); return h }
+	for _, s := range []struct {
+		ad  string
+		h   Ham
+		is  string
+		yol string
+		err error
+	}{
+		{"düğmeye basılır", dugme, IsBas, YontemBas, nil},
+		{"kapalı düğme", degis(dugme, func(h *Ham) { h.Etkin = false }), IsBas, "", ErrKapali},
+		{"kalıpsız düğme fareye düşer", degis(dugme, func(h *Ham) { h.Basilir = false }), IsBas, YontemFare, nil},
+		{"kalıpsız ve görünmeyen", degis(dugme, func(h *Ham) { h.Basilir, h.EkranDisi = false, true }), IsBas, "", ErrIslemYok},
+		{"liste ögesi seçilir", Ham{Tur: TurListeOgesi, Ad: "x", Etkin: true, Secilir: true}, IsBas, YontemSec, nil},
+		{"kapalı ağaç dalı açılır", Ham{Tur: TurAgacOgesi, Ad: "x", Etkin: true, Acilir: true}, IsBas, YontemAc, nil},
+		{"açık ağaç dalı kapanır", Ham{Tur: TurAgacOgesi, Ad: "x", Etkin: true, Acilir: true, AcilirDurumu: AcilirAcik}, IsBas, YontemKapat, nil},
+		{"alana değer yazılır", alan, IsYaz, YontemDeger, nil},
+		{"salt okunur alan", degis(alan, func(h *Ham) { h.SaltOkunur = true }), IsYaz, "", ErrIslemYok},
+		{"değersiz alan klavyeye düşer", degis(alan, func(h *Ham) { h.Degerli = false }), IsYaz, YontemKlavye, nil},
+		{"belge klavyeyle", Ham{Tur: TurBelge, Ad: "b", Etkin: true, Odaklanir: true, Degerli: true, SaltOkunur: true}, IsYaz, YontemKlavye, nil},
+		{"parola alanına yazılmaz", degis(alan, func(h *Ham) { h.Parola = true }), IsYaz, "", ErrParola},
+		{"düğmeye yazılmaz", dugme, IsYaz, "", ErrIslemYok},
+		{"işaretli kutu yeniden işaretlenmez", onay, IsIsaretle, YontemGerekmez, nil},
+		{"işaret kaldırılır", onay, IsKaldir, YontemIsaret, nil},
+		{"seçenek işaretlenir", Ham{Tur: TurSecenek, Ad: "x", Etkin: true, Secilir: true}, IsIsaretle, YontemSec, nil},
+		{"yaprak açılmaz", Ham{Tur: TurAgacOgesi, Ad: "x", Etkin: true, Acilir: true, AcilirDurumu: AcilirYaprak}, IsAc, "", ErrIslemYok},
+		{"zaten açık", Ham{Tur: TurAcilirKutu, Ad: "x", Etkin: true, Acilir: true, AcilirDurumu: AcilirAcik}, IsAc, YontemGerekmez, nil},
+		{"odaktaki öge", degis(alan, func(h *Ham) { h.Odakta = true }), IsOdak, YontemGerekmez, nil},
+	} {
+		yol, err := Planla(s.h, Is{Is: s.is, Tur: s.h.Tur, Ad: s.h.Ad})
+		if yol != s.yol || !errors.Is(err, s.err) {
+			t.Errorf("%s: %q %v; beklenen %q %v", s.ad, yol, err, s.yol, s.err)
+		}
+	}
+	if _, err := Planla(dugme, Is{Is: IsBas, Tur: TurDugme, Ad: "Sil"}); !errors.Is(err, ErrDegisti) {
+		t.Errorf("adı değişen ögeye basıldı: %v", err)
+	}
+	if _, err := Planla(alan, Is{Is: IsYaz, Tur: TurAlan, Ad: "Ad", Parola: true}); !errors.Is(err, ErrParola) {
+		t.Errorf("parola altındaki alana yazıldı: %v", err)
+	}
+	if _, err := Planla(dugme, Is{Is: "uçur", Tur: TurDugme, Ad: "Kaydet"}); err == nil {
+		t.Error("bilinmeyen iş kabul edildi")
+	}
+}
+
+func TestDegerOkunur(t *testing.T) {
+	for _, s := range []struct {
+		h Ham
+		b bool
+	}{
+		{Ham{Tur: TurAlan, Degerli: true}, true},
+		{Ham{Tur: TurAlan, Degerli: true, Parola: true}, false},
+		{Ham{Tur: TurAcilirKutu, Degerli: true}, true},
+		{Ham{Tur: TurAlan}, false},
+		{Ham{Tur: TurBaglanti, Degerli: true}, false},
+	} {
+		if DegerOkunur(s.h) != s.b {
+			t.Errorf("%+v: beklenen %v", s.h, s.b)
+		}
+	}
+}
+
+func TestListelenirVeIslemler(t *testing.T) {
+	for _, s := range []struct {
+		ad  string
+		h   Ham
+		dis bool
+		b   bool
+	}{
+		{"düğme", Ham{Tur: TurDugme, Bolge: kutu(), Basilir: true}, false, true},
+		{"ekran dışı", Ham{Tur: TurDugme, Ad: "a", Bolge: kutu(), Basilir: true, EkranDisi: true}, false, false},
+		{"ekran dışı istendi", Ham{Tur: TurDugme, Ad: "a", Bolge: kutu(), Basilir: true, EkranDisi: true}, true, true},
+		{"adsız bölme", Ham{Tur: TurBolme, Bolge: kutu()}, false, false},
+		{"adlı bölme", Ham{Tur: TurBolme, Ad: "İçerik", Bolge: kutu()}, false, false},
+		{"basılan grup", Ham{Tur: TurGrup, Ad: "Kart", Bolge: kutu(), Basilir: true}, false, true},
+		{"metin", Ham{Tur: TurMetin, Ad: "Toplam 5", Bolge: kutu()}, false, true},
+		{"boş metin", Ham{Tur: TurMetin, Ad: " ", Bolge: kutu()}, false, false},
+		{"kaydırma çubuğu", Ham{Tur: TurKaydirma, Ad: "Dikey", Bolge: kutu(), Basilir: true}, false, false},
+	} {
+		if Listelenir(s.h, s.dis) != s.b {
+			t.Errorf("%s: beklenen %v", s.ad, s.b)
+		}
+	}
+	if l := Islemler(Ham{Tur: TurAlan, Etkin: true, Degerli: true, Parola: true, Odaklanir: true}); len(l) != 0 {
+		t.Errorf("parola alanında iş önerildi: %v", l)
+	}
+	if l := Islemler(Ham{Tur: TurAcilirKutu, Etkin: true, Degerli: true, Acilir: true, Odaklanir: true}); strings.Join(l, ",") != "bas,yaz" {
+		t.Errorf("açılır kutu: %v", l)
+	}
+}
+
+func TestBul(t *testing.T) {
+	l := []Ham{
+		{Anahtar: "1", Tur: TurMetin, Ad: "Kaydet", Bolge: kutu(), Etkin: true},
+		{Anahtar: "2", Tur: TurDugme, Ad: "&Kaydet", Bolge: kutu(), Etkin: true, Basilir: true},
+		{Anahtar: "3", Tur: TurMenuOgesi, Ad: "FARKLI KAYDET…", Bolge: kutu(), Etkin: true, Basilir: true},
+		{Anahtar: "4", Tur: TurDugme, Ad: "İptal", Bolge: kutu(), Etkin: true, Basilir: true},
+		{Anahtar: "5", Tur: TurDugme, Ad: "Gönder (Ctrl+Enter)", Bolge: kutu(), Etkin: true, Basilir: true},
+		{Anahtar: "6", Tur: TurAlan, Otomasyon: "txtAra", Bolge: kutu(), Etkin: true, Degerli: true},
+		{Anahtar: "7", Tur: TurDugme, Ad: "Tamam", Bolge: kutu(), Basilir: true},
+	}
+	for _, s := range []struct{ ad, rol, b string }{
+		{"kaydet", "", "2"}, {"Farklı Kaydet", "", "3"}, {"iptal", "düğme", "4"}, {"IPTAL", "", "4"}, {"gönder", "", "5"},
+		{"txtara", "", "6"}, {"Kaydet", "metin", "1"}, {"Tamam", "", "7"}, {"yok", "", ""}, {"", "", ""}, {"iptal", "alan", ""},
+	} {
+		var b []string
+		for _, h := range Bul(l, s.ad, s.rol) {
+			b = append(b, h.Anahtar)
+		}
+		if strings.Join(b, ",") != s.b {
+			t.Errorf("%q %q: %v, beklenen %s", s.ad, s.rol, b, s.b)
+		}
+	}
+}
+
+func TestRiskli(t *testing.T) {
+	for ad, b := range map[string]bool{
+		"Gönder": true, "GÖNDER (Ctrl+Enter)": true, "Send": true, "&Sil": true, "Satın al": true, "Öde": true, "Yayınla": true, "Delete": true,
+		"Kaydet": false, "Gönderilmiş Öğeler": false, "Silinmiş Öğeler": false, "Ödemeler": false, "Paylaşılanlar": false, "Sonraki": false, "": false,
+	} {
+		if v, _ := Riskli(Ham{Ad: ad}); v != b {
+			t.Errorf("%q: %v", ad, v)
+		}
+	}
+}
+
+func TestKirpVeKatla(t *testing.T) {
+	if Kirp("çğıöşü", 4) != "çğı…" || Kirp("abc", 4) != "abc" {
+		t.Error("Kirp")
+	}
+	if Katla("  Işık\u00a0 AÇ… ") != "işik aç" {
+		t.Errorf("Katla: %q", Katla("  Işık\u00a0 AÇ… "))
+	}
+}

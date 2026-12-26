@@ -438,6 +438,7 @@ class WebSocketKapisi(PanelOnayTemel):
         sorulan = (("dis_ileti", "Bash", CHATWOOT), ("dis_ileti", "Bash", "maestro-api POST slack /api/chat.postMessage"),
                    ("dis_ileti", "Bash", "maestro-api POST twilio /2010-04-01/Accounts/x/Messages.json"),
                    ("dis_ileti", "Bash", "maestro-paylas rapor.pdf"), ("dis_ileti", "Bash", "maestro-ogren yayinla gonderi"),
+                   ("dis_ileti", "Bash", "maestro-ajan adim-onayli \"Ana PC\" 'bas \"Gönder\"'"),
                    ("dis_ileti", "Bash", "composio execute GMAIL_SEND_EMAIL"), ("dis_ileti", "mcp__slack__send_message", ""),
                    ("dis_ileti", "mcp__microsoft_365__create_event", ""), ("dis_ileti", "MCP · Graph Batch", ""),
                    ("dis_ileti", "Bash", "maestro-gh api repos/cli/cli/issues/1/comments -f body=x"),

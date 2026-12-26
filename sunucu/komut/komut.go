@@ -348,6 +348,12 @@ func Calistir(arg []string, cikis, hataCikis io.Writer) int {
 		kod, err = fareKomut(arg[1:], cikis, hataCikis)
 	case "klavye":
 		kod, err = klavyeKomut(arg[1:], cikis, hataCikis)
+	case "ogeler":
+		kod, err = ogelerKomut(arg[1:], cikis, hataCikis)
+	case "adim":
+		kod, err = adimKomut(false, arg[1:], cikis, hataCikis)
+	case "adim-onayli":
+		kod, err = adimKomut(true, arg[1:], cikis, hataCikis)
 	case "kisayol":
 		kod, err = kisayolKomut(arg[1:], cikis, hataCikis)
 	case "kullanim":
@@ -363,6 +369,7 @@ func Calistir(arg []string, cikis, hataCikis io.Writer) int {
 	case "yardim", "-h", "--help", "help":
 		fmt.Fprint(cikis, kullanim)
 		fmt.Fprint(cikis, "\n"+girdiKullanim)
+		fmt.Fprint(cikis, "\n"+ogeKullanim)
 		fmt.Fprint(cikis, "\n"+tvKullanim)
 	default:
 		fmt.Fprintf(hataCikis, "bilinmeyen komut: %s\n\n%s", arg[0], kullanim)

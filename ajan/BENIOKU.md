@@ -106,11 +106,15 @@ Yalnız Windows'ta ve oturum açıkken:
 maestro-ajan ekran "Ana PC" --olcek 0.5 -o ~/gelen/
 maestro-ajan pencereler "Ana PC"
 maestro-ajan pencere "Ana PC" odakla --surec notepad
+maestro-ajan ogeler "Ana PC" --surec notepad
+maestro-ajan adim "Ana PC" --surec notepad 'yaz "Merhaba"' 'tus ctrl+s' 'yaz "Dosya adı" "not.txt"' 'bas "Kaydet"'
 maestro-ajan kisayol "Ana PC" ses_kis
 ```
 
 - Her ekran görüntüsü tek karedir; canlı yayın ve dönemli yakalama yoktur. Görüntü ajanın diskine yazılmaz.
-- Bakmak (`ekran`, `pencereler`) kartsız çalışır. `fare` ve `klavye` kart ister. Ses, medya ve pencere düzeni kısayolları kendi ajan adınız için kartsız açılabilir.
+- `ogeler` bir pencerenin düğmelerini ve alanlarını numaralarıyla okur, `adim` birkaç işi tek görevde sırayla yapar (0.9.0+). Düğmeye koordinatla değil kendisiyle basar: imleç oynamaz, pencere öne gelmez. Parola alanı okunmaz ve yazılmaz.
+- "Gönder", "Satın al", "Sil" gibi düğmelere `adim` basmaz (114); `adim-onayli` basar ve otomatik onay açıkken bile size sorulur. Tanıma düğmenin adına göredir; `tus`, `tikla` ve `fare` bu ayrımı bilmez.
+- Bakmak (`ekran`, `pencereler`, `ogeler`) kartsız çalışır. `fare`, `klavye` ve `adim` kart ister. Ses, medya ve pencere düzeni kısayolları kendi ajan adınız için kartsız açılabilir.
 - Kilitli oturumda ve UAC penceresinde ne görür ne yazar. Yönetici olarak çalışan pencereye girdi göndermez (88). Ctrl+Alt+Del üretmez; kilitlemek için `kilitle` vardır.
 - Siz fareyi ya da klavyeyi kullanırsanız sürükleme ve yazma durur (89).
 - Maestro kendi onay yüzeyine girdi göndermez: masa penceresi ve konsol sekmesi korunur (109).

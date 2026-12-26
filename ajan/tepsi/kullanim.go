@@ -24,7 +24,7 @@ type KullanimAyari struct {
 	Gosterimler <-chan KullanimGosterim
 }
 
-var turAdi = map[string]string{"fare": "fare", "klavye": "klavye", "kisayol": "kısayol", "pencere": "pencere"}
+var turAdi = map[string]string{"fare": "fare", "klavye": "klavye", "kisayol": "kısayol", "pencere": "pencere", "adimlar": "adımlar"}
 
 // kullanimMetinleri, menunun iki satiridir: durum ve son ekran goruntusu.
 func kullanimMetinleri(g *KullanimGosterim) (durum, ekran string) {
