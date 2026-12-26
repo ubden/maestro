@@ -394,11 +394,11 @@ Maestro bizim Pi'mizde her gün çalışıyor; hangi özelliğin gerçek cihazda
 | Panelin ve merkezin yanıtı, `maestro-guncelle fark` ve `durum`, eşleştirme kodu | Aynı kapta denendi |
 | Linux ajanının kaydı, komut çalıştırma | Aynı kapta denendi; servis olarak kurulmadan, `http://127.0.0.1` üstünden |
 | arm64'te temiz kurulum, SD karttan başlayarak | **Denenmedi** |
-| systemd servislerinin ilk açılışı | **Denenmedi**; kapta systemd yoktu |
+| systemd servislerinin açılışı, yeniden başlatmadan sonra da | Yayımlanan `v0.8.0` ile temiz Ubuntu 24.04'te (amd64, WSL) denendi |
 | Claude Code girişi | **Denenmedi**; Claude Code'un belgesinden yazıldı |
-| Merkezin GitHub sürümünden indirilmesi | **Denenmedi**; kapta kaynaktan derlenen ikili kullanıldı. İlk sürüm yayımlanana kadar indirme çalışmaz |
+| Merkezin GitHub sürümünden indirilmesi | Aynı Ubuntu'da denendi |
 | Yeni bir Cloudflare hesabında 6. adım | **Denenmedi**; menü adları Cloudflare'in belgesinden |
-| Boş bir kurulumda ajanı servis olarak kurma, `geri-al` | **Denenmedi**; koddan yazıldı |
+| Linux ajanını servis olarak kurma, `geri-al` | Aynı Ubuntu'da, `http://127.0.0.1` üstünden denendi. Tek kurulum ilk kurulumsa `geri-al` durur: dönülecek daha eski sürüm yoktur |
 
 Ekran görüntüleri konsolun kendisidir, içlerindeki ad ve veriler uydurmadır.
 

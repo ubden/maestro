@@ -67,9 +67,15 @@ jobs:
             echo "yol: C:\\${diz}\\adsoyad\\dosya"
           } > "$d/kotu.txt"
           printf '%s\n' "+90 555 000 00 00" "ali${at}example.com" "192.0.2.10" "192.168.1.20" "/${ev}/kullanici/x" > "$d/iyi.txt"
+          # Kasa yolu yer tutucusu yalnız değerin TAMAMIYKEN susar; önüne ya da arkasına eklenen her şey bulgudur.
+          ad="TOK""EN"; yt="proje/klasor""/AD"
+          printf '%s\n' "${ad}=${yt}" "${ad} = \"${yt}\"" > "$d/test_iyi.py"
+          printf '%s\n' "${ad}=abc123/${yt}" > "$d/test_kotu1.py"
+          printf '%s\n' "${ad}=${yt}/sk0f9a3b" > "$d/test_kotu2.py"
+          printf '%s\n' "${ad}=sk+${yt}" > "$d/test_kotu3.py"
           "$g" dir "$d" --config .gitleaks.toml --redact --no-banner --exit-code 0 --report-format json --report-path "$d.json"
           bulunan=$(jq -r '.[] | (.File | split("/") | last) + " " + .RuleID' "$d.json" | sort -u)
-          beklenen=$(printf 'kotu.txt %s\n' acik-ipv4 e-posta kullanici-klasoru ozel-ag-ipv4 tr-iban tr-telefon)
+          beklenen=$(printf 'kotu.txt %s\n' acik-ipv4 e-posta kullanici-klasoru ozel-ag-ipv4 tr-iban tr-telefon; printf 'test_kotu%s.py generic-api-key\n' 1 2 3)
           [ "$bulunan" = "$beklenen" ] || { echo "::error::kurallar beklenen örnekleri yakalamadı"; diff <(echo "$beklenen") <(echo "$bulunan"); exit 1; }
       - name: Ağaç
         run: '"$RUNNER_TEMP/gitleaks/gitleaks" dir . --config .gitleaks.toml --redact --no-banner --verbose'
