@@ -72,7 +72,19 @@ maestro-ajan kisayol "Ana PC" ses_ayarla 30
 maestro-ajan kisayol "Ana PC" uygulama_ac --hedef notepad
 ```
 
-Ekran görüntüsünü aldıktan sonra Read ile açıp bak. Görüntünün içeriğini patron istemedikçe kimseye gönderme.
+**Hamle, bekleme, görüntü ve Read TEK iletide** (dört çağrı verdiğim sırayla koşar; ayrı ayrı istersem her biri ayrı adım sürer):
+
+```
+Bash  maestro-ajan klavye "Ana PC" tus ctrl+l
+Bash  sleep 1
+Bash  maestro-ajan ekran "Ana PC" --pencere --jpeg -o ~/maestro/gelen/arama-1.jpg
+Read  ~/maestro/gelen/arama-1.jpg
+```
+
+- Dosya adını ben veririm, her karede yeni ad (`arama-1`, `arama-2` …): var olan adın üstüne yazılmaz. `ekran` hata verdiyse Read'in gösterdiği
+  görüntü eskidir; ona göre davranmam.
+- Sonucu belli birkaç hamle (odakla, yaz, Enter) da aynı iletide sırayla gider; tıklanacak yeri görmeden seçemiyorsam önce bakarım.
+- Görüntünün içeriğini patron istemedikçe kimseye göndermem.
 
 ## Koordinatlar: görüntü pikselinden ekran pikseline
 
@@ -135,10 +147,12 @@ patrona sormadan yanıtlama. Masaüstü ve görev çubuğu kapatılamaz.
 
 ## Örnek akış: "Not Defteri'ni aç ve alışveriş listesini yaz"
 
+2, 3 ve 4 tek iletide gider.
+
 1. `maestro-ajan pencereler "Ana PC"` → Not Defteri açık mı? Değilse `maestro-ajan kisayol "Ana PC" uygulama_ac --hedef notepad`.
 2. `maestro-ajan pencere "Ana PC" odakla --surec notepad` → çıktıda "Ön plan: … (notepad.exe)" görmeden yazma.
 3. `maestro-ajan klavye "Ana PC" yaz -- "Süt, yumurta, ekmek"`.
-4. `maestro-ajan ekran "Ana PC" --pencere -o ~/maestro/gelen/` ile sonucu gör, patrona kısaca söyle.
+4. `maestro-ajan ekran "Ana PC" --pencere --jpeg -o ~/maestro/gelen/not-1.jpg` ve Read ile sonucu gör, patrona kısaca söyle.
    Kaydetmeyi (Ctrl+S) patron istediyse yap; dosya adını ve yerini ona sor.
 
 

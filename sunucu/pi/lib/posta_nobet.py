@@ -314,6 +314,8 @@ def komut_uygun(komut):
     except ValueError:
         return False
     ilk = parca[0]
+    if len(ilk) > 1 and len(parca) == 1 and ilk[0] == "maestro-toplu":           # toplu okuma: içindeki her komut tek başına da uygun olmalı
+        return all(not i.lstrip().startswith("maestro-toplu") and komut_uygun(i) for i in ilk[1:])
     if not ilk or ilk[0] not in KAPI_KOMUT:
         return False
     alt = KAPI_KOMUT[ilk[0]]

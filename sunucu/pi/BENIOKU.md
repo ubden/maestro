@@ -67,7 +67,7 @@ Her komutun yardımı `--help` ile gelir. Kümesi kapalı bir bütünleşmeye ba
 
 | Küme | Komutlar |
 |---|---|
-| gerekmez: iş ve sohbet | `maestro-gorev`, `maestro-kart`, `maestro-goster`, `maestro-rutin`, `maestro-senaryo`, `maestro-ogren`, `maestro-kalip`, `maestro-hafiza`, `maestro-bildir`, `maestro-tarayici`, `maestro-mcp`, `maestro-parti` |
+| gerekmez: iş ve sohbet | `maestro-gorev`, `maestro-kart`, `maestro-goster`, `maestro-rutin`, `maestro-senaryo`, `maestro-ogren`, `maestro-kalip`, `maestro-hafiza`, `maestro-bildir`, `maestro-tarayici`, `maestro-mcp`, `maestro-takvim` (Microsoft 365 bağlayıcısı ister), `maestro-toplu`, `maestro-parti` |
 | gerekmez: görsel | `maestro-gorsel` (Codex CLI ister), `maestro-logo`, `maestro-paylas` (`MAESTRO_KONSOL_ADRES` ister) |
 | gerekmez: cihazlar | `maestro-masa`, `maestro-ses-ucu`, `maestro-sensei-ayar`, `-duyur`, `-kip`, `-soyle`, `-zaman`, `maestro-tv-kamera`, `maestro-tv-nobet` |
 | gerekmez: bakım | `maestro-ayar`, `maestro-guncelle`, `maestro-etiket`, `maestro-bekci`, `maestro-kanarya`, `maestro-tur-ozet`, `maestro-gelen-temizle`, `maestro-terminal`, `maestro-claude-anahtar`, `maestro-oturum-denetim` |

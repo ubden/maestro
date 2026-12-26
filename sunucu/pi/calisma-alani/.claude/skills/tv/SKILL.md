@@ -258,7 +258,17 @@ maestro-ajan tv kur salon ~/maestro/gelen/"GeForce NOW.apkm" \
   --imza 1473f8f59ab9385e5d607ea51c8f122e2c44251bf5a2f5232c456405fcf9481d   # parçalı paket; sertifika tutmazsa kurulmaz
 ```
 
-Ekran görüntüsünü Read ile açıp bak.
+**Hamle, bekleme, görüntü ve Read TEK iletide** (verdiğim sırayla koşar; ayrı ayrı istersem her biri ayrı adım sürer):
+
+```
+Bash  maestro-ajan tv tus salon asagi asagi tamam
+Bash  sleep 2
+Bash  maestro-ajan tv ekran salon -o ~/maestro/gelen/dizi-1.jpg
+Read  ~/maestro/gelen/dizi-1.jpg
+```
+
+Dosya adını ben veririm, her karede yeni ad (`dizi-1`, `dizi-2` …): var olan adın üstüne yazılmaz. `tv ekran` hata verdiyse Read'in gösterdiği
+görüntü eskidir; ona göre davranmam. Uygulama açılışında `sleep 5`.
 
 ## İlk kurulum (patronla)
 

@@ -422,6 +422,15 @@ def _ic_ayar(ic):
 
 
 def sahte(ic, ad, argv):
+    if ad == "maestro-toplu" and argv and not argv[0].startswith("-"):       # toplu okuma: her komut kendi adıyla günlüğe düşer, kendi yanıtını verir
+        import shlex
+        kodlar = []
+        for i, k in enumerate(argv[:argv.index("--sure")] if "--sure" in argv else argv, 1):
+            p = shlex.split(k)
+            sys.stdout.write("=== [%d] %s\n" % (i, k))
+            sys.stdout.flush()
+            kodlar.append(sahte(ic, p[0], p[1:]) if p and p[0].startswith("maestro-") else 1)
+        return int(any(kodlar))
     a = _ic_ayar(ic)
     onceki = [" ".join([g["ad"]] + g["argv"]) for g in _kayitlar(os.path.join(ic, "komut")) if not g["kod"]]
     y = yanit_bul(a["yanitlar"], a["hal"], ad, argv, onceki)

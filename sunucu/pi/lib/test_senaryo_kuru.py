@@ -375,6 +375,18 @@ class PanelUyumu(Temel):
         self.assertTrue(o["PATH"].startswith(a.bin))
 
 
+class TopluOkuma(Temel):
+    def test_her_komut_kendi_adiyla_gunluge_duser(self):
+        a = self.alan()
+        a.kur()
+        c = io.StringIO()
+        with contextlib.redirect_stdout(c), contextlib.redirect_stderr(io.StringIO()):
+            kod = sk.sahte(a.ic, "maestro-toplu", ["maestro-defter bugun", "maestro-bul \"Çınar\"", "rm x", "--sure", "9"])
+        self.assertEqual(kod, 1, "maestro-* olmayan komut koşmaz")
+        self.assertEqual([[g["ad"]] + g["argv"] for g in a.gunluk()], [["maestro-defter", "bugun"], ["maestro-bul", "Çınar"]])
+        self.assertIn("=== [2] maestro-bul", c.getvalue())
+
+
 class IzinYaniti(Temel):
     def test_siniflar(self):
         a = self.alan()
