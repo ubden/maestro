@@ -140,6 +140,8 @@ class Havuz(unittest.TestCase):
                            (("Bash", {"command": "maestro-ajan tv durum salon"}), "cihaz"),
                            (("Bash", {"command": "maestro-sensei-zaman liste"}), "cihaz"),
                            (("Bash", {"command": "systemctl --user restart maestro-panel"}), "yazma"),
+                           (("Bash", {"command": 'maestro-toplu "maestro-mail kutular" "maestro-api GET zabbix /x"'}), "okuma"),
+                           (("Bash", {"command": "maestro-takvim yarin"}), "okuma"),
                            ((None, None), "okuma")]:
             self.assertEqual(ara_soz.kategori(ad, g), k, (ad, g))
 

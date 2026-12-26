@@ -228,7 +228,8 @@ class Kapi(unittest.TestCase):
     def test_okuma_ve_bildirim_gecer(self):
         for k in ("maestro-posta-nobet goster", "maestro-posta-nobet bitti 3", "maestro-mail oku a@ornek.com 'AAMk=' --json | head -50",
                   "maestro-mail ara a@ornek.com --kimden ali | tail -5", "maestro-hafiza ara 'x (y); z & w'",
-                  'maestro-bildir "Posta" "Selman yazdı; 25 Aralık (cuma) & sonrası"'):
+                  'maestro-bildir "Posta" "Selman yazdı; 25 Aralık (cuma) & sonrası"',
+                  "maestro-toplu \"maestro-mail oku a@ornek.com 'AAMk='\" 'maestro-hafiza ara \"x y\"'"):
             self.assertFalse(self.ret("Bash", command=k), k)
         for a in ("Read", "Grep", "WebSearch"):
             self.assertFalse(self.ret(a), a)
@@ -239,7 +240,9 @@ class Kapi(unittest.TestCase):
                   "maestro-mail oku a b; maestro-mail taslak a", "maestro-mail oku a b && ls", "maestro-mail oku a b & ls",
                   "maestro-mail oku a b\nls", "maestro-mail oku a b | sh", "maestro-mail oku a b | tee /tmp/x", "maestro-mail oku a b > /tmp/x",
                   "maestro-mail oku a b >/tmp/x", "maestro-mail oku a <(ls)", 'maestro-bildir "$(ls)" x', "maestro-bildir `ls` x",
-                  "X=1 maestro-mail oku a b", "maestro-mail oku a b 2>/dev/null", "maestro-mail oku a b 2>&1", "maestro-mail oku a b 2>/tmp/x", "maestro-mail oku a b |& sh", "maestro-bildir 'acik", "| head"):
+                  "X=1 maestro-mail oku a b", "maestro-mail oku a b 2>/dev/null", "maestro-mail oku a b 2>&1", "maestro-mail oku a b 2>/tmp/x", "maestro-mail oku a b |& sh", "maestro-bildir 'acik", "| head",
+                  "maestro-toplu", "maestro-toplu 'maestro-mail oku a b' 'maestro-api GET x'", "maestro-toplu 'maestro-mail taslak a'",
+                  "maestro-toplu 'maestro-mail oku a b' | sh", "maestro-toplu 'maestro-toplu \"maestro-mail oku a b\"'", "maestro-toplu 'cat /etc/passwd'"):
             self.assertTrue(self.ret("Bash", command=k), k)
         self.assertTrue(self.ret("Bash", command="maestro-mail oku a b", run_in_background=True))
         for a in ("WebFetch", "Write", "Edit", "Agent", "mcp__x__y", None):

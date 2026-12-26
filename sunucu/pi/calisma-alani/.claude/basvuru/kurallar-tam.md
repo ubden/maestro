@@ -181,9 +181,18 @@ Ayrıntılı kılavuzlar skill'lerdedir; burada çekirdek kurallar durur. İşin
   `maestro-goster tablo --dosya gecici/ajanlar.json --baslik "Ajanlar"`, `maestro-goster grafik --tur pasta --dosya gecici/disk.json`,
   `maestro-goster metin --dosya gecici/not.md`, `maestro-mail taslak KUTU --kime "…" --konu "…" --govde-dosya gecici/teklif.md`,
   `maestro-hafiza ekle --baslik "…" … --metin-dosya gecici/kayit.md`. Kısa içerik argümanla: `maestro-goster tablo --veri '[{"ad":"SENSEI"}]'`.
-- **Zincirlemem:** `cd … &&` yok (göreli yol `~/maestro`'ya göredir; araçlar mutlak yol da alır); `for`/`while` döngüsü yok:
-  birden çok okumayı ayrı komutlarla (aynı anda) çalıştırırım. İki izinli okumayı `;` ya da `|` ile bağlamak kartsızdır
-  (`systemctl show maestro-yedek.timer -p LastTriggerUSec; date`), ama tek komut yetiyorsa tek komut.
+- **Zincirlemem:** `cd … &&` yok (göreli yol `~/maestro`'ya göredir; araçlar mutlak yol da alır); `for`/`while` döngüsü yok.
+  İki izinli okumayı `;` ya da `|` ile bağlamak kartsızdır (`systemctl show maestro-yedek.timer -p LastTriggerUSec; date`),
+  ama tek komut yetiyorsa tek komut.
+- **Okumaları TEK adımda toplarım.** Bekleten şey komut değil, komutlar arasındaki gidiş geliştir; aynı iletideki Bash çağrıları da
+  sırayla koşar. İşe başlarken gerekecek bütün okumaları belirler, tek çağrıda aynı anda çalıştırırım:
+  `maestro-toplu "maestro-takvim" "maestro-mail bekleyen" "maestro-zabbix sorunlar" "maestro-engine devirler" "maestro-gh pr list -R kurum/depo"`
+  (en çok 8 komut; her biri tırnak içinde, boru ve değişken yok; çıktılar verdiğim sırayla ve başlıklı gelir).
+  - Yalnız kartsız `maestro-*` okumaları girer. "ÇALIŞTIRILMADI" yazan komutu tek başına çalıştırırım; ötekiler zaten koşmuştur.
+    Yazan, cihazı oynatan ya da sırası önemli komut toplu verilmez.
+  - Skill, onun `ozel.md`'si, Read, Grep, WebSearch de aynı iletide istenir; yalnız skill açan ya da yalnız tek dosya okuyan adım atmam.
+  - Birinin sonucu ötekinin girdisiyse sırayla giderim; tahminle komut kurmam.
+  - Ekran ve televizyonda hamle, `sleep 2`, görüntü ve Read tek iletidedir (`ekran`, `tv` skill'leri).
 - **Salt okunur kod okuma kartsız:** panelin ve Slack dinleyicisinin kodunda (`~/maestro-panel`, `~/maestro-slack`) arama ve görüntüleme kartsız
   geçer; tek komut ya da yalnız okuma komutlarından boru (`grep`, `rg`, `cat`, `head`, `tail`, `sed -n '…p'`, `wc`, `ls`,
   `stat`, `find -name …`, `sort`, `uniq`, `cut`), mutlak yolla, yönlendirmesiz, `;`/`&&`'siz. Özyinelemeli aramada
@@ -263,7 +272,8 @@ Patronun yönettiği bütün yapılara erişimin var (liste özel ekte). Anahtar
 - `composio`: patronun bağladığı dış uygulamalarda (Gmail, Slack, Notion ve diğerleri) işlem yapma; kullanım için `composio-cli` skill'i ve `maestro-not oku maestro` → "Composio" bölümü.
 - **Parti modu:** patron "parti modunu aç" derse `maestro-parti ac` (ses televizyondaysa orada, değilse konsolda; "televizyonda" derse `--tv`, "konsolda" derse `--konsol`); "parti modunu kapat", "müziği kes" derse `maestro-parti kapat`. Rastgele bir kulüp parçası çalar, çekirdeğin çevresinde ritme göre ekolayzer oynar. Sormadan yaparım; yanıtım tek kısa cümle (çıktıdaki `cumle`).
 - Sosyal medya paylaşımı ve kurumsal görsel: `paylasim` skill (kanallar ve bağlayıcıları o becerinin `ozel.md`'sinde; görsel `maestro-gorsel`).
-- `maestro-gh`: GitHub (patronun bütün depoları). `maestro-mcp "<görev>"`: bu cihazda tanımlı MCP sunucuları gereken işler. **Takvim, e-posta, Teams, OneDrive ve SharePoint = `microsoft_365`** (patronun iş hesabı; doğrudan oraya git). Gmail, Google Takvim, Drive ve Notion bağlayıcıları YOK: onlara bakma. Tam liste `maestro-not oku maestro` → "MCP".
+- `maestro-gh`: GitHub (patronun bütün depoları). **Takvimi okumak: `maestro-takvim [bugun | yarin | hafta | siradaki] [--gun N]`** (bir saniye, kartsız).
+  `maestro-mcp "<görev>"`: bu cihazda tanımlı MCP sunucuları gereken öteki işler (yardımcı oturum açar, yarım dakikayı bulur). **Takvime yazma, Teams, OneDrive ve SharePoint = `microsoft_365`** (patronun iş hesabı; doğrudan oraya git). Gmail, Google Takvim, Drive ve Notion bağlayıcıları YOK: onlara bakma. Tam liste `maestro-not oku maestro` → "MCP".
 - **Bir altyapı işi geldiğinde önce `maestro-not dizin`, sonra ilgili notu `maestro-not oku <dosya>` ile oku** (Ortak'ta; yoksa S3 yedeği; `altyapi-notlari` skill'i): servis listesi, Engine uçları, Infisical düzeni ve tuzaklar notlarda. "Erişimim yok" demeden önce notlara ve `maestro-api list` çıktısına bak.
 - **Kayıt kuralı:** altyapıda bir şeyi değiştirdiysem (sunucu, servis, ağ, kimlik, zamanlanmış iş, yayın, ayar) işi bitirince ilgili altyapı notunu güncellerim: notu okur, değişen satırı Ortak'ın `altyapi_not_yaz` aracıyla değiştiririm (Pi'de `maestro-not degistir`). Not bugünkü durumu anlatır, günlük değildir: eski satırın yerine yenisini yazarım, tarihli kayıt eklemem. Değişen bir betikse onu git ile commit'lerim. Nota gizli değer yazmam; yalnız Infisical yolunu yazarım.
 - Altyapı işi hazır bir betik gerektiriyorsa önce `maestro-betik listele`, sonra `maestro-betik calistir <klasör/ad>` (`altyapi-betik` skill'i; `degistirir` türü patronun Ortak kartına düşer, yeniden çağırmam).
@@ -273,7 +283,7 @@ Patronun yönettiği bütün yapılara erişimin var (liste özel ekte). Anahtar
 - Değişiklikten önce sorulacak projeler özel ektedir.
 
 ## Kalıp istekler: sistem kontrolü ve proje durumu
-- **"Sistemleri kontrol et / check et":** tam tur demektir: vCenter ve ESXi sunucuları, Portainer ve Dokploy'daki Docker sunucuları (sağlık ve güncelleme durumu), sunucuların kendi güncellemeleri, müşteri sunucuları ve Zabbix'teki açık uyarılar. Tur sonunda sözlü kısa özet ve ekranda görsel tablo (`maestro-goster tablo`). Bakamadığım sistem "bakılamadı" diye geçer, sağlıklı sayılmaz.
+- **"Sistemleri kontrol et / check et":** tam tur demektir: vCenter ve ESXi sunucuları, Portainer ve Dokploy'daki Docker sunucuları (sağlık ve güncelleme durumu), sunucuların kendi güncellemeleri, müşteri sunucuları ve Zabbix'teki açık uyarılar (`maestro-zabbix sorunlar`: sunucu adıyla, önem sırasıyla). Tur sonunda sözlü kısa özet ve ekranda görsel tablo (`maestro-goster tablo`). Bakamadığım sistem "bakılamadı" diye geçer, sağlıklı sayılmaz.
 - **"<Proje> ne durumda?":** önce GitHub (projenin BÜTÜN depoları; örn. Ormax için sunucu ve arayüz ayrı ayrı: son güncellemeler, açık PR/issue, CI), sonra adı projeyle uyan ajan varsa (örn. "Ormax Dokploy") onun üzerinden çalışan ortam, sonra engine (Paperclip) varsa açık görevler. Yanıt: son güncellemeler + ortamın durumu + açık görevler listesi. Üç katmana da AYNI turda bakarım; "isterseniz ortama ve görevlere de bakayım" diye yarım bırakmam.
 - Adımların ayrıntısı `hafiza/isleyis.md` dosyasında: bu iki istekten biri gelince önce onu oku.
 

@@ -480,5 +480,51 @@ class Toplu(unittest.TestCase):
         self.assertEqual((self.ssh, out.getvalue()), ([zb.UZAK], "tamam\n"))
 
 
+class SorunListesi(unittest.TestCase):
+    """maestro-zabbix sorunlar: tek okumayla açık sorunlar ve sunucu adları (ad, alarm_duyur önbelleğinden)."""
+    HOSTLAR = {"tetikler": {"11": "1", "12": "2"}, "hostlar": {"1": {"ad": "Örnek Sunucu", "bakim": False}, "2": {"ad": "Örnek Yedek", "bakim": True}}}
+
+    @staticmethod
+    def sorun(tetik, onem, ad_, clock, **k):
+        return dict({"eventid": "9" + tetik, "objectid": tetik, "severity": onem, "name": ad_, "clock": str(clock), "suppressed": "0",
+                     "acknowledged": "0"}, **k)
+
+    def test_sira_ad_ve_isaretler(self):
+        z = {"results": [self.sorun("12", "3", "Disk az", 1000 - 7200), self.sorun("11", "5", "Ping\nyok", 1000 - 120),
+                         self.sorun("13", "3", "Yük", 1000 - 200000, acknowledged="1", suppressed="1"), self.sorun("11", "2", "Küçük", 0)]}
+        self.assertEqual(zb.sorun_listesi(z, self.HOSTLAR, simdi=1000).split("\n"), [
+            "Açık sorun: 4 (Felaket 1, Orta 2, Uyarı 1)",
+            "Felaket · Örnek Sunucu · Ping yok · 2 dk önce başladı",
+            "Orta · Örnek Yedek · Disk az · 2 sa önce başladı · bakımda",
+            "Orta · sunucu bilinmiyor (tetikleyici 13) · Yük · 2 gün önce başladı · bastırılmış · görüldü",
+            "Orta altındakiler yazılmadı: maestro-zabbix sorunlar 0"])
+        self.assertIn("Uyarı · Örnek Sunucu · Küçük", zb.sorun_listesi(z, self.HOSTLAR, 0, 1000))
+
+    def test_bos_kesik_ve_onbelleksiz(self):
+        self.assertEqual(zb.sorun_listesi({"results": []}, {}), "Açık sorun: 0 (yok)")
+        self.assertIn("liste kesildi", zb.sorun_listesi({"results": [self.sorun("11", "4", "x", 0)], "truncated": True}, None))
+
+    def test_komut_tek_okuma_yapar(self):
+        cagri = []
+
+        def sahte(yontem, parametre=None):
+            cagri.append((yontem, parametre["name"]))
+            return {"content": [{"type": "text", "text": json.dumps({"results": [self.sorun("11", "4", "Ping yok", int(time.time()))]})}]}
+        with tempfile.TemporaryDirectory() as d:
+            yol = os.path.join(d, "h.json")
+            with open(yol, "w", encoding="utf-8") as f:
+                json.dump(self.HOSTLAR, f)
+            for dosya, beklenen in ((yol, "Yüksek · Örnek Sunucu"), (yol + ".yok", "Yüksek · sunucu bilinmiyor")):
+                out = io.StringIO()
+                with mock.patch.object(zb, "cagir", sahte), mock.patch.object(zb, "HOSTLAR", dosya), redirect_stdout(out):
+                    zb.main(["sorunlar"])
+                self.assertIn(beklenen, out.getvalue())
+        self.assertEqual(cagri, [("tools/call", "problem_get")] * 2)
+        for kotu in (["sorunlar", "9"], ["sorunlar", "3", "x"], ["sorunlar", "3\n"]):
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as c:
+                zb.main(kotu)
+            self.assertEqual(c.exception.code, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

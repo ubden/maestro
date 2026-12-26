@@ -153,7 +153,7 @@ class OzelKatman(unittest.TestCase):
         """Alt komutsuz anılan ayar ve Zabbix aracı model koşusunda karta düşüyordu; "göster" tabloyu sohbete yazdırıyordu."""
         t = oku(CLAUDE)
         self.assertIn("- ayar, eşik, adres → `maestro-ayar listele | goster <AD>`\n", t)
-        self.assertIn("`maestro-zabbix problem_get`", madde(t, "- Araçlar:"))
+        self.assertIn("`maestro-zabbix sorunlar`", madde(t, "- Araçlar:"))
         self.assertIn("derse tablo sohbete değil pencereye: `maestro-goster`.", madde(t, "- **Gösterme** (`gosterim`)"))
 
     def test_tabloda_anilan_komutlar_var(self):

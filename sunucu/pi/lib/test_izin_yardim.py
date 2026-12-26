@@ -58,7 +58,7 @@ YENI = ["Bash(%s %s)" % (ad, b) for ad in KABUK + PYTHON for b in BAYRAKLAR]
 KABUK_SATIRSIZ = ("maestro-gh", "maestro-git", "maestro-ortak-ara", "maestro-mail", "maestro-claude-anahtar")
 PYTHON_SATIRSIZ = ("maestro-bildir", "maestro-bul", "maestro-gorev", "maestro-gorsel", "maestro-goster", "maestro-kart", "maestro-logo",
                    "maestro-mcp", "maestro-parti", "maestro-senaryo", "maestro-sensei-ayar", "maestro-sensei-duyur", "maestro-sensei-kip",
-                   "maestro-sensei-soyle", "maestro-sensei-zaman", "maestro-tur-ozet")
+                   "maestro-sensei-soyle", "maestro-sensei-zaman", "maestro-takvim", "maestro-toplu", "maestro-tur-ozet")
 NODE_KOMUT = ("maestro-oturum-denetim",)
 # Bayrağı herhangi bir yerde tanıyan (argümansız) araçlar
 HER_YERDE = ("maestro-claude-anahtar", "maestro-oturum-denetim")
@@ -355,7 +355,7 @@ class AltKomutlarGercek(unittest.TestCase):
         alt = set(re.findall(r'a\[0\] == "(\w+)"', kaynak))
         for grup in re.findall(r"a\[0\] in \(([^)]*)\)", kaynak):
             alt |= set(re.findall(r'"(\w+)"', grup))
-        self.assertEqual(alt, {"toplu", "kaynak", "araclar", "sema"})
+        self.assertEqual(alt, {"toplu", "sorunlar", "kaynak", "araclar", "sema"})
         self.karsilastir("maestro-zabbix", alt)
         doc = ast.get_docstring(ast.parse(kaynak))
         for a in alt:

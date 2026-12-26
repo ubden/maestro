@@ -95,6 +95,8 @@ def kategori(ad, girdi=None):
         return "okuma"
     if a == "Bash":
         k = str(g.get("command") or "")
+        if re.match(r"\s*maestro-(?:toplu|takvim)\b", k):       # yalnız okur; içindeki komut adları (maestro-mail …) sınıfı değiştirmez
+            return "okuma"
         if _YAZMA.search(k):
             return "yazma"
         if _ARAMA.search(k):

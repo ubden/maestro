@@ -72,6 +72,7 @@
  {"komut": "maestro-api get", "cikti": "{\"sonuc\": []}"},
  {"komut": "maestro-ayar goster", "cikti": "UYARI_ESIK_DK = 10 (kaynak: varsayılan) · uyarı eşiği, dakika"},
  {"komut": "maestro-ayar listele", "cikti": ["UYARI_ESIK_DK = 10 · uyarı eşiği, dakika", "YEDEK_SAAT = 03:30"]},
+ {"komut": "maestro-zabbix sorunlar", "cikti": ["Açık sorun: 2 (Orta 1, Uyarı 1)", "Orta · srv1-ornek · Disk doluluğu yüzde 85 · 3 sa önce başladı", "Uyarı · srv2-ornek · Yedek gecikti · 5 sa önce başladı"]},
  {"komut": "maestro-zabbix problem_get", "cikti": "{\"results\": [{\"name\": \"Disk doluluğu yüzde 85\", \"severity\": \"3\", \"host\": \"srv1-ornek\"}, {\"name\": \"Yedek gecikti\", \"severity\": \"2\", \"host\": \"srv2-ornek\"}], \"count\": 2}"},
  {"komut": "maestro-zabbix", "cikti": "{\"results\": [], \"count\": 0}"},
  {"komut": "maestro-kanarya durum", "cikti": "son tur 2 dk önce: 11 denetim, hepsi iyi (yedek: {GUN+0} 03:31 tamam)"},
