@@ -435,6 +435,7 @@ func (o *pencereOkuyucu) oku(h uintptr) protokol.PencereBilgisi {
 		p.Monitor = MonitorBul(o.monitorler, gorunen)
 	}
 	sahip, _, _ := pGetWindow.Call(h, gwSahip)
+	p.Sahipli = sahip != 0
 	ex := exStil(h)
 	p.Uygulama = p.Baslik != "" && ex&wsExAracPenceresi == 0 && (sahip == 0 || ex&wsExUygulama != 0) &&
 		(ex&wsExEtkinlesmez == 0 || ex&wsExUygulama != 0) && !KabukPenceresi(p.Sinif)

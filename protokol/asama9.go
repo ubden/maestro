@@ -194,6 +194,9 @@ type PencereBilgisi struct {
 	// Uygulama, pencerenin Alt+Tab'da ve gorev cubugunda gorunen bir
 	// uygulama penceresi oldugunu soyler (listeleme varsayilan olarak yalniz bunlari verir).
 	Uygulama bool `json:"uygulama,omitempty"`
+	// Sahipli, pencerenin baska bir pencereye bagli oldugunu soyler (iletisim
+	// kutusu, menu). Yalniz ajanin icinde kullanilir, disari yazilmaz.
+	Sahipli bool `json:"-"`
 }
 
 // KullaniciEtkinligi, gorev surerken sahibinin fare/klavye kullanimidir.

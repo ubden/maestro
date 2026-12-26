@@ -43,6 +43,8 @@ type Sahte struct {
 	// OgeKancasi (bos olabilir), her OgeYap'tan sonra kilit disinda cagrilir
 	// (dugmenin yeni pencere acmasi gibi).
 	OgeKancasi func(tutamac string, h oge.Ham, yontem string)
+	// OgeSuren (nil olabilir), donmeyen basmanin kanalidir (oge.Sonuc.Suren).
+	OgeSuren func(h oge.Ham) <-chan error
 
 	kayitlar   []string
 	konum      fare.Nokta
@@ -601,6 +603,9 @@ func (s *Sahte) OgeYap(_ context.Context, t string, is oge.Is) (oge.Sonuc, error
 		s.kaydet("oge %s %s %q", r.Yontem, t, h.Ad)
 	}
 	kanca, son := s.OgeKancasi, r.Oge
+	if s.OgeSuren != nil {
+		r.Suren = s.OgeSuren(r.Oge)
+	}
 	s.mu.Unlock()
 	if kanca != nil {
 		kanca(t, son, r.Yontem)

@@ -30,12 +30,21 @@ const (
 	adimSonrasi    = 1200 * time.Millisecond
 	varAralik      = 250 * time.Millisecond
 	kapsamEnCok    = 5 // hedefle birlikte okunan en cok pencere
+	surenAralik    = 150 * time.Millisecond
 	sayfaDisiCentk = EnCokTekerlek
 )
 
-// kapsam, hedefle birlikte bakilacak pencerelerdir: hedefin kendisi, ayni
-// surecin onun ustunde duran baslangicsiz pencereleri (menu, acilir liste) ve
-// on plandaki penceresi (iletisim kutusu).
+// ekPencere, uygulamanin kendi basina duran penceresi degil, eki oldugunu
+// soyler (menu, acilir liste, iletisim kutusu). Ayni surecin baska bir ana
+// penceresi (tarayicinin ikinci penceresi) ek degildir: hedef sayilmaz.
+// Gorev cubugunda gorunen iletisim kutusu da vardir (WinForms): sahipli olmasi
+// ya da sinifi belli eder.
+func ekPencere(p protokol.PencereBilgisi) bool {
+	return !p.Uygulama || p.Sahipli || p.Sinif == "#32770"
+}
+
+// kapsam, hedefle birlikte bakilacak pencerelerdir: hedefin kendisi ve ayni
+// surecin onun ustunde ya da on planda duran ek pencereleri.
 func kapsam(hedef protokol.PencereBilgisi, l []protokol.PencereBilgisi) []protokol.PencereBilgisi {
 	s := []protokol.PencereBilgisi{hedef}
 	ustunde := true
@@ -47,7 +56,7 @@ func kapsam(hedef protokol.PencereBilgisi, l []protokol.PencereBilgisi) []protok
 		if p.PID == 0 || p.PID != hedef.PID || p.Bolge.Bos() || p.Kucultulmus || ekran.KabukPenceresi(p.Sinif) || len(s) >= kapsamEnCok {
 			continue
 		}
-		if p.OnPlan || ustunde && !p.Uygulama {
+		if ekPencere(p) && (p.OnPlan || ustunde) {
 			s = append(s, p)
 		}
 	}
@@ -69,6 +78,11 @@ func (k *Kumanda) ogeleriOku(ctx context.Context, hedef protokol.PencereBilgisi,
 				return nil, false, hataCevir(err, protokol.HataIcHata)
 			}
 			continue // menu bu arada kapanmis olabilir
+		}
+		if k.korunanDenetle(&p, "") != nil {
+			for j := range o.Ogeler {
+				o.Ogeler[j].Korunan = true
+			}
 		}
 		hepsi = append(hepsi, o.Ogeler...)
 		kesildi = kesildi || o.Kesildi
@@ -148,6 +162,7 @@ type dizi struct {
 	mon     []protokol.Monitor
 	iz      *izleyici
 	onayli  bool
+	secili  bool // hedefi seciciyle ya da odakla ile verildi
 	adaylar []protokol.PencereBilgisi
 	son     time.Time // dizinin en gec bitecegi an
 }
@@ -240,7 +255,7 @@ func (k *Kumanda) adimlarYurut(ctx context.Context, ham json.RawMessage, cikti f
 	if err != nil {
 		return bitir(cikti, nil, hataCevir(err, protokol.HataIcHata))
 	}
-	d := &dizi{mon: mon, onayli: a.Onayli, son: bas.Add(protokol.EnCokAdimlarMs * time.Millisecond)}
+	d := &dizi{mon: mon, onayli: a.Onayli, secili: !a.PencereSecici.Bos(), son: bas.Add(protokol.EnCokAdimlarMs * time.Millisecond)}
 	if d.iz, h = k.izle(protokol.KullaniciIptal, true); h != nil {
 		return bitir(cikti, nil, h)
 	}
@@ -289,11 +304,11 @@ func (k *Kumanda) adimlarYurut(ctx context.Context, ham json.RawMessage, cikti f
 	return bitir(cikti, s, hh)
 }
 
-// hedefOnde, dizinin hedefinin (ya da ayni surecin bir penceresinin) on
+// hedefOnde, dizinin hedefinin (ya da ondan acilan bir ek pencerenin) on
 // planda olup olmadigidir.
 func (k *Kumanda) hedefOnde(d *dizi) bool {
 	on, err := k.a.Arka.OnPlan(d.mon)
-	return err == nil && on != nil && (on.Tutamac == d.hedef.Tutamac || on.PID != 0 && on.PID == d.hedef.PID)
+	return err == nil && on != nil && (on.Tutamac == d.hedef.Tutamac || on.PID != 0 && on.PID == d.hedef.PID && ekPencere(*on))
 }
 
 // sahibiDenetle, sahibinin etkinliginde diziyi durdurur. girdi: adim fare ya
@@ -345,13 +360,13 @@ func (k *Kumanda) adim(ctx context.Context, d *dizi, a protokol.Adim, r *protoko
 		if islem == "" {
 			islem = protokol.FareTikla
 		}
-		h = k.adimFare(ctx, d, protokol.FareArg{Islem: islem, X: a.X, Y: a.Y}, r)
+		h = k.adimFare(ctx, d, protokol.FareArg{Islem: islem, X: a.X, Y: a.Y}, "", r)
 	case protokol.AdimKaydir:
 		x, y := d.hedef.Bolge.Sol+d.hedef.Bolge.Genislik/2, d.hedef.Bolge.Ust+d.hedef.Bolge.Yukseklik/2
 		if a.X != nil && a.Y != nil {
 			x, y = *a.X, *a.Y
 		}
-		h = k.adimFare(ctx, d, protokol.FareArg{Islem: protokol.FareTekerlek, X: &x, Y: &y, Dikey: a.Dikey}, r)
+		h = k.adimFare(ctx, d, protokol.FareArg{Islem: protokol.FareTekerlek, X: &x, Y: &y, Dikey: a.Dikey}, "", r)
 	case protokol.AdimYaz:
 		if a.Oge <= 0 && a.Ad == "" {
 			h = k.adimKlavye(ctx, d, a.Metin, r)
@@ -376,7 +391,7 @@ func (k *Kumanda) adimOdakla(ctx context.Context, d *dizi, a protokol.Adim, r *p
 	for {
 		p, adaylar, h := k.pencereSec(*a.Pencere, d.mon)
 		if h == nil {
-			d.hedef = p
+			d.hedef, d.secili = p, true
 			break
 		}
 		if h.kod != protokol.HataPencereYok || !k.a.Simdi().Before(son) {
@@ -428,13 +443,20 @@ func (k *Kumanda) adimKlavye(ctx context.Context, d *dizi, metin string, r *prot
 	return h
 }
 
-func (k *Kumanda) adimFare(ctx context.Context, d *dizi, fa protokol.FareArg, r *protokol.AdimSonucu) *hata {
+// adimFare, gercek fare isini yapar. beklenen (bos degilse) noktada gorunmesi
+// gereken penceredir: ustunu baska pencere ortuyorsa tik verilmez.
+func (k *Kumanda) adimFare(ctx context.Context, d *dizi, fa protokol.FareArg, beklenen string, r *protokol.AdimSonucu) *hata {
 	r.Yontem = oge.YontemFare
 	if r.Ne == "" {
 		r.Ne = fmt.Sprintf("(%d,%d)", *fa.X, *fa.Y)
 	}
 	if h := k.oneGetir(d, r); h != nil {
 		return h
+	}
+	if beklenen != "" {
+		if p, err := k.a.Arka.NoktadakiPencere(*fa.X, *fa.Y, d.mon); err != nil || p == nil || p.Tutamac != beklenen {
+			return hataYap(protokol.HataOdakDegisti, "ögenin üstünde başka bir pencere var; tık verilmedi")
+		}
 	}
 	dugme, sayi := fare.Sol, 1
 	switch fa.Islem {
@@ -460,8 +482,8 @@ func (k *Kumanda) ogeBul(ctx context.Context, d *dizi, a protokol.Adim, r *proto
 		if !var_ {
 			return 0, kayit, hataYap(protokol.HataOgeYok, "#%d diye bir öge okunmadı; ögeleri yeniden okuyun", a.Oge)
 		}
-		if a.Ad != "" && oge.Katla(kayit.Ad) != oge.Katla(a.Ad) {
-			return 0, kayit, hataYap(protokol.HataOgeYok, "#%d %q değil %q", a.Oge, a.Ad, kayit.Ad)
+		if a.Ad != "" && !oge.AdUyar(oge.Ham{Ad: kayit.Ad, Otomasyon: kayit.Otomasyon}, a.Ad) {
+			return 0, kayit, hataYap(protokol.HataOgeYok, "#%d numaralı ögenin adı %q değil; ögeleri yeniden okuyun", a.Oge, a.Ad)
 		}
 		return a.Oge, kayit, nil
 	}
@@ -511,15 +533,18 @@ func (k *Kumanda) adimOge(ctx context.Context, d *dizi, a protokol.Adim, r *prot
 		return h
 	}
 	r.Ne = strings.TrimSpace(fmt.Sprintf("#%d %s %s", no, oge.Rol(kayit.Tur), kayit.Ad))
+	if kayit.Korunan {
+		return hataYap(protokol.HataKorunanPencere, "#%d Maestro'nun onay yüzeyinde okundu: oraya girdi verilmez", no)
+	}
 	// Riskli ogeye (gonder, sil, ode) yalniz sahibine ayrica sorulmus dizide
-	// ve adi adimda yaziliysa basilir: onay kartinda ne oldugu gorunsun.
-	if a.Is == protokol.AdimBas {
-		if riskli, neden := oge.Riskli(oge.Ham{Tur: kayit.Tur, Ad: kayit.Ad}); riskli {
+	// ve adi adimda yaziliysa is yaptirilir: onay kartinda ne oldugu gorunsun.
+	if oge.RiskliIs(ogeIsleri[a.Is]) {
+		if riskli, neden := oge.Riskli(oge.Ham{Tur: kayit.Tur, Ad: kayit.Ad, Otomasyon: kayit.Otomasyon}); riskli {
 			if !d.onayli {
-				return hataYap(protokol.HataOnayGerek, "%q %s: sahibine sormadan basılmaz", kayit.Ad, neden)
+				return hataYap(protokol.HataOnayGerek, "#%d %s: sahibine sormadan basılmaz", no, neden)
 			}
-			if a.Ad == "" {
-				return hataYap(protokol.HataOnayGerek, "%q %s: onaylı dizide ögenin adı da yazılmalı (bas #%d \"%s\")", kayit.Ad, neden, no, kayit.Ad)
+			if !oge.AdTam(oge.Ham{Ad: kayit.Ad, Otomasyon: kayit.Otomasyon}, a.Ad) {
+				return hataYap(protokol.HataOnayGerek, "#%d %s: onaylı dizide düğmenin tam adı da yazılmalı (bas #%d \"…\")", no, neden, no)
 			}
 		}
 	}
@@ -537,8 +562,27 @@ func (k *Kumanda) adimOge(ctx context.Context, d *dizi, a protokol.Adim, r *prot
 	if p.Yukseltilmis {
 		return hataYap(protokol.HataYukseltilmis, "%s yükseltilmiş (yönetici) bir sürecin (%s); Windows bu girdiyi engeller", ne, p.Surec)
 	}
+	once, err := k.a.Arka.Pencereler(true, d.mon)
+	if err != nil {
+		return hataCevir(err, protokol.HataIcHata)
+	}
+	// Numara baska bir pencerenin ogesiyse girdi yanlis yere gitmesin: hedef
+	// verilmisse hata, verilmemisse hedef artik o penceredir.
+	if !pencereVar(kapsam(d.hedef, once), kayit.Tutamac) {
+		if d.secili {
+			return hataYap(protokol.HataOgeYok, "#%d seçilen pencerede değil (%s); o pencereyi seçin", no, p.Surec)
+		}
+		d.hedef = *p
+	}
 	if h := k.sahibiDenetle(d, false); h != nil {
 		return h
+	}
+	// Oge aranirken oturum kilitlenmis ya da gorev durdurulmus olabilir.
+	if h := k.oturumDenetle(); h != nil {
+		return h
+	}
+	if err := ctx.Err(); err != nil {
+		return hataCevir(err, protokol.HataIptal)
 	}
 	is := oge.Is{Anahtar: kayit.Anahtar, Is: ogeIsleri[a.Is], Metin: a.Metin, Tur: kayit.Tur, Ad: kayit.Ad, Parola: kayit.Parola}
 	s, err := k.a.Arka.OgeYap(ctx, kayit.Tutamac, is)
@@ -546,10 +590,13 @@ func (k *Kumanda) adimOge(ctx context.Context, d *dizi, a protokol.Adim, r *prot
 	if err != nil {
 		return hataCevir(err, protokol.HataIcHata)
 	}
+	if s.Suren != nil {
+		return k.surenBekle(ctx, d, p, once, s.Suren, r)
+	}
 	switch s.Yontem {
 	case oge.YontemFare: // oge kendisi basilamiyor: ortasina gercek tik
 		x, y := s.Oge.Bolge.Sol+s.Oge.Bolge.Genislik/2, s.Oge.Bolge.Ust+s.Oge.Bolge.Yukseklik/2
-		return k.adimFare(ctx, d, protokol.FareArg{Islem: protokol.FareTikla, X: &x, Y: &y}, r)
+		return k.adimFare(ctx, d, protokol.FareArg{Islem: protokol.FareTikla, X: &x, Y: &y}, kayit.Tutamac, r)
 	case oge.YontemKlavye: // alan deger kabul etmiyor: odakla ve yaz
 		if h := k.oneGetir(d, r); h != nil {
 			return h
@@ -557,6 +604,9 @@ func (k *Kumanda) adimOge(ctx context.Context, d *dizi, a protokol.Adim, r *prot
 		is.Is, is.Metin = oge.IsOdak, ""
 		if _, err := k.a.Arka.OgeYap(ctx, kayit.Tutamac, is); err != nil {
 			return hataCevir(err, protokol.HataIcHata)
+		}
+		if on, err := k.a.Arka.OnPlan(d.mon); err != nil || on == nil || on.Tutamac != kayit.Tutamac {
+			return hataYap(protokol.HataOdakDegisti, "alanın penceresi önde değil; yazılmadı")
 		}
 		return k.adimKlavye(ctx, d, a.Metin, r)
 	case oge.YontemDeger:
@@ -573,6 +623,54 @@ func (k *Kumanda) adimOge(ctx context.Context, d *dizi, a protokol.Adim, r *prot
 		r.Not = "zaten bu durumda"
 	}
 	return nil
+}
+
+func pencereVar(l []protokol.PencereBilgisi, tutamac string) bool {
+	for _, p := range l {
+		if p.Tutamac == tutamac {
+			return true
+		}
+	}
+	return false
+}
+
+// surenBekle, donmeyen basmayi izler. Klasik uygulamada dugme bir iletisim
+// kutusu acinca cagri kutu kapanana dek donmez: ayni surecin yeni penceresi
+// (ya da pencerenin kapanmasi) isin yapildigini gosterir.
+func (k *Kumanda) surenBekle(ctx context.Context, d *dizi, p *protokol.PencereBilgisi, once []protokol.PencereBilgisi, suren <-chan error, r *protokol.AdimSonucu) *hata {
+	yeni := func() bool {
+		l, err := k.a.Arka.Pencereler(true, d.mon)
+		if err != nil {
+			return false
+		}
+		if !pencereVar(l, p.Tutamac) {
+			r.Not = "pencere kapandı"
+			return true
+		}
+		for _, x := range l {
+			if x.PID != 0 && x.PID == p.PID && !x.Bolge.Bos() && !pencereVar(once, x.Tutamac) {
+				r.Not = "yeni pencere açıldı"
+				return true
+			}
+		}
+		return false
+	}
+	for {
+		select {
+		case err := <-suren:
+			if err == nil || yeni() {
+				return nil
+			}
+			return hataCevir(err, protokol.HataIcHata)
+		default:
+		}
+		if yeni() {
+			return nil
+		}
+		if err := k.a.Uyu(ctx, surenAralik); err != nil {
+			return hataCevir(err, protokol.HataIptal)
+		}
+	}
 }
 
 func (k *Kumanda) adimBekle(ctx context.Context, d *dizi, a protokol.Adim, r *protokol.AdimSonucu) *hata {
@@ -599,7 +697,8 @@ func (k *Kumanda) adimBekle(ctx context.Context, d *dizi, a protokol.Adim, r *pr
 	son := k.a.Simdi().Add(time.Duration(ms) * time.Millisecond)
 	for {
 		l, _, h := k.ogeleriOku(ctx, d.hedef, d.mon)
-		if h != nil && a.Kosul == protokol.BekleVar {
+		// Pencere kapandiysa oge de yoktur; okunamamak "kayboldu" sayilmaz.
+		if h != nil && (a.Kosul == protokol.BekleVar || h.kod != protokol.HataPencereYok && h.kod != protokol.HataOgeYok) {
 			return h
 		}
 		var_ := false

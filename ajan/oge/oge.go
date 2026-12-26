@@ -134,6 +134,11 @@ type Ham struct {
 	AcilirDurumu int32
 	Secili       bool
 	Deger        string // yalniz DegerOkunur ise
+
+	// Korunan, okundugunda penceresinin Maestro'nun onay yuzeyi oldugunu
+	// tasir (cagiran doldurur): tarayici sekmesi sonradan degisse de ona is
+	// yaptirilmaz.
+	Korunan bool
 }
 
 // Okuma, bir pencerenin okunan ogeleridir (agac sirasiyla).
@@ -206,6 +211,10 @@ type Sonuc struct {
 	Oge         Ham // isten hemen onceki taze hali
 	Dogrulandi  bool
 	Dogrulanmaz bool // geri okunamadi (dogrulama bilgisi yok)
+	// Suren, cagri basSabri icinde bitmediyse sonucunun gelecegi kanaldir
+	// (yoksa nil). Klasik uygulamada bir dugme iletisim kutusu acinca cagri
+	// kutu kapanana dek donmez: is yapilmistir, cagiran yeni pencereye bakar.
+	Suren <-chan error
 }
 
 // DegerOkunur, ogenin degerinin okunup okunmayacagini soyler.
@@ -223,7 +232,7 @@ func DegerOkunur(h Ham) bool {
 // Planla, taze okunmus ogeye isin hangi yolla yapilacagini secer.
 func Planla(h Ham, is Is) (string, error) {
 	if h.Tur != is.Tur || h.Ad != is.Ad {
-		return "", fmt.Errorf("%w: %s %q yerine %s %q var", ErrDegisti, Rol(is.Tur), is.Ad, Rol(h.Tur), h.Ad)
+		return "", fmt.Errorf("%w (%s, şimdi %s)", ErrDegisti, Rol(is.Tur), Rol(h.Tur)) // ekrandaki ad hataya yazilmaz: hata saklanir
 	}
 	if (h.Parola || is.Parola) && is.Is == IsYaz {
 		return "", ErrParola
@@ -366,6 +375,9 @@ func Katla(s string) string {
 		case '\u00a0':
 			return ' '
 		}
+		if unicode.Is(unicode.Cf, r) { // yon isaretleri: "Gönder \u202a(Ctrl-Enter)\u202c"
+			return -1
+		}
 		return unicode.ToLower(r)
 	}, s)
 	s = strings.Join(strings.Fields(s), " ")
@@ -394,7 +406,7 @@ func Bul(l []Ham, ad, rol string) []Ham {
 			if rolu != "" && Katla(Rol(h.Tur)) != rolu {
 				continue
 			}
-			if !kosul(Katla(h.Ad)) && !(h.Ad == "" && h.Otomasyon != "" && kosul(Katla(h.Otomasyon))) {
+			if !kosul(gorunenAd(h)) {
 				continue
 			}
 			if IsYapilir(h) && h.Etkin && !h.EkranDisi && !h.Bolge.Bos() {
@@ -411,34 +423,100 @@ func Bul(l []Ham, ad, rol string) []Ham {
 	if s := uyan(func(k string) bool { return k == aranan }); len(s) > 0 {
 		return s
 	}
-	return uyan(func(k string) bool { return strings.HasPrefix(k, aranan+" ") || strings.HasPrefix(k, aranan+"(") })
+	return uyan(func(k string) bool { return basindaMi(k, aranan) })
+}
+
+// gorunenAd, karsilastirilan addir: adi yoksa otomasyon kimligi.
+func gorunenAd(h Ham) string {
+	if h.Ad == "" {
+		return Katla(h.Otomasyon)
+	}
+	return Katla(h.Ad)
+}
+
+func basindaMi(k, aranan string) bool {
+	return strings.HasPrefix(k, aranan+" ") || strings.HasPrefix(k, aranan+"(")
+}
+
+// AdUyar, ogenin yazilan ada (tam ya da basindan) uyup uymadigidir.
+func AdUyar(h Ham, ad string) bool {
+	k, a := gorunenAd(h), Katla(ad)
+	return a != "" && (k == a || basindaMi(k, a))
+}
+
+// AdTam, yazilan adin ogenin tam adi oldugunu soyler; yalniz sondaki parantez
+// (kisayol: "Gönder (Ctrl+Enter)") eksik olabilir.
+func AdTam(h Ham, ad string) bool {
+	k, a := gorunenAd(h), Katla(ad)
+	return a != "" && (k == a || strings.HasPrefix(k, a+" (") || strings.HasPrefix(k, a+"("))
 }
 
 // riskliKokler, basildiginda disariya ileti gonderen, para harcayan ya da
-// geri alinamaz sekilde silen dugmelerin sozleridir (Katla'dan gecmis).
-var riskliKokler = []struct{ kok, neden string }{
-	{"gönder", "dışarıya gönderir"}, {"send", "dışarıya gönderir"}, {"yanitla ve gönder", "dışarıya gönderir"},
-	{"paylaş", "yayımlar"}, {"yayinla", "yayımlar"}, {"yayimla", "yayımlar"}, {"publish", "yayımlar"}, {"post", "yayımlar"},
-	{"tweet", "yayımlar"}, {"gönderi yayinla", "yayımlar"}, {"share", "yayımlar"},
-	{"satin al", "para harcar"}, {"öde", "para harcar"}, {"ödeme yap", "para harcar"}, {"siparişi onayla", "para harcar"},
-	{"siparişi tamamla", "para harcar"}, {"buy", "para harcar"}, {"buy now", "para harcar"}, {"pay", "para harcar"},
-	{"pay now", "para harcar"}, {"place order", "para harcar"}, {"checkout", "para harcar"}, {"transfer et", "para harcar"},
-	{"sil", "siler"}, {"kalici olarak sil", "siler"}, {"delete", "siler"}, {"delete permanently", "siler"},
-	{"kaldir", "siler"}, {"uninstall", "siler"}, {"biçimlendir", "siler"}, {"format", "siler"},
-	{"çöp kutusunu boşalt", "siler"}, {"empty recycle bin", "siler"}, {"sifirla", "siler"}, {"reset", "siler"},
+// geri alinamaz sekilde silen dugmelerin sozleridir (Katla'dan gecmis). tam:
+// baska anlami da sik olan soz, yalniz adin tamamiysa ("Kaldır" evet,
+// "Filtreyi kaldır" hayir); otekiler adin basinda ya da sonunda da aranir
+// ("Öde 1.250 TL", "Onayla ve öde").
+var riskliKokler = []struct {
+	kok, neden string
+	tam        bool
+}{
+	{"gönder", "dışarıya gönderir", false}, {"send", "dışarıya gönderir", false},
+	{"paylaş", "yayımlar", false}, {"yayinla", "yayımlar", false}, {"yayimla", "yayımlar", false}, {"publish", "yayımlar", false},
+	{"post", "yayımlar", false}, {"tweet", "yayımlar", false}, {"share", "yayımlar", true},
+	{"satin al", "para harcar", false}, {"öde", "para harcar", false}, {"ödeme yap", "para harcar", false}, {"ödemeyi tamamla", "para harcar", false},
+	{"ödemeyi onayla", "para harcar", false}, {"sipariş ver", "para harcar", false}, {"siparişi ver", "para harcar", false},
+	{"siparişi onayla", "para harcar", false}, {"siparişi tamamla", "para harcar", false}, {"buy", "para harcar", false}, {"buy now", "para harcar", false},
+	{"pay", "para harcar", false}, {"pay now", "para harcar", false}, {"place order", "para harcar", false}, {"checkout", "para harcar", true},
+	{"transfer et", "para harcar", false}, {"havale yap", "para harcar", false},
+	{"sil", "siler", false}, {"delete", "siler", false}, {"delete permanently", "siler", false}, {"uninstall", "siler", false},
+	{"uygulamayi kaldir", "siler", false}, {"programi kaldir", "siler", false}, {"hesabi kaldir", "siler", false}, {"kaldir", "siler", true},
+	{"biçimlendir", "siler", true}, {"format", "siler", true}, {"sifirla", "siler", true}, {"reset", "siler", true},
+	{"çöp kutusunu boşalt", "siler", false}, {"empty recycle bin", "siler", false},
 }
 
-// Riskli, ogeye basmanin sahibinin ayri onayini isteyip istemedigini soyler
-// (ad tam olarak ya da "Gönder (Ctrl+Enter)" gibi ekle uyuyorsa).
-func Riskli(h Ham) (bool, string) {
-	k := Katla(h.Ad)
-	if i := strings.IndexAny(k, "(\t"); i > 0 {
-		k = strings.TrimSpace(k[:i])
+// yalnizSozcuk, harf ve rakam disini bosluga cevirir.
+func yalnizSozcuk(s string) string {
+	return strings.Join(strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }), " ")
+}
+
+// kimlikSozcuk, "btnSendMail" ve "send_button" gibi kimligi sozcuklerine ayirir.
+func kimlikSozcuk(s string) string {
+	var b strings.Builder
+	once := rune(0)
+	for _, r := range s {
+		if unicode.IsUpper(r) && unicode.IsLower(once) {
+			b.WriteByte(' ')
+		}
+		b.WriteRune(r)
+		once = r
 	}
+	return yalnizSozcuk(Katla(b.String()))
+}
+
+// Riskli, ogeye is yaptirmanin sahibinin ayri onayini isteyip istemedigini
+// soyler. Adi olmayan ogede otomasyon kimligine bakilir. Tanima ada goredir:
+// gereksiz yere sormak, sormadan basmaktan iyidir.
+func Riskli(h Ham) (bool, string) {
+	k, kimlik := Katla(h.Ad), h.Ad == ""
+	if kimlik {
+		k = kimlikSozcuk(h.Otomasyon)
+	}
+	tam := k
+	if i := strings.IndexByte(k, '('); i > 0 {
+		tam = strings.TrimSpace(k[:i])
+	}
+	k = yalnizSozcuk(k)
+	// Liste, satir ve agac ogesinin adi icerigin kendisidir (posta konusu, dosya
+	// adi): uzunsa yalniz tam ada bakilir.
+	icerik := (h.Tur == TurListeOgesi || h.Tur == TurVeriSatiri || h.Tur == TurAgacOgesi) && strings.Count(k, " ") >= 4
 	for _, r := range riskliKokler {
-		if k == r.kok {
+		if k == r.kok || tam == r.kok || !r.tam && !icerik && (strings.HasPrefix(k, r.kok+" ") || strings.HasSuffix(k, " "+r.kok) || kimlik && strings.Contains(k, " "+r.kok+" ")) {
 			return true, r.neden
 		}
 	}
 	return false, ""
 }
+
+// RiskliIs, isin ogeyi calistirabilecegini soyler: acma, isaretleme de bir
+// tarayici dugmesinde basmakla ayni sonucu verir.
+func RiskliIs(is string) bool { return is != IsOdak && is != IsGor && is != IsYaz }

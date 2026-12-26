@@ -234,6 +234,11 @@ HER_ZAMAN_SOR = re.compile("(?:%s)|(?:%s)" % (HER_ZAMAN_KORUMA.pattern, HER_ZAMA
 #     Dokploy, OPNsense apply bunun içindedir), maestro-secret ssh/run/with-key, sudo, maestro-git'in her çağrısı ve
 #     maestro-gh'nin settings.json'daki kartsız okuma biçimleri (repo|issue|run|release|workflow list|view, pr list|view|checks|
 #     diff, search) DIŞINDAKİ her çağrısı (2026-12-13, varsayılan ret: api, secret, repo edit, -X DELETE ... hepsi sorulur).
+# Bilgisayardaki "Gönder", "Yayınla", "Satın al", "Sil" düğmesine basan komut (maestro-ajan adim-onayli). Yalnız alt komutun adı aranır:
+# komut adı tırnaklı ya da listede yazılabilir; sözcüğün içindeki tırnak ve ters eğik çizgi de atlatmaz.
+# Alt komut değişkenden ya da başka komuttan geliyorsa ne olduğu okunamaz: o da sorulur.
+ADIM_ONAYLI = (r"(?:(?<![\w-])" + r"['\"\\]*".join("adim-onayli") + r"(?![\w-])"
+               r"|(?<![\w-])maestro-ajan['\"\\]*\s+['\"\\]*[\w-]*[$`])")
 OTO_DISI = re.compile(
     r"maestro-api\s+(?:POST|PUT|PATCH|DELETE)\s+(?!opnsense\s+/api/firewall/(?:filter/searchRule|alias/searchItem)(?:[\s'\"]|$))"
     # composio: aynı satırda composio, execute ve gönderme sözcüğü (sırasız; eski kural sıralıydı: yeni yalnız DAHA ÇOK yakalar). Eski
@@ -245,7 +250,7 @@ OTO_DISI = re.compile(
     r"|maestro-git(?![\w-])"
     r"|maestro-gizli(?![\w-])"
     r"|maestro-arac(?![\w-])"
-    r"|maestro-ajan\s+['\"]?adim-onayli\b"           # gönderen / para harcayan / silen düğmeye basar
+    r"|" + ADIM_ONAYLI +
     r"|maestro-secret\s+(?:ssh|run|with-key)(?![\w-])"
     r"|(?<![\w-])sudo\b", re.I)
 # MCP araç adının sözcükleri (mcp__claude_ai_Gmail__send_message → gmail, send, message; addCommentToJiraIssue → add,
@@ -267,7 +272,7 @@ OKUMA_SOZCUK = frozenset({"get", "list", "read", "search", "show", "describe", "
 # kapısının kendisi, kimlikler ve anahtarlar (HER_ZAMAN_KORUMA; kapının kodunu kuran SURUM_ISI). Ortak'ın kendi kartları (beceri, WhatsApp, dış e-posta) ayrıdır.
 DIS_ILETI = re.compile(r"maestro-api\s+(?:POST|PUT|PATCH|DELETE)\s+chatwoot|maestro-api\s+(?:POST|PUT|PATCH)\s+['\"]?[\w-]*(?:slack|postiz|forum|whatsapp|twilio|resend|telegram)"
                        r"|maestro-paylas\s+(?!--liste\b|--sil\b|-h\b|--help\b)\S"
-                       r"|maestro-ajan\s+['\"]?adim-onayli\b"   # bilgisayardaki "Gönder", "Yayınla", "Satın al", "Sil" düğmesi
+                       r"|" + ADIM_ONAYLI +
                        # hedefi yazılmış Slack dosyası; hedefsizi sahibin kendi DM'ine gider, iletinin kendisi değildir
                        r"|(?<![\w-])maestro-slack-dosya(?![\w-])(?:(?!maestro-slack-dosya)[\s\S])*?\s['\"]?--k"
                        + TARAYICI_TEKRAR +

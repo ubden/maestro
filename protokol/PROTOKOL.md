@@ -559,7 +559,7 @@ akışı) bir kez gider (en çok 1 dk tutulur); saklanan ve `GET /yerel/gorev/{i
 |---|---|
 | `oge_yok`, `cok_oge` | öge yok, okunduğundan beri değişti ya da beklenen görünmedi (111); ada birden çok öge uydu, `adimlar[].adaylar` (112) |
 | `oge_islem`, `oge_parola` | öge etkin değil ya da işi desteklemiyor; parola alanına ögeyle yazılmaz (113) |
-| `onay_gerek` | gönderen, para harcayan ya da silen düğme: `onayli` ve adımda düğmenin adı gerekir (114) |
+| `onay_gerek` | gönderen, para harcayan ya da silen düğme (basma, açma, işaretleme): `onayli` ve adımda düğmenin tam adı gerekir (114) |
 | `uygulama_yanitsiz` | uygulama süresinde yanıt vermedi; iş yapılmış olabilir, kendiliğinden yinelenmez (115) |
 | `yetenek_yok` | (merkez, `409`) ajan bu türün yeteneğini bildirmiyor; görev gönderilmedi |
 | `oturum_kilitli` | oturum kilitli, kimse oturum açmamış ya da güvenli masaüstü |

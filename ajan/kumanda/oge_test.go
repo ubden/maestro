@@ -257,7 +257,7 @@ func TestAdimlarAcilanPencereKapsamda(t *testing.T) {
 		defer sn.s.mu.Unlock()
 		sn.s.PencereListe[0].OnPlan = false
 		sn.s.PencereListe = append([]protokol.PencereBilgisi{{Tutamac: "0x5005", Baslik: "Farklı Kaydet", Sinif: "#32770", Surec: "notepad.exe", PID: 100,
-			Bolge: protokol.Dikdortgen{Sol: 400, Ust: 300, Genislik: 500, Yukseklik: 300}, Monitor: 2, OnPlan: true, Uygulama: true}}, sn.s.PencereListe...)
+			Bolge: protokol.Dikdortgen{Sol: 400, Ust: 300, Genislik: 500, Yukseklik: 300}, Monitor: 2, OnPlan: true}}, sn.s.PencereListe...)
 		sn.s.OgeListesi["0x5005"] = []oge.Ham{{Anahtar: "1", Tur: oge.TurDugme, Ad: "Evet", Etkin: true, Basilir: true, Bolge: protokol.Dikdortgen{Sol: 450, Ust: 500, Genislik: 80, Yukseklik: 20}}}
 	}
 	r, a := sn.adimlar(protokol.AdimlarArg{PencereSecici: protokol.PencereSecici{Tutamac: defter}, Adimlar: []protokol.Adim{{Is: protokol.AdimBas, Ad: "Kaydet"}, {Is: protokol.AdimBas, Ad: "Evet"}}})
@@ -271,5 +271,114 @@ func TestAdimlarOdakla(t *testing.T) {
 	r, a := sn.adimlar(protokol.AdimlarArg{Adimlar: []protokol.Adim{{Is: protokol.AdimOdakla, Pencere: &protokol.PencereSecici{Tutamac: gezgin}}, {Is: protokol.AdimIsaretle, Ad: "Gizli ögeler"}}})
 	if r.kod != 0 || a.OnPlan == nil || a.OnPlan.Tutamac != gezgin || a.Pencere == nil || a.Pencere.Tutamac != gezgin {
 		t.Fatalf("%+v %+v", r, a)
+	}
+}
+
+func dugme(anahtar, ad, kimlik string, x int) oge.Ham {
+	return oge.Ham{Anahtar: anahtar, Tur: oge.TurDugme, Ad: ad, Otomasyon: kimlik, Etkin: true, Basilir: true, Isaretli: true, Acilir: true,
+		Bolge: protokol.Dikdortgen{Sol: x, Ust: 500, Genislik: 80, Yukseklik: 20}}
+}
+
+// Riskli dugme, basmaktan baska islerle de calistirilabilir; adinin devami
+// (tutar) ve yalniz kimligi olan dugme de denetlenir.
+func TestAdimlarRiskliHerIste(t *testing.T) {
+	sn := ogeli(t)
+	sn.s.OgeListesi[defter] = []oge.Ham{dugme("1", "Öde 1.250 TL", "", 300), dugme("2", "", "sendButton", 400)}
+	for _, a := range []protokol.Adim{{Is: protokol.AdimBas, Ad: "Öde"}, {Is: protokol.AdimIsaretle, Ad: "Öde"}, {Is: protokol.AdimAc, Ad: "Öde"}, {Is: protokol.AdimBas, Ad: "sendButton"}} {
+		if r, _ := sn.adimlar(protokol.AdimlarArg{Adimlar: []protokol.Adim{a}}); r.hata != protokol.HataOnayGerek {
+			t.Errorf("%+v: %+v", a, r)
+		}
+	}
+	// Onay kartinda tutar da gorunmeli.
+	if r, _ := sn.adimlar(protokol.AdimlarArg{Onayli: true, Adimlar: []protokol.Adim{{Is: protokol.AdimBas, Ad: "Öde"}}}); r.hata != protokol.HataOnayGerek || !strings.Contains(r.err, "tam adı") {
+		t.Errorf("eksik ad: %+v", r)
+	}
+	if len(sn.s.Kayitlar()) != 0 {
+		t.Fatalf("%v", sn.s.Kayitlar())
+	}
+	if r, _ := sn.adimlar(protokol.AdimlarArg{Onayli: true, Adimlar: []protokol.Adim{{Is: protokol.AdimBas, Ad: "Öde 1.250 TL"}}}); r.kod != 0 || len(sn.kayitlar("oge bas")) != 1 {
+		t.Errorf("tam ad: %+v", r)
+	}
+}
+
+// Ayni surecin ikinci ana penceresi (tarayici) hedef sayilmaz: girdi oraya gitmez.
+func TestAdimlarAyniSurecinBaskaPenceresi(t *testing.T) {
+	sn := ogeli(t)
+	sn.s.PencereListe[0].OnPlan = false
+	sn.s.PencereListe = append([]protokol.PencereBilgisi{{Tutamac: "0x5005", Baslik: "Başka belge", Sinif: "Notepad", Surec: "notepad.exe", PID: 100,
+		Bolge: protokol.Dikdortgen{Sol: 100, Ust: 100, Genislik: 1200, Yukseklik: 900}, Monitor: 2, OnPlan: true, Uygulama: true}}, sn.s.PencereListe...)
+	sn.s.OgeListesi["0x5005"] = []oge.Ham{dugme("1", "Evet", "", 450)}
+	sec := protokol.PencereSecici{Tutamac: defter}
+	if r, _ := sn.adimlar(protokol.AdimlarArg{PencereSecici: sec, Adimlar: []protokol.Adim{{Is: protokol.AdimBas, Ad: "Evet"}}}); r.hata != protokol.HataOgeYok {
+		t.Fatalf("kapsam: %+v", r)
+	}
+	r, _ := sn.adimlar(protokol.AdimlarArg{PencereSecici: sec, Adimlar: []protokol.Adim{{Is: protokol.AdimTus, Tuslar: []string{"enter"}}}})
+	if r.kod != 0 || len(sn.kayitlar("pencere odakla "+defter)) != 1 {
+		t.Fatalf("hedef öne gelmeli: %+v %v", r, sn.s.Kayitlar())
+	}
+}
+
+// Numara baska pencerenin ogesiyse: hedef verilmisse durur, verilmemisse hedef o pencere olur.
+func TestAdimlarNumaraBaskaPencerede(t *testing.T) {
+	sn := ogeli(t)
+	sn.s.OgeListesi[gezgin] = []oge.Ham{{Anahtar: "5", Tur: oge.TurMetin, Ad: "Eski liste", Etkin: true, Bolge: protokol.Dikdortgen{Sol: -1700, Ust: 200, Genislik: 90, Yukseklik: 20}}}
+	n := no(t, sn.oku(protokol.OgelerArg{PencereSecici: protokol.PencereSecici{Tutamac: gezgin}}), "Eski liste")
+	bas := []protokol.Adim{{Is: protokol.AdimBas, Oge: n}}
+	if r, _ := sn.adimlar(protokol.AdimlarArg{PencereSecici: protokol.PencereSecici{Tutamac: defter}, Adimlar: bas}); r.hata != protokol.HataOgeYok || len(sn.s.Kayitlar()) != 0 {
+		t.Fatalf("seçili hedef: %+v %v", r, sn.s.Kayitlar())
+	}
+	r, a := sn.adimlar(protokol.AdimlarArg{Adimlar: bas})
+	if r.kod != 0 || a.Pencere == nil || a.Pencere.Tutamac != gezgin || len(sn.kayitlar("pencere odakla "+gezgin)) != 1 || len(sn.kayitlar("fare bas")) != 1 {
+		t.Fatalf("hedefsiz: %+v %+v %v", r, a, sn.s.Kayitlar())
+	}
+}
+
+// Ogenin ustunu baska pencere ortuyorsa gercek tik verilmez.
+func TestAdimlarOrtuluOgeyeTikYok(t *testing.T) {
+	sn := ogeli(t)
+	sn.s.PencereListe = append([]protokol.PencereBilgisi{{Tutamac: "0x6006", Baslik: "Bildirim", Surec: "baska.exe", PID: 600,
+		Bolge: protokol.Dikdortgen{Sol: 780, Ust: 280, Genislik: 200, Yukseklik: 100}, Monitor: 2}}, sn.s.PencereListe...)
+	r, _ := sn.adimlar(protokol.AdimlarArg{Adimlar: []protokol.Adim{{Is: protokol.AdimBas, Ad: "Eski çizim"}}})
+	if r.hata != protokol.HataOdakDegisti || len(sn.kayitlar("fare bas")) != 0 {
+		t.Fatalf("%+v %v", r, sn.s.Kayitlar())
+	}
+}
+
+// Konsol sekmesi okunduktan sonra pencere basligi degisse de ogesine is yaptirilmaz.
+func TestAdimlarKonsoldaOkunanOgeKorunur(t *testing.T) {
+	sn := ogeli(t)
+	sn.s.PencereListe[0].Baslik, sn.s.PencereListe[0].Surec = "Maestro - Google Chrome", "chrome.exe"
+	sn.s.OgeListesi[defter] = []oge.Ham{dugme("1", "Onayla", "", 300)}
+	n := no(t, sn.oku(protokol.OgelerArg{}), "Onayla")
+	sn.s.PencereListe[0].Baslik = "Haberler - Google Chrome"
+	if r, _ := sn.adimlar(protokol.AdimlarArg{Adimlar: []protokol.Adim{{Is: protokol.AdimBas, Oge: n}}}); r.hata != protokol.HataKorunanPencere || len(sn.s.Kayitlar()) != 0 {
+		t.Fatalf("%+v %v", r, sn.s.Kayitlar())
+	}
+}
+
+// Klasik uygulamada iletisim kutusu acan dugmenin cagrisi donmez: yeni pencere gorulunce adim biter.
+func TestAdimlarDonmeyenBasma(t *testing.T) {
+	sn := ogeli(t)
+	sn.s.OgeSuren = func(h oge.Ham) <-chan error {
+		c := make(chan error, 1)
+		switch h.Ad {
+		case "Kaydet":
+			sn.s.PencereListe = append([]protokol.PencereBilgisi{{Tutamac: "0x5005", Baslik: "Sonuç", Sinif: "#32770", Surec: "notepad.exe", PID: 100,
+				Bolge: protokol.Dikdortgen{Sol: 400, Ust: 300, Genislik: 500, Yukseklik: 300}, Monitor: 2, Uygulama: true, Sahipli: true}}, sn.s.PencereListe...)
+			sn.s.OgeListesi["0x5005"] = []oge.Ham{dugme("1", "Kapat", "", 450)}
+		case "Metin düzenleyici":
+			return nil
+		default:
+			c <- oge.ErrYanitsiz
+		}
+		return c
+	}
+	r, a := sn.adimlar(protokol.AdimlarArg{Adimlar: []protokol.Adim{{Is: protokol.AdimBas, Ad: "Kaydet"}, {Is: protokol.AdimBas, Ad: "Kapat"}}})
+	if len(a.Adimlar) != 2 || a.Adimlar[0].Hata != "" || !strings.Contains(a.Adimlar[0].Not, "yeni pencere") {
+		t.Fatalf("%+v %+v", r, a)
+	}
+	// Yeni pencere yoksa cagrinin hatasi donmeli.
+	if r.hata != protokol.HataUygYanitsz {
+		t.Fatalf("%+v", r)
 	}
 }

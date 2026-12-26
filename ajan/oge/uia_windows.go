@@ -18,6 +18,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unsafe"
@@ -35,6 +36,7 @@ const (
 	islemSuresi    = 8000 // ms
 	cagriSuresi    = 25 * time.Second
 	enCokTakilan   = 3
+	basSabri       = 1500 * time.Millisecond // bundan uzun suren basma cagirana birakilir (Sonuc.Suren)
 	saklananPencer = 8
 )
 
@@ -407,7 +409,9 @@ func (i *istemci) oku(h uintptr, t string) (Okuma, error) {
 	return o, nil
 }
 
-func (i *istemci) yap(t string, is Is) (Sonuc, error) {
+// yap, isi yapar. vazgecildi, tazeleme surerken cagiranin gorevi biraktigini
+// soyler: gec kalan is sonradan yapilmaz.
+func (i *istemci) yap(t string, is Is, vazgecildi func() error) (Sonuc, error) {
 	n := i.pencereler[t][is.Anahtar]
 	if n == nil {
 		return Sonuc{}, ErrYok
@@ -427,28 +431,50 @@ func (i *istemci) yap(t string, is Is) (Sonuc, error) {
 	if s.Yontem, err = Planla(s.Oge, is); err != nil {
 		return s, err
 	}
+	if err := vazgecildi(); err != nil {
+		return s, err
+	}
 	cagir := func(kimlik, yontem int, ne string) error {
 		k, err := taze.kalip(kimlik)
 		if err != nil {
 			return err
 		}
-		defer k.birak()
-		r, _, _ := syscall.SyscallN(k.yontem(yontem), uintptr(unsafe.Pointer(k)))
-		return hr(r, ne)
+		// Nesneler cok parcacikli dairededir (MTA): cagri baska bir
+		// parcaciktan da yapilabilir. Uzun surerse okuma parcacigi serbest kalir.
+		c := make(chan error, 1)
+		go func() {
+			runtime.LockOSThread()
+			defer runtime.UnlockOSThread()
+			if r, _, _ := pCoInitializeEx.Call(0, 0 /* COINIT_MULTITHREADED */); int32(r) >= 0 {
+				defer pCoUninitialize.Call()
+			}
+			defer k.birak()
+			r, _, _ := syscall.SyscallN(k.yontem(yontem), uintptr(unsafe.Pointer(k)))
+			c <- hr(r, ne)
+		}()
+		sabir := time.NewTimer(basSabri)
+		defer sabir.Stop()
+		select {
+		case err := <-c:
+			return err
+		case <-sabir.C:
+			s.Suren = c
+			return nil
+		}
 	}
 	switch s.Yontem {
 	case YontemBas:
-		return s, cagir(kalipKimligiInvoke, kalipBas, "bas")
+		err = cagir(kalipKimligiInvoke, kalipBas, "bas")
 	case YontemIsaret:
-		return s, cagir(kalipKimligiToggle, kalipBas, "işaret")
+		err = cagir(kalipKimligiToggle, kalipBas, "işaret")
 	case YontemSec:
-		return s, cagir(kalipKimligiSecim, kalipBas, "seç")
+		err = cagir(kalipKimligiSecim, kalipBas, "seç")
 	case YontemAc:
-		return s, cagir(kalipKimligiExpand, kalipBas, "aç")
+		err = cagir(kalipKimligiExpand, kalipBas, "aç")
 	case YontemKapat:
-		return s, cagir(kalipKimligiExpand, kalipKapat, "kapat")
+		err = cagir(kalipKimligiExpand, kalipKapat, "kapat")
 	case YontemGor:
-		return s, cagir(kalipKimligiScrollItem, kalipBas, "göster")
+		err = cagir(kalipKimligiScrollItem, kalipBas, "göster")
 	case YontemOdak:
 		r, _, _ := syscall.SyscallN(taze.yontem(ogeSetFocus), uintptr(unsafe.Pointer(taze)))
 		return s, hr(r, "odak")
@@ -476,7 +502,7 @@ func (i *istemci) yap(t string, is Is) (Sonuc, error) {
 		s.Dogrulandi = err == nil && duzSatir(v) == duzSatir(is.Metin)
 		return s, nil
 	}
-	return s, nil // fare, klavye ve gerekmez: cagiranin isi
+	return s, err // fare, klavye ve gerekmez: cagiranin isi
 }
 
 func duzSatir(s string) string {
@@ -535,6 +561,9 @@ func isciKur() (*isci, error) {
 func calistir(ctx context.Context, f func(*istemci)) error {
 	kilit.Lock()
 	defer kilit.Unlock()
+	if err := ctx.Err(); err != nil { // sirada beklerken durdurulmus
+		return err
+	}
 	if simdiki == nil {
 		if takilan >= enCokTakilan {
 			return errors.New("öge okuma kapandı: uygulamalar birkaç kez yanıt vermedi (ajan yeniden başlayınca açılır)")
@@ -583,7 +612,15 @@ func Yap(ctx context.Context, tutamac string, is Is) (Sonuc, error) {
 		s   Sonuc
 		err error
 	)
-	if e := calistir(ctx, func(i *istemci) { s, err = i.yap(tutamac, is) }); e != nil {
+	var birakildi atomic.Bool
+	vazgecildi := func() error {
+		if birakildi.Load() {
+			return ErrYanitsiz
+		}
+		return ctx.Err()
+	}
+	if e := calistir(ctx, func(i *istemci) { s, err = i.yap(tutamac, is, vazgecildi) }); e != nil {
+		birakildi.Store(true)
 		return Sonuc{}, e
 	}
 	return s, err

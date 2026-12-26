@@ -134,9 +134,48 @@ func TestRiskli(t *testing.T) {
 	for ad, b := range map[string]bool{
 		"Gönder": true, "GÖNDER (Ctrl+Enter)": true, "Send": true, "&Sil": true, "Satın al": true, "Öde": true, "Yayınla": true, "Delete": true,
 		"Kaydet": false, "Gönderilmiş Öğeler": false, "Silinmiş Öğeler": false, "Ödemeler": false, "Paylaşılanlar": false, "Sonraki": false, "": false,
+		"Öde 1.250 TL": true, "Sil 3 öge": true, "Pay $49": true, "Send message": true, "Gönder \u202a(Ctrl-Enter)\u202c": true, "Sil\tDel": true,
+		"Onayla ve öde": true, "Şimdi satın al": true, "Kaldır": true, "Format": true, "Filtreyi kaldır": false, "Format Painter": false, "Reset zoom": false,
+		"Payment": false, "Posta": false, "Silme geçmişi": false,
 	} {
 		if v, _ := Riskli(Ham{Ad: ad}); v != b {
 			t.Errorf("%q: %v", ad, v)
+		}
+	}
+	for kimlik, b := range map[string]bool{"send": true, "btnSendMail": true, "send_button": true, "SendButton": true, "btnKaydet": false, "resend": false, "": false} {
+		if v, _ := Riskli(Ham{Otomasyon: kimlik}); v != b {
+			t.Errorf("kimlik %q: %v", kimlik, v)
+		}
+	}
+	if v, _ := Riskli(Ham{Ad: "Kapat", Otomasyon: "send"}); v {
+		t.Error("adı olan ögede kimliğe bakılmaz")
+	}
+	uzun := "Send us your feedback about the new release"
+	if v, _ := Riskli(Ham{Tur: TurListeOgesi, Ad: uzun}); v {
+		t.Error("uzun liste satırı içeriktir")
+	}
+	if v, _ := Riskli(Ham{Tur: TurDugme, Ad: uzun}); !v {
+		t.Error("düğmenin uzun adı da denetlenir")
+	}
+	for is, b := range map[string]bool{IsBas: true, IsAc: true, IsKapat: true, IsIsaretle: true, IsKaldir: true, IsYaz: false, IsOdak: false, IsGor: false} {
+		if RiskliIs(is) != b {
+			t.Errorf("%s", is)
+		}
+	}
+}
+
+func TestAdUyarVeAdTam(t *testing.T) {
+	for _, d := range []struct {
+		h         Ham
+		ad        string
+		uyar, tam bool
+	}{
+		{Ham{Ad: "Öde 1.250 TL"}, "öde", true, false}, {Ham{Ad: "Öde 1.250 TL"}, "Öde 1.250 TL", true, true},
+		{Ham{Ad: "Gönder (Ctrl+Enter)"}, "Gönder", true, true}, {Ham{Ad: "Gönder"}, "Gön", false, false}, {Ham{Ad: "Gönder"}, "", false, false},
+		{Ham{Otomasyon: "send"}, "send", true, true}, {Ham{Ad: "Kapat", Otomasyon: "send"}, "send", false, false},
+	} {
+		if u, m := AdUyar(d.h, d.ad), AdTam(d.h, d.ad); u != d.uyar || m != d.tam {
+			t.Errorf("%+v %q: %v %v", d.h, d.ad, u, m)
 		}
 	}
 }
@@ -147,5 +186,8 @@ func TestKirpVeKatla(t *testing.T) {
 	}
 	if Katla("  Işık\u00a0 AÇ… ") != "işik aç" {
 		t.Errorf("Katla: %q", Katla("  Işık\u00a0 AÇ… "))
+	}
+	if k := Katla("Gönder \u202a(Ctrl-Enter)\u202c"); k != "gönder (ctrl-enter)" {
+		t.Errorf("yön işareti: %q", k)
 	}
 }

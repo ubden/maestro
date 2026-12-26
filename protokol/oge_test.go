@@ -18,12 +18,15 @@ func TestOgeGorevleriOzetVeSaklama(t *testing.T) {
 	}
 	for tur, v := range map[string]any{
 		TurOgeler:  OgelerSonuc{Toplam: 1, Ogeler: []Oge{{No: 1, Ad: "x", Deger: "ekrandaki-metin"}}},
-		TurAdimlar: AdimlarSonuc{Adimlar: []AdimSonucu{{No: 1, Is: AdimBas, Adaylar: []Oge{{Deger: "ekrandaki-metin"}}}}, Ogeler: &OgelerSonuc{Ogeler: []Oge{{Deger: "ekrandaki-metin"}}}},
+		TurAdimlar: AdimlarSonuc{Adimlar: []AdimSonucu{{No: 1, Is: AdimBas, Ne: "#12 düğme ekrandaki-metin", Adaylar: []Oge{{Deger: "ekrandaki-metin"}}}}, Ogeler: &OgelerSonuc{Ogeler: []Oge{{Deger: "ekrandaki-metin"}}}},
 	} {
 		ham, _ := json.Marshal(v)
 		y, degisti := GizliAlanlariKaldir(tur, ham)
 		if !degisti || strings.Contains(string(y), "ekrandaki-metin") {
 			t.Fatalf("%s: %s", tur, y)
+		}
+		if tur == TurAdimlar && !strings.Contains(string(y), `"ne":"#12"`) {
+			t.Fatalf("numara kalmalı: %s", y)
 		}
 	}
 }

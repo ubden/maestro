@@ -14,8 +14,8 @@ const enCokKayit = 20000
 type Kayit struct {
 	Tutamac, Anahtar string
 	Tur              int32
-	Ad               string
-	Parola           bool
+	Ad, Otomasyon    string
+	Parola, Korunan  bool
 }
 
 // Depo, ogelere numara verir. Ayni oge (pencere + RuntimeId) yeniden
@@ -51,7 +51,7 @@ func (d *Depo) Numarala(l []Ham) []int {
 			d.sonraki++
 			d.no[a] = no
 		}
-		d.kayit[no] = Kayit{Tutamac: h.Tutamac, Anahtar: h.Anahtar, Tur: h.Tur, Ad: h.Ad, Parola: h.Parola}
+		d.kayit[no] = Kayit{Tutamac: h.Tutamac, Anahtar: h.Anahtar, Tur: h.Tur, Ad: h.Ad, Otomasyon: h.Otomasyon, Parola: h.Parola, Korunan: h.Korunan}
 		n[i] = no
 	}
 	for len(d.kayit) > enCokKayit {

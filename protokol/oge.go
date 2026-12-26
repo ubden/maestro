@@ -212,8 +212,8 @@ func adimlarOzeti(a AdimlarArg) (string, bool) {
 	return s, gizli
 }
 
-// ogeGizliKaldir, saklanacak sonuctan ekrandaki metni (oge listesi ve
-// adaylar: ad ve deger) cikarir: GizliAlanlariKaldir'in oge bolumu.
+// ogeGizliKaldir, saklanacak sonuctan ekrandaki metni (oge listesi, adaylar
+// ve is yapilan ogenin adi) cikarir: GizliAlanlariKaldir'in oge bolumu.
 func ogeGizliKaldir(tur string, m map[string]json.RawMessage) bool {
 	degisti := false
 	if _, var_ := m["ogeler"]; var_ {
@@ -231,6 +231,12 @@ func ogeGizliKaldir(tur string, m map[string]json.RawMessage) bool {
 	for _, a := range l {
 		if _, var_ := a["adaylar"]; var_ {
 			delete(a, "adaylar")
+			kaldirildi = true
+		}
+		var ne string
+		if json.Unmarshal(a["ne"], &ne) == nil && strings.HasPrefix(ne, "#") { // "#12 düğme Kaydet" -> "#12"
+			no, _, _ := strings.Cut(ne, " ")
+			a["ne"], _ = json.Marshal(no)
 			kaldirildi = true
 		}
 	}
