@@ -1,0 +1,12 @@
+# SD kart imajı ve yazma betiği (yerel, büyük)
+imaj/
+yaz.cmd
+yaz.log
+
+# Python
+__pycache__/
+*.pyc
+
+# Cihaza özgü ayar (kalibrasyon, renk sırası, merkez adresi) ve ek replikler; depoda tutulmaz
+ayar.json
+replikler-ek.json

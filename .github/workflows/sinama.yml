@@ -1,0 +1,215 @@
+# Sinama: her itmede ve cekme isteginde sizinti denetimi ile Go, Python, Node ve arayuz sinamalari.
+# Gizli deger kullanmaz, yalniz okuma izni vardir: catal cekme isteginde de ayni sekilde kosar.
+name: sinama
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sinama-${{ github.ref }}
+  # Ana dalda koşu iptal edilmez: art arda gelen commit'ler birleşme sonrası koşuyu keserse kırık sınama fark edilmez.
+  # PR dallarında yeni commit eskisinin koşusunu keser.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  # Zorunlu denetim. Kurallar .gitleaks.toml'da; bulgu günlükte yalnız yer ve kural adıyla görünür (--redact).
+  sizinti:
+    name: sizinti
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GITLEAKS_SURUM: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb # gitleaks_8.30.1_linux_x64.tar.gz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # bütün geçmiş taranır
+          persist-credentials: false
+      - name: İş akışı kuralları
+        run: |
+          set -euo pipefail
+          kotu=0
+          bul() { # <açıklama> <desen> [izinli desen]: yorum dışı satırlarda deseni arar, izinliye uymayan satır hatadır
+            local cikti
+            cikti=$(grep -rnE "$2" .github/workflows | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | { if [ -n "${3-}" ]; then grep -vE "$3"; else cat; fi; } || true)
+            if [ -n "$cikti" ]; then echo "::error::$1"; echo "$cikti"; kotu=1; fi
+          }
+          tetik=pull_request # sözcükler parçalı yazılır: denetim kendi satırını yakalamasın
+          bul "çatal kodu gizli değerlerle koşamaz: ${tetik}_target yasak" "${tetik}_target"
+          bul "yalnız GitHub'ın kendi koşucuları kullanılır" 'runs-[o]n' 'runs-[o]n: (ubuntu|windows)-(latest|[0-9]{2}\.[0-9]{2}|[0-9]{4})([[:space:]]+#.*)?$'
+          bul "eylemler 40 haneli commit özetiyle ve sürüm yorumuyla sabitlenir" 'use[s]"?:' 'use[s]: [A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40} # v[0-9]+(\.[0-9]+)*$'
+          exit "$kotu"
+      - name: gitleaks (sürüm ve SHA-256 sabit)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_SURUM}/gitleaks_${GITLEAKS_SURUM}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          mkdir gitleaks && tar -xzf gitleaks.tar.gz -C gitleaks gitleaks
+      - name: Kuralların öz sınaması
+        run: |
+          set -euo pipefail
+          g="$RUNNER_TEMP/gitleaks/gitleaks"; d=$(mktemp -d)
+          # Örnekler parça parça kurulur: bu dosyanın kendisi bulgu olmaz.
+          at="@"; n="."; ev="home"; diz="Users"
+          {
+            echo "telefon: +90 20""0 24""6 80 13"
+            echo "iban: TR""12 3456 7890 1234 5678 9012 34"
+            echo "posta: ad.soyad${at}kurulus${n}com"
+            echo "genel ip: 93${n}184${n}216${n}34"
+            echo "iç ip: 10${n}77${n}3${n}9"
+            echo "yol: /${ev}/adsoyad/dosya"
+            echo "yol: C:\\${diz}\\adsoyad\\dosya"
+          } > "$d/kotu.txt"
+          printf '%s\n' "+90 555 000 00 00" "ali${at}example.com" "192.0.2.10" "192.168.1.20" "/${ev}/kullanici/x" > "$d/iyi.txt"
+          "$g" dir "$d" --config .gitleaks.toml --redact --no-banner --exit-code 0 --report-format json --report-path "$d.json"
+          bulunan=$(jq -r '.[] | (.File | split("/") | last) + " " + .RuleID' "$d.json" | sort -u)
+          beklenen=$(printf 'kotu.txt %s\n' acik-ipv4 e-posta kullanici-klasoru ozel-ag-ipv4 tr-iban tr-telefon)
+          [ "$bulunan" = "$beklenen" ] || { echo "::error::kurallar beklenen örnekleri yakalamadı"; diff <(echo "$beklenen") <(echo "$bulunan"); exit 1; }
+      - name: Ağaç
+        run: '"$RUNNER_TEMP/gitleaks/gitleaks" dir . --config .gitleaks.toml --redact --no-banner --verbose'
+      - name: Bütün geçmiş
+        if: ${{ !cancelled() }}
+        run: '"$RUNNER_TEMP/gitleaks/gitleaks" git . --config .gitleaks.toml --redact --no-banner --verbose --log-opts="--full-history HEAD"'
+
+  linux:
+    name: Linux (vet, gofmt, sinama)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60 # Pi araçlarının sınamaları tek başına 10 dakikayı aşar
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: |
+          kotu="$(gofmt -l .)"
+          if [ -n "$kotu" ]; then echo "gofmt gereken dosyalar:"; echo "$kotu"; exit 1; fi
+      - name: go vet (linux/amd64, linux/arm64, windows/amd64; varsayilan ve surum etiketi)
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          set -eu
+          for hedef in linux/amd64 linux/arm64 windows/amd64; do
+            GOOS="${hedef%/*}" GOARCH="${hedef#*/}" go vet ./...
+            GOOS="${hedef%/*}" GOARCH="${hedef#*/}" go vet -tags surum ./...
+          done
+      - name: go test
+        env:
+          GOTOOLCHAIN: local
+        run: go test -p 1 -count=1 ./...
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Python paketleri (özetleri sabit)
+        run: |
+          set -eu
+          python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r .github/python-gereksinimler.txt
+          # Panelin kendi listesi kurulanlarla karşılanmalı; ağdan bir şey alınmaz, sürüm ayrıştıysa düşer.
+          if [ -f sunucu/pi/requirements.txt ]; then python -m pip install --disable-pip-version-check --no-index -r sunucu/pi/requirements.txt; fi
+      - name: Node sinamalari (el, Pi araclari, inceleme botu)
+        run: node --test ajan/el/web/*.test.mjs sunucu/pi/lib/test_*.mjs .github/ubden-inceleme/test/*.test.mjs
+      - name: Pi araclari (guncelleyici, ayar, beceri denetimleri)
+        working-directory: sunucu/pi/lib
+        run: python -m unittest discover -p "test_*.py"
+
+  sensei:
+    name: SENSEI (sinama)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Python paketleri (özetleri sabit)
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r .github/python-gereksinimler.txt
+      - working-directory: sensei
+        run: python -m unittest discover -s testler
+
+  windows:
+    name: Windows (vet, sinama)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        env:
+          GOTOOLCHAIN: local
+        run: go test -p 1 -count=1 ./...
+
+  arayuz-yollari:
+    runs-on: ubuntu-latest
+    outputs:
+      degisti: ${{ steps.yollar.outputs.degisti }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: yollar
+        env:
+          TABAN: ${{ github.event.pull_request.base.sha || github.event.before }}
+          UC: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [[ "$TABAN" =~ ^0+$ ]]; then
+            TABAN=$(git merge-base origin/main "$UC" || git hash-object -t tree /dev/null)
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            TABAN=$(git merge-base "$TABAN" "$UC")
+          fi
+          if git diff --quiet "$TABAN" "$UC" -- sunucu/pi/panel sunucu/posta .github/workflows/sinama.yml .github/python-gereksinimler.txt; then
+            echo 'degisti=false' >> "$GITHUB_OUTPUT"
+          else
+            test "$?" -eq 1
+            echo 'degisti=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  arayuz:
+    needs: arayuz-yollari
+    if: needs.arayuz-yollari.outputs.degisti == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: node --test sunucu/posta/*.test.mjs
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Python paketleri (özetleri sabit)
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r .github/python-gereksinimler.txt
+      - working-directory: sunucu/posta
+        run: python -m pytest -p no:cacheprovider -o addopts= -q -rs test_panel_*.py test_masa.py test_ekart.py test_gorev_defteri.py
+      - run: |
+          playwright install --with-deps chromium
+          python sunucu/posta/onizleme_konsol.py &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8765/ -o /dev/null
+          python sunucu/posta/onizleme_duman.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: konsol-onizleme
+          path: onizleme-goruntuleri/*.png
+          if-no-files-found: error
+          retention-days: 3

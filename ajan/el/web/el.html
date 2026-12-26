@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Maestro · el kontrolü</title>
+<link rel="stylesheet" href="/el.css">
+<script src="/el-hata.js"></script>
+<script type="module" src="/el-sayfa.mjs"></script>
+</head>
+<body>
+<!-- Bindirme (tam ekran hologram): tuval tiklama almaz; yalniz rozet ve ayar paneli tiklanir. -->
+<canvas id="holo"></canvas>
+<div id="kart" hidden><div id="kartBaslik">El hareketleri</div><div id="kartListe"></div></div>
+<div id="balon" hidden></div>
+<div id="rozetB">
+  <span id="rbTut" title="Sürükleyip taşıyın">⠿</span>
+  <span id="rbDurum" data-durum="BEKLEME">BEKLEME</span>
+  <span id="rbEl" title="Görünen el">✋0</span>
+  <span id="rbMik" title="Masa penceresinin mikrofonu">🎙 —</span>
+  <span id="rbKip">ALIŞTIRMA</span>
+  <button id="rbOnizle" title="Kamera önizlemesi (aç/kapat)" aria-label="Kamera önizlemesi">▣</button>
+  <button id="rbCark" title="Ayarlar" aria-label="Ayarlar">⚙</button>
+  <button id="rbKapat" title="Kapat (el kontrolünü bitir)" aria-label="Kapat">✕</button>
+</div>
+<main id="kutu">
+  <header id="ust">
+    <div id="durum" data-durum="BEKLEME">BEKLEME</div>
+    <div id="rozet" hidden>EL KONTROLÜ AÇIK</div>
+    <div id="kip">ALIŞTIRMA</div>
+    <div id="araclar">
+      <button id="cark" title="Ayarlar (ayar panelini aç/kapat)" aria-label="Ayarlar">⚙</button>
+      <button id="kapatUst" title="Kapat (el kontrolünü bitir)" aria-label="Kapat">✕</button>
+    </div>
+  </header>
+  <div id="kisayolSatiri"></div>
+  <section id="orta">
+    <div id="onizleme">
+      <video id="video" muted playsinline></video>
+      <canvas id="iskelet" width="640" height="360"></canvas>
+      <div id="kaynakEtiket"></div>
+      <div id="baslatma"><div></div></div>
+    </div>
+    <div id="sag">
+      <div class="cimdik"><span>Sol tık</span><div class="cubuk" id="cubukSol"><div class="dolgu"></div><i class="esik kapanma"></i><i class="esik acilma"></i></div></div>
+      <div class="cimdik"><span>Sağ tık</span><div class="cubuk" id="cubukSag"><div class="dolgu"></div><i class="esik kapanma"></i><i class="esik acilma"></i></div></div>
+      <div id="poz">duruş —</div>
+      <div id="olcum">yükleniyor…</div>
+    </div>
+  </section>
+  <footer id="ipucu">Açık avucu 0,4 sn tutun · yumruk: duraklat</footer>
+  <div id="uyari" hidden></div>
+  <section id="panel" hidden>
+    <div id="panelUst">
+      <b>Ayarlar</b>
+      <label><input type="checkbox" id="gelismis"> gelişmiş</label>
+    </div>
+    <div id="panelKisayol"></div>
+    <div id="kaydiricilar"></div>
+    <div id="dugmeler">
+      <button id="kopyala">JSON kopyala</button>
+      <button id="kaydet">Dosyaya kaydet</button>
+      <button id="sifirla">Varsayılan</button>
+      <button id="kalibre" title="Kişiye özel eşikler: açık avuç, 3 çimdik, yumruk (önizlemedeki yönergeyi izleyin)">Kalibre et</button>
+      <button id="kartDugme" title="El hareketlerinin kısa kartı">Hareketler</button>
+      <button id="kapat" class="tehlike">Kapat</button>
+    </div>
+    <div id="panelIleti"></div>
+  </section>
+</main>
+</body>
+</html>

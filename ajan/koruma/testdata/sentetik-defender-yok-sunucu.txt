@@ -1,0 +1,1 @@
+MAESTRO-KORUMA {"surum":"5.1.17763.1","komut":false,"av_hata":{"kategori":"MetadataError","hresult":-2146233088,"tur":"Microsoft.Management.Infrastructure.CimException","kimlik":"HRESULT 0x8004100e,Microsoft.Management.Infrastructure.CimCmdlets.GetCimInstanceCommand","cim":"3"}}

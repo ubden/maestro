@@ -1,0 +1,14 @@
+{
+  "ad": "gunu_kapat",
+  "baslik": "Günü kapat",
+  "aciklama": "Televizyonu uyutur, Ana PC'yi kilitler, SENSEI iyi geceler der ve gece sessizliğine (8 saat sessiz kip) geçer; Maestro yarınki ilk takvim kaydını söyler.",
+  "tetik": ["günü kapat", "günü kapatalım", "günü bitir", "gün sonu rutini", "yatmaya gidiyorum"],
+  "sure_siniri": 90,
+  "adimlar": [
+    {"tur": "komut", "komut": ["maestro-ajan", "tv", "uyut", "salon"], "aciklama": "televizyonu uyut", "zaman_asimi": 40},
+    {"tur": "komut", "komut": ["maestro-ajan", "kilitle", "--ajan", "Ana PC"], "aciklama": "Ana PC'yi kilitle", "zaman_asimi": 30},
+    {"tur": "komut", "komut": ["maestro-sensei-soyle", "İyi geceler efendim! Ben de gözlerimi kapatıyorum."], "aciklama": "SENSEI iyi geceler desin", "zaman_asimi": 40},
+    {"tur": "komut", "komut": ["maestro-sensei-kip", "sessiz", "--sure", "480"], "aciklama": "SENSEI'yi gece sessizliğine al", "zaman_asimi": 30},
+    {"tur": "maestro_turu", "istem": "Yarınki ilk takvim kaydı; tek cümle.", "istege_bagli": true}
+  ]
+}

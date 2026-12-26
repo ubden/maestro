@@ -1,0 +1,10 @@
+[Unit]
+Description=Maestro gunluk S3 yedegi
+
+[Timer]
+OnCalendar=*-*-* 03:30
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

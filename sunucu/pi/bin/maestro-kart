@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""maestro-kart: konsol sohbetine eylem kartı açar (2026-12-14, etkileşimli sohbet 2. aşama). Kartsız dar yol, panelin yerel ucu.
+Patron karta tıklayınca seçim bana `[kart K-n] Seçim: "…"` sözü olarak gelir; etiket yoksa seçim yoktur. Ayrıntı: `kartlar` skill'i.
+
+  maestro-kart secim "<soru>" "<seçenek>[ | açıklama]" …(2-4) [--oner N] [--coklu] [--sure DK] [--yerine K-n]
+  maestro-kart oneri "<çip>" …(1-4) [--bag K-n] [--sure DK] [--yerine K-n]
+  maestro-kart bekle "<başlık>" [--not "…"] [--adres https://…] [--gorsel gelen/x.png] [--tamam "Tamamladım"] [--sure DK]
+  maestro-kart taslak --tid t_<10 onaltılı> [--gerekce "…"] [--kaynak https://…|artefakt:a_…] [--cip "…"]…(en çok 3) [--sure DK]
+  maestro-kart kapat <K-n> | --hepsi
+  maestro-kart liste
+
+Karmaşık içerik: önce Write ile ~/maestro/gecici/kart.json yaz, sonra `maestro-kart secim --dosya gecici/kart.json`
+(JSON: {"soru": "…", "secenekler": ["A", {"e": "B", "a": "açıklama"}], "oner": 2, "coklu": false}; oneri: {"cipler": [...]},
+bekle: {"baslik": "…", "not": "…", "adres": "https://…"}). --dosya ile konumsal değer birlikte verilmez.
+taslak: maestro-mail taslak / revize'nin önizlemesi açıkken; alıcı, konu ve gövde kartta panelin kaydından gelir (verilmez).
+Varsayılan çipler ("Kısalt", "Üslubuma uyarla") panelindir. Kartta gönderen düğme yoktur; revizede kart kendiliğinden güncellenir.
+Sınırlar: soru 200, seçenek 60, açıklama 120, çip 28, başlık 120, not 300 karakter; tek satır; ayraç ve tırnak yok (düz parantez
+ve ’ serbest), " \\ ` | < > yok. Uymayan
+girdi düzeltilmez, reddedilir. Süre varsayılan 60 dk, en çok 1440 dk. Tur başına 3, saatte 20 kart.
+Çıktı tek satırdır ("K-12 açıldı (1 ekran)." ve gerekirse not). Çıkış kodları: 0 tamam, 1 panel reddetti (neden standart hatada),
+2 kullanım hatası, 127 panele ulaşılamadı.
+"""
+import argparse, json, os, sys, urllib.error, urllib.request
+
+MAESTRO = os.path.expanduser("~/maestro")
+PANEL = "http://127.0.0.1:8081"              # sabit: yerel anahtar başka adrese hiç gitmez
+KIMLIK_ORNEK = "K-<sayı>"
+GEREKLI = {"secim": ("soru", "secenekler"), "oneri": ("cipler",), "bekle": ("baslik",), "taslak": ("tid",)}
+
+
+class _Yonlendirmesiz(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):         # yönlendirme izlenmez: 3xx HTTPError olur
+        return None
+
+
+# Panelin yerel ucuna istek vekilsiz ve yönlendirmesiz: ortamdaki http_proxy / no_proxy okunmaz, yerel anahtar başka adrese gitmez.
+YEREL = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Yonlendirmesiz())
+
+
+class KullanimHatasi(Exception):
+    pass
+
+
+class Ayristirici(argparse.ArgumentParser):
+    """argparse hatası tek satır ve kod 2 olsun (çok satırlı kullanım metni basılmaz)."""
+
+    def error(self, message):
+        raise KullanimHatasi(message)
+
+
+def cik(metin, kod):
+    print(" ".join(str(metin).split()), file=sys.stderr if kod else sys.stdout)
+    return kod
+
+
+def anahtar_oku():
+    with open(os.path.expanduser("~/maestro-panel/.yerel-anahtar")) as f:
+        return f.read().strip()
+
+
+def panel(govde):
+    """(çıkış kodu, yanıt) : 0 tamam, 1 panel reddetti, 127 ulaşılamadı."""
+    try:
+        anahtar = anahtar_oku()
+    except OSError:
+        return 127, {"neden": "panelin yerel anahtarı okunamadı"}
+    istek = urllib.request.Request(PANEL + "/api/kart", data=json.dumps(govde, ensure_ascii=False).encode("utf-8"),
+                                   headers={"Content-Type": "application/json", "X-Maestro-Yerel": anahtar})
+    try:
+        with YEREL.open(istek, timeout=20) as r:
+            return 0, json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            j = json.loads(e.read().decode("utf-8"))
+        except Exception:
+            j = {}
+        return 1, {"neden": str((j if isinstance(j, dict) else {}).get("neden") or "panel isteği kabul etmedi (%d)" % e.code)}
+    except Exception as e:
+        return 127, {"neden": "panele ulaşılamadı (%s)" % type(e).__name__}
+
+
+def _altinda(yol, kok):
+    try:
+        return os.path.commonpath([yol, kok]) == kok
+    except ValueError:                           # farklı sürücü (Windows sınaması)
+        return False
+
+
+def dosya_oku(yol, kok=None, gecici="/tmp"):
+    """--dosya: maestro-goster'in icerik_oku kuralı: ~/maestro (ya da /tmp) altındaki UTF-8 dosya, .claude hariç; göreli yol ~/maestro'ya
+    göre. İçerik JSON nesnesi olmalı."""
+    kok = os.path.realpath(kok or MAESTRO)
+    gercek = os.path.realpath(yol if os.path.isabs(yol) else os.path.join(kok, yol))
+    if not (_altinda(gercek, kok) or _altinda(gercek, os.path.realpath(gecici))) or _altinda(gercek, os.path.join(kok, ".claude")):
+        raise KullanimHatasi("--dosya yalnız ~/maestro (ya da /tmp) altındaki bir dosya olabilir: " + yol)
+    try:
+        with open(gercek, encoding="utf-8") as f:
+            ham = f.read(65536)
+    except (OSError, UnicodeDecodeError) as h:
+        raise KullanimHatasi("dosya okunamadı: %s (%s)" % (yol, type(h).__name__))
+    try:
+        j = json.loads(ham)
+    except ValueError:
+        raise KullanimHatasi("dosya JSON nesnesi olmalı: " + yol)
+    if not isinstance(j, dict):
+        raise KullanimHatasi("dosya JSON nesnesi olmalı: " + yol)
+    return j
+
+
+def secenek(x):
+    """"Sil | geri alınamaz" → {"e": "Sil", "a": "geri alınamaz"}. Yalnız ayracın iki yanındaki boşluk sözdizimidir; başka düzeltme yok."""
+    if isinstance(x, dict):
+        return x
+    if not isinstance(x, str):
+        raise KullanimHatasi("seçenek metin olmalı")
+    if "|" not in x:
+        return {"e": x}
+    e, a = x.split("|", 1)
+    return {"e": e.rstrip(" "), "a": a.lstrip(" ")}
+
+
+def ayristirici():
+    a = Ayristirici(prog="maestro-kart", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    alt = a.add_subparsers(dest="islem", parser_class=Ayristirici)
+    alt.required = True
+    ortak = Ayristirici(add_help=False)
+    ortak.add_argument("--sure", type=int, metavar="DK", help="dakika (1-1440; varsayılan 60)")
+    ortak.add_argument("--yerine", metavar="K-n", help="bu kartın yerine (eskisi kapanır)")
+    ortak.add_argument("--dosya", metavar="YOL", help="içerik JSON dosyası (~/maestro altında)")
+    s = alt.add_parser("secim", parents=[ortak], help="2-4 seçenekli soru")
+    s.add_argument("degerler", nargs="*", metavar="METİN")
+    s.add_argument("--oner", type=int, metavar="N", help="önerilen seçeneğin sırası (1'den)")
+    s.add_argument("--coklu", action="store_true", help="birden çok seçilebilir")
+    o = alt.add_parser("oneri", parents=[ortak], help="1-4 öneri çipi")
+    o.add_argument("degerler", nargs="*", metavar="ÇİP")
+    o.add_argument("--bag", metavar="K-n", help="ilgili kart")
+    b = alt.add_parser("bekle", parents=[ortak], help="patronun yapacağı işi bekleme kartı")
+    b.add_argument("degerler", nargs="*", metavar="BAŞLIK")
+    b.add_argument("--not", dest="not_", metavar="METİN")
+    b.add_argument("--adres", metavar="https://…")
+    b.add_argument("--gorsel", metavar="gelen/x.png")
+    b.add_argument("--tamam", metavar="DÜĞME")
+    t = alt.add_parser("taslak", parents=[ortak], help="e-posta taslağı kartı (içerik panelin önizleme kaydından)")
+    t.add_argument("degerler", nargs="*", help=argparse.SUPPRESS)        # konumsal değer alınmaz (govde_kur reddeder)
+    t.add_argument("--tid", metavar="t_…", help="maestro-mail taslak kimliği")
+    t.add_argument("--gerekce", metavar="METİN")
+    t.add_argument("--kaynak", metavar="https://…|artefakt:a_…")
+    t.add_argument("--cip", action="append", metavar="ÇİP", help="ek çip (en çok 3; varsayılanlar panelden)")
+    k = alt.add_parser("kapat", help="kartı kapatır")
+    k.add_argument("kimlik", nargs="?", metavar="K-n")
+    k.add_argument("--hepsi", action="store_true")
+    alt.add_parser("liste", help="açık kartlar")
+    return a
+
+
+def govde_kur(argv, kok=None, gecici="/tmp"):
+    """Komut satırı → /api/kart gövdesi (KullanimHatasi: kod 2)."""
+    a = ayristirici().parse_args(argv)
+    if a.islem == "liste":
+        return {"islem": "liste"}
+    if a.islem == "kapat":
+        if a.hepsi == bool(a.kimlik):
+            raise KullanimHatasi("kapat: bir kimlik (%s) ya da --hepsi gerekli" % KIMLIK_ORNEK)
+        return {"islem": "kapat", "hepsi": True} if a.hepsi else {"islem": "kapat", "id": a.kimlik}
+    if a.dosya and a.degerler:
+        raise KullanimHatasi("--dosya ile konumsal değer birlikte verilmez")
+    kart = dosya_oku(a.dosya, kok, gecici) if a.dosya else {}
+    kart.pop("tur", None)
+    if a.islem == "secim":
+        if a.degerler:
+            if len(a.degerler) < 3:
+                raise KullanimHatasi('secim: soru ve 2-4 seçenek gerekli: maestro-kart secim "<soru>" "<A>" "<B>"')
+            kart["soru"], kart["secenekler"] = a.degerler[0], a.degerler[1:]
+        if isinstance(kart.get("secenekler"), list):
+            kart["secenekler"] = [secenek(x) for x in kart["secenekler"]]
+        if a.oner is not None:
+            kart["oner"] = a.oner
+        if a.coklu:
+            kart["coklu"] = True
+    elif a.islem == "oneri":
+        if a.degerler:
+            kart["cipler"] = list(a.degerler)
+        if a.bag:
+            kart["bag"] = a.bag
+    elif a.islem == "taslak":                     # 2D: yalnız kimlik, gerekçe, kaynak, ek çipler; alıcı / konu / gövde panelin kaydından
+        if a.degerler:
+            raise KullanimHatasi('taslak: konumsal değer alınmaz: maestro-kart taslak --tid t_<10 onaltılı> [--gerekce "…"]')
+        for alan, deger in (("tid", a.tid), ("gerekce", a.gerekce), ("kaynak", a.kaynak), ("cipler", a.cip)):
+            if deger is not None:
+                kart[alan] = deger
+    else:                                         # bekle
+        if len(a.degerler) > 1:
+            raise KullanimHatasi('bekle: tek başlık (tırnak içinde) gerekli')
+        if a.degerler:
+            kart["baslik"] = a.degerler[0]
+        for alan, deger in (("not", a.not_), ("adres", a.adres), ("gorsel", a.gorsel), ("tamam", a.tamam)):
+            if deger is not None:
+                kart[alan] = deger
+    eksik = [x for x in GEREKLI[a.islem] if x not in kart]
+    if eksik:
+        raise KullanimHatasi("%s: %s gerekli (maestro-kart -h)" % (a.islem, ", ".join(eksik)))
+    if a.sure is not None:
+        if not 1 <= a.sure <= 1440:
+            raise KullanimHatasi("--sure 1-1440 dakika olmalı")
+        kart["sure"] = a.sure * 60
+    if a.yerine:
+        kart["yerine"] = a.yerine
+    kart["tur"] = a.islem
+    return {"islem": "ac", "kart": kart}
+
+
+def sonuc_satiri(govde, j):
+    islem = govde["islem"]
+    if islem == "liste":
+        l = j.get("kartlar") or []
+        if not l:
+            return "Açık kart yok."
+        return "%d açık kart: %s" % (len(l), "; ".join("%s %s «%s»" % (x.get("id"), x.get("tur"), x.get("baslik", "")) for x in l))
+    if islem == "kapat":
+        n = int(j.get("kapatilan") or 0)
+        if govde.get("hepsi"):
+            return "%d kart kapatıldı." % n if n else "Açık kart yoktu."
+        return "%s kapatıldı." % govde["id"] if n else "%s zaten açık değil." % govde["id"]
+    satir = "%s açıldı (%d ekran)." % (j.get("id"), int(j.get("gorunen") or 0))
+    return satir + (" " + j["not"] if j.get("not") else "")
+
+
+def main(argv=None):
+    try:
+        govde = govde_kur(sys.argv[1:] if argv is None else argv)
+    except KullanimHatasi as h:
+        return cik("kullanım hatası: %s" % h, 2)
+    except SystemExit as h:                      # -h / --help
+        return h.code if isinstance(h.code, int) else 0
+    kod, j = panel(govde)
+    if kod:
+        return cik(("kart açılamadı: " if govde["islem"] == "ac" else "panel reddetti: ") + str(j.get("neden") or "?"), kod)
+    return cik(sonuc_satiri(govde, j), 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

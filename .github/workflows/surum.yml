@@ -1,0 +1,273 @@
+# Surum: imzali "v*" etiketiyle uc ajan hedefini ve merkezi derler, imzali surum bildirimini kurar, GitHub surumune yukler.
+#
+# Sira: etiket-dogrula -> sinamalar -> derle-imzala -> (istege bagli) s3-yukle -> yayinla.
+# Etiket, ana daldaki surum/etiket-imzacilar listesinden bir anahtarla imzali olmali ve ana dalin gecmisindeki bir commit'i
+# gostermelidir; degilse hicbir gizli deger gorulmeden durur.
+#
+# Ortam `surum` (yalniz `v*` etiketi; onaylayan zorunlu):
+#   SURUM_IMZA_ANAHTARI  birincil Ed25519 ozel anahtar (araclar/imza anahtar-uret, tek satir base64)
+#   S3_ACCESS_KEY, S3_SECRET_KEY  yalniz S3'e yukleme aciksa (yalniz surumler/ onekine yazma yeter)
+# Depo degiskenleri (vars); S3_ENDPOINT ya da S3_BUCKET bossa S3 isi atlanir:
+#   S3_ENDPOINT  ornek https://s3.example.com
+#   S3_BUCKET    ornek maestro-surumler
+#   S3_REGION    ornek eu-central-1
+#
+# Imzalama yalniz bu deponun kendi etiketlerinde (catal ya da cekme istegi degil) ve yalniz imza anahtarini goren ayri bir isde
+# calisir; anahtar ekrana yazilmaz. Merkez ve S3 hicbir anahtar tutmaz. Gizli deger goren hicbir isde onbellek yoktur.
+name: surum
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: surum-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  etiket-dogrula:
+    name: Etiket imzasi
+    # Yalniz bu deponun etiketi; catallarda ve cekme isteklerinde calismaz.
+    if: github.repository == 'ubden/maestro' && github.event_name == 'push' && github.ref_type == 'tag' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      notlar: ${{ steps.dogrula.outputs.notlar }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # etiket nesnesi ve ana dalin gecmisi
+          persist-credentials: false
+      - name: Imza, etiket nesnesi ve ana dal gecmisi
+        id: dogrula
+        env:
+          ETIKET: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          dur() { echo "::error::$1"; exit 1; }
+          [[ "$ETIKET" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || dur "etiket anlamsal surum degil: $ETIKET"
+          ref="refs/tags/$ETIKET"
+          [[ "$(git cat-file -t "$ref")" == tag ]] || dur "aciklamali ve imzali etiket gerekir (hafif etiket kabul edilmez)"
+          # Imza, nesnenin icindeki ada aittir: baska bir etiketin nesnesi bu ada konmus olabilir.
+          [[ "$(git for-each-ref --format='%(tag)' "$ref")" == "$ETIKET" ]] || dur "etiket nesnesinin adi $ETIKET degil"
+          [[ "$(git rev-parse "$ref^{commit}")" == "$COMMIT" ]] || dur "etiket bu calismanin commit'ini gostermiyor"
+          git merge-base --is-ancestor "$COMMIT" refs/remotes/origin/main || dur "commit ana dalin gecmisinde degil"
+          # Liste ana dalin GUNCEL surumunden okunur: listeden cikarilan anahtar eski commit'i etiketleyerek de kullanilamaz.
+          imzacilar="$RUNNER_TEMP/etiket-imzacilar"
+          git show refs/remotes/origin/main:surum/etiket-imzacilar > "$imzacilar" 2>/dev/null || dur "ana dalda surum/etiket-imzacilar yok"
+          git cat-file tag "$ref" | grep -q '^-----BEGIN SSH SIGNATURE-----$' || dur "etiket SSH anahtariyla imzali degil"
+          git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile="$imzacilar" verify-tag "$ref" || dur "etiket imzasi izinli bir anahtara ait degil"
+          sinir="notlar-$(openssl rand -hex 16)"
+          {
+            echo "notlar<<$sinir"
+            git for-each-ref --format='%(contents:subject)%0a%0a%(contents:body)' "$ref" | head -c 20000 | iconv -c -f UTF-8 -t UTF-8
+            echo
+            echo "$sinir"
+          } >> "$GITHUB_OUTPUT"
+
+  sinama-linux:
+    name: Sinama (Linux)
+    needs: etiket-dogrula
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test -p 1 -count=1 ./...
+        env:
+          GOTOOLCHAIN: local
+
+  sinama-windows:
+    name: Sinama (Windows)
+    needs: etiket-dogrula
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test -p 1 -count=1 ./...
+        env:
+          GOTOOLCHAIN: local
+
+  derle-imzala:
+    name: Derle ve imzala
+    needs: [sinama-linux, sinama-windows]
+    if: github.repository == 'ubden/maestro' && github.event_name == 'push' && github.ref_type == 'tag' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: surum
+    permissions:
+      contents: read
+    outputs:
+      surum: ${{ steps.surum.outputs.surum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Modul ozetleri
+        run: go mod verify
+      - name: Yer tutucu anahtar denetimi (yayin derlemesinin on kosulu)
+        run: go test -tags surum -count=1 -run 'TestSurumAnahtarlariYerTutucuDegil|TestSurumDerlemesindeGelistirmeAnahtariYok' ./surum/
+      - name: Surum ve sira
+        id: surum
+        env:
+          ETIKET: ${{ github.ref_name }}
+        run: |
+          set -eu
+          S="${ETIKET#v}"
+          if ! printf '%s' "$S" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "etiket anlamsal surum degil: $ETIKET"; exit 1
+          fi
+          case "$S" in 0.0.0-*) echo "0.0.0-... gelistirme surumudur; yayinlanamaz"; exit 1 ;; esac
+          echo "surum=$S" >> "$GITHUB_OUTPUT"
+          echo "sira=$(date -u +%s)" >> "$GITHUB_OUTPUT"
+      - name: Derle (windows/amd64, linux/arm64, linux/amd64 ajan; linux/arm64, linux/amd64 merkez)
+        id: derle
+        env:
+          SURUM: ${{ steps.surum.outputs.surum }}
+          CGO_ENABLED: "0"
+        run: |
+          set -eu
+          mkdir -p dist
+          LD="-s -w -X github.com/ubden/maestro/surum.Surum=${SURUM}"
+          for hedef in windows/amd64 linux/arm64 linux/amd64; do
+            os="${hedef%/*}"; arch="${hedef#*/}"
+            ad="maestro-ajan-istemci-${SURUM}-${os}-${arch}"
+            if [ "$os" = windows ]; then ad="${ad}.exe"; fi
+            GOOS="$os" GOARCH="$arch" go build -trimpath -tags surum -ldflags "$LD" -o "dist/${ad}" ./ajan/cmd/maestro-ajan-istemci
+          done
+          # sunucu/pi/kur.sh merkezi SHA256SUMS icinde maestro-merkez-*-linux-<mimari> adiyla bulur; ad kalibi degismez.
+          for arch in arm64 amd64; do
+            GOOS=linux GOARCH="$arch" go build -trimpath -tags surum -ldflags "$LD" -o "dist/maestro-merkez-${SURUM}-linux-${arch}" ./sunucu/cmd/maestro-merkez
+          done
+          ls -l dist
+      - name: Imza aracini derle (gizli deger olmadan)
+        run: go build -trimpath -o "$RUNNER_TEMP/imza" ./araclar/imza
+      - name: Bildirim
+        env:
+          SURUM: ${{ steps.surum.outputs.surum }}
+          SIRA: ${{ steps.surum.outputs.sira }}
+        run: >-
+          "$RUNNER_TEMP/imza" bildirim --surum "$SURUM" --sira "$SIRA" --dizin dist
+          --notlar "commit ${GITHUB_SHA} (${GITHUB_REPOSITORY} ${GITHUB_REF_NAME}, calisma ${GITHUB_RUN_ID})"
+          --ek "maestro-merkez-${SURUM}-linux-arm64"
+          --ek "maestro-merkez-${SURUM}-linux-amd64"
+      - name: Imzala (birincil anahtar; gomulu uretim anahtariyla eslesmeli)
+        env:
+          SURUM_IMZA_ANAHTARI: ${{ secrets.SURUM_IMZA_ANAHTARI }}
+        run: '"$RUNNER_TEMP/imza" imzala --bildirim dist/bildirim.json --anahtar-ortam SURUM_IMZA_ANAHTARI --uretim'
+      - name: Dogrula (gomulu uretim anahtarlariyla, dosya ozetleri dahil)
+        id: ozetler
+        run: |
+          set -eu
+          "$RUNNER_TEMP/imza" dogrula --bildirim dist/bildirim.json --dizin dist
+          (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+      - name: Lisans metinleri (bildirime ve ozet listesine girmez)
+        run: cp LICENSE NOTICE THIRD_PARTY_NOTICES.md dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: surum-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Istege bagli: S3_ENDPOINT ve S3_BUCKET depo degiskenleri tanimliysa; degilse is atlanir, surum yayini surer. Is duzeyi kosul
+  # ortam degiskenlerini gormez: degiskenler DEPO duzeyinde olmali.
+  s3-yukle:
+    name: S3 yukle
+    needs: derle-imzala
+    if: vars.S3_ENDPOINT != '' && vars.S3_BUCKET != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: surum
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: surum-dist
+          path: dist
+      - name: Yayin aracini derle (gizli deger olmadan)
+        run: go build -trimpath -o "$RUNNER_TEMP/yayinla" ./araclar/yayinla
+      - name: S3'e yukle (surumler/<surum>/ ve surumler/guncel/)
+        env:
+          SURUM: ${{ needs.derle-imzala.outputs.surum }}
+          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
+          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
+          S3_ENDPOINT: ${{ vars.S3_ENDPOINT }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          S3_REGION: ${{ vars.S3_REGION }}
+        run: '"$RUNNER_TEMP/yayinla" --dizin dist --surum "$SURUM"'
+
+  # Gizli deger gormez, depoyu indirmez: onaydan gecmis derle-imzala isinin dosyalarini oldugu gibi yayimlar.
+  yayinla:
+    name: GitHub surumu
+    needs: [etiket-dogrula, derle-imzala, s3-yukle]
+    if: ${{ !cancelled() && needs.derle-imzala.result == 'success' && (needs.s3-yukle.result == 'success' || needs.s3-yukle.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # GitHub surumu
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: surum-dist
+          path: dist
+      - name: GitHub surumu
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SURUM: ${{ needs.derle-imzala.outputs.surum }}
+          ETIKET: ${{ github.ref_name }}
+          NOTLAR: ${{ needs.etiket-dogrula.outputs.notlar }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS)
+          # Yayimlanmis surumun dosyalari degismez: duzeltme yeni etiketle yayimlanir.
+          if gh release view "$ETIKET" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::$ETIKET surumu zaten var; dosyalari degistirilmez, yeni surum etiketi atin"; exit 1
+          fi
+          on=()
+          case "$SURUM" in *-*) on=(--prerelease) ;; esac
+          {
+            printf '%s\n\n' "$NOTLAR"
+            cat <<'METIN'
+          ---
+
+          İmzalı bildirim: `bildirim.json` ve `bildirim.json.imza`. Doğrulama (dosyaların indirildiği klasörde, depo kökünden):
+
+              go run ./araclar/imza dogrula --bildirim bildirim.json --dizin .
+
+          Kurulum: kendi panelinizde Cihazlar bölümünden eşleştirme kodu alın; panel komutu kendi adresinizle gösterir.
+
+              Windows: & ([scriptblock]::Create((irm https://PANEL-ADRESINIZ/pwa/ajan/kur.ps1))) -Kod XXXX-XXXX -Ad "Ev PC"
+              Linux:   curl -fsSL https://PANEL-ADRESINIZ/pwa/ajan/kur.sh | sudo sh -s -- --kod XXXX-XXXX --ad "Ev Pi"
+          METIN
+          } > "$RUNNER_TEMP/notlar.md"
+          gh release create "$ETIKET" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Maestro $SURUM" --notes-file "$RUNNER_TEMP/notlar.md" "${on[@]}"

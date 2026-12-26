@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""maestro-bekci [calistir] [--kuru] [--json] | durum | sifirla <birim>: Pi servislerinin bekçisi (3 ardışık başarısızlıkta BİR
+yeniden başlatma; 10 dk'da 3'ten sonra durur ve sahibine haber verir). Asıl kod /usr/local/lib/maestro/bekci.py (depoda
+sunucu/pi/lib). systemd --user: maestro-bekci.timer (dakikada bir)."""
+import os
+import sys
+
+for _d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "bekci.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+
+import bekci  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(bekci.ana())

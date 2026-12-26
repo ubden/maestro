@@ -1,0 +1,19 @@
+[Unit]
+Description=Maestro konsolu ve durum paneli (127.0.0.1:8081)
+# Kararlilik (2026-12-01): 10 dk'da en cok 3 baslatma; sonra systemd vazgecer (Result=start-limit-hit) ve
+# maestro-bekci kendi sinirli butcesiyle dener, o da bitince durur ve sahibine haber verir (bekci.py).
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+ExecStart=%h/maestro-panel/venv/bin/python %h/maestro-panel/panel.py
+Restart=always
+RestartSec=10
+MemoryMax=2G
+# Bir cocuk surec (or. dev tek satirlik dosyada grep) bellek sinirina carpinca yalniz o olur; varsayilan "stop" butun birimi
+# durduruyordu (panel dusup oturum sifirlaniyordu). Ana surec olurse Restart=always kaldirir.
+OOMPolicy=continue
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

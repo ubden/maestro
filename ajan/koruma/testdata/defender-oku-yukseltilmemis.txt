@@ -1,0 +1,1 @@
+MAESTRO-KORUMA {"surum":"5.1.26100.9278","av":[{"ad":"Windows Defender","durum":397568}],"komut":true,"durum":{"rtp":true,"kurcalama":true,"mod":"Normal","am_servis":true,"antivirus":true},"dislamalar":["N/A: Must be an administrator to view exclusions"]}

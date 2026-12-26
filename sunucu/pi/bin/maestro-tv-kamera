@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""maestro-tv-kamera: salondaki televizyonun kamerasından anlık görüntü alır ya da canlı görüntüyü konsolda açar/kapatır
+(TV ikinci aşama, 2026-12-02; kartsız dar yol, panelin yerel ucu). Kamera yalnız merkezde televizyonun `el` izni açıkken ve
+Maestro TV ekrandayken açılır (kapalıysa panel uyandırıp öne alır); açıkken televizyonda gösterge yanar. Kayıt yok.
+
+  maestro-tv-kamera goruntu [--goster]   # tek kare: ~/maestro/gelen/kamera-<tarih>.jpg ("dosya"); --goster konsolda pencere açar
+  maestro-tv-kamera canli                # konsolda canlı pencere (saniyede birkaç kare; izleyen yoksa ya da süre dolunca kapanır)
+  maestro-tv-kamera kapat                # canlı görüntüyü kapatır
+  maestro-tv-kamera durum                # kamera bağlantısı, açık iş, son durum
+
+Ne zaman: YALNIZ patron istediğinde ("salona bak", "kameradan görüntü al", "salon kamerasını aç") ve söz panelin yerel kalıbına
+uymadığı için bana geldiyse. Kendi kararımla kamerayı açmam. Slack turunda görüntüyü Slack'e eklemek için "dosya" yolunu
+kullanırım. Çıktı panelin JSON yanıtıdır; "cumle" patrona söylenecek kısa sonuçtur (alamadıysa nedeni).
+
+Çıkış kodları: 0 tamam, 1 panel yapamadı (neden "cumle"de), 2 kullanım hatası, 127 panele ulaşılamadı.
+"""
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+PANEL = "http://127.0.0.1:8081/api/tv-kamera"
+ANAHTAR = os.path.join(os.path.expanduser("~"), "maestro-panel", ".yerel-anahtar")
+SURE = 120
+
+
+class _Yonlendirmesiz(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):         # yönlendirme izlenmez: 3xx HTTPError olur
+        return None
+
+
+# Panelin yerel ucuna istek vekilsiz ve yönlendirmesiz: ortamdaki http_proxy / no_proxy okunmaz, yerel anahtar başka adrese gitmez.
+YEREL = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Yonlendirmesiz())
+
+
+def istek(govde, adres=PANEL, anahtar_yolu=ANAHTAR, ac=YEREL.open):
+    with open(anahtar_yolu) as f:
+        anahtar = f.read().strip()
+    ist = urllib.request.Request(adres, data=json.dumps(govde).encode(),
+                                 headers={"Content-Type": "application/json", "X-Maestro-Yerel": anahtar})
+    try:
+        with ac(ist, timeout=SURE) as y:
+            return json.loads(y.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read().decode() or "{}")
+        except ValueError:
+            return {"tamam": False, "neden": "HTTP %s" % e.code}
+
+
+def ana(argv=None, istek_=istek, cikis=sys.stdout):
+    p = argparse.ArgumentParser(prog="maestro-tv-kamera", description=__doc__.split("\n\n")[0],
+                                epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("islem", choices=("goruntu", "canli", "kapat", "durum"))
+    p.add_argument("--goster", action="store_true", help="anlık görüntüyü konsolda pencerede de aç")
+    a = p.parse_args(argv)
+    govde = {"islem": a.islem}
+    if a.goster:
+        govde["goster"] = True
+    try:
+        j = istek_(govde)
+    except (OSError, ValueError, urllib.error.URLError) as e:
+        print(json.dumps({"tamam": False, "neden": "panele ulaşılamadı: %s" % (getattr(e, "reason", None) or e)}, ensure_ascii=False), file=cikis)
+        return 127
+    print(json.dumps(j, ensure_ascii=False), file=cikis)
+    return 0 if j.get("tamam") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(ana())

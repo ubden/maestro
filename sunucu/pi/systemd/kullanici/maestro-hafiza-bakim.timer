@@ -1,0 +1,9 @@
+[Unit]
+Description=Maestro hafiza gece bakimi
+
+[Timer]
+OnCalendar=*-*-* 04:15
+Persistent=true
+
+[Install]
+WantedBy=timers.target

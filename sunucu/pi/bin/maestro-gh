@@ -1,0 +1,20 @@
+#!/bin/sh
+# GitHub komut araci (gh), kurumun GitHub App kimligiyle (bot; MAESTRO_GITHUB_BOT). Kurulum belirteci her cagrida uretilir, gh'ye ortamla
+# degil gecici 0600 hosts.yml ile verilir, komut nasil biterse bitsin root tarafindan iptal edilir. Kapsam varsayilan rettir: yalniz acikca
+# okuma sayilan bicimler okuma, olagan yazma bicimleri yazma, geri kalan her sey yonetim belirteci alir (BENIOKU "GitHub kimligi").
+# auth/extension/alias/config, --web, repo clone reddedilir.
+# Hesap: varsayilan MAESTRO_GITHUB_HESAPLAR listesinin ilki; "--hesap <ad>" ya da komut listedeki baska bir hesabi gosteriyorsa
+# (-R/--repo, "api repos/<sahip>/..." ya da "orgs/<sahip>/...", --owner <sahip>, "repo <alt> <sahip/depo>", bulunulan deponun origin adresi) o hesap.
+# Kurulum belirteci kullanici degildir: "api user" calismaz, sahipsiz "repo list" botun kendi depolarini sorar (repo list <hesap>).
+# Ornek: maestro-gh repo view ornek-kurulus/web   |   maestro-gh run list -R ornek-kurulus/web -L 5
+# Yardim: TEK arguman -h ya da --help asagidaki "#>" satirlarini basar, 0 ile cikar (gh'nin kendi yardimina gidilmez; belirtec, ag yok).
+#> Kullanim: maestro-gh <gh komutu> [secenekler]     (gh, kurumun GitHub App kimligiyle)
+#>   Okuma bicimleri: repo list|view, pr list|view|checks|diff, issue list|view, run list|view, release list|view,
+#>                    workflow list|view, search ...
+#>   Reddedilen: auth, extension, alias, config, --web, repo clone (depoyu almak icin: maestro-git clone).
+#>   Hesap: varsayilan listenin ilki (MAESTRO_GITHUB_HESAPLAR); "--hesap <ad>" ya da komut baska bir hesabi gosteriyorsa
+#>   (-R/--repo, --owner <sahip>, sahip/depo) o hesap. Hesap ya da kimlik ayarli degilse cikis 78.
+#>   Kurulum belirteci kullanici degildir: "api user" calismaz; sahipsiz "repo list" botun depolarini sorar (repo list <hesap>).
+#> Ornek: maestro-gh repo view ornek-kurulus/web   |   maestro-gh run list -R ornek-kurulus/web -L 5
+case "$#:${1-}" in 1:-h|1:--help) while IFS= read -r s; do case "$s" in '#>'*) s=${s#??}; printf '%s\n' "${s# }" ;; esac; done < "$0"; exit 0 ;; esac
+exec /usr/bin/sudo -n /usr/local/sbin/maestro-kimlikli gh "$@"

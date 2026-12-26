@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Maestro · gösterim örneği</title>
+<link rel="stylesheet" href="/gosterim.css">
+<style>
+/* Sınama sayfası: uzun bir örnek yanıtı GERÇEK çizerden (md.js) geçirir. Değişkenler index.html :root'un alt kümesidir
+   (kaynak orası; burada yalnız gösterimin kullandıkları). ?akis=1: yanıt parça parça gelir (akış sınaması). */
+@font-face{font-family:'Inter';font-weight:300 700;font-display:swap;src:local('Inter'),url('/pwa/inter-latin-v20.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:'Inter';font-weight:300 700;font-display:swap;src:url('/pwa/inter-tr-v20.woff2') format('woff2');unicode-range:U+011E-011F,U+0130,U+0141-0142,U+015E-015F,U+20BA}
+:root{color-scheme:dark;--night:#05060F;--cyan:#6fe8ff;--violet:#b19aff;--emerald:#69ebc7;--amber:#ffcd75;--deepsky:#81bbff;--zemin:#090c0f;--yuzey-1:#101316;--yuzey-2:#181d22;--yuzey-3:#22282e;--cizgi:#272d31;--cizgi-2:#343c43;--cizgi-3:#4a545c;--metin:#f1f5f6;--metin-2:#abb4bd;--metin-3:#98a3ab;--vurgu:#6ff4ce;--iyi:#b5ea75;--uyari:var(--amber);--hata:#ff8f8a;--bilgi:var(--deepsky);--sensei-metin:#c9aaff;--yazi-baslik:var(--yazi-govde);--yazi-ust:var(--yazi-govde);--yazi-govde:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--yazi-mono:ui-monospace,'SF Mono','Cascadia Code','JetBrains Mono',Consolas,monospace;--fs-4:14px;--a-1:4px;--a-4:16px;--fs-2:12px;--a-2:8px;--a-3:12px;--r-1:8px;--r-2:12px;--r-3:16px;--dokunma:40px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--zemin);color:var(--metin);font:var(--fs-4)/1.5 var(--yazi-govde);-webkit-font-smoothing:antialiased}
+.akis{max-width:820px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:var(--a-4)}
+.msj{min-width:0;max-width:92%;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+.msj:is(.ben,.o)::before{display:block;margin-bottom:var(--a-1);font:600 var(--fs-2)/1.4 var(--yazi-ust)}
+.msj.ben:not(:has(>.mikS:is([data-rozet=beceri],[data-rozet=rutin])))::before{content:"Siz";color:var(--metin-2)}
+.msj.o::before{content:"Maestro";color:var(--vurgu)}
+.msj.o:has(>.mikS[data-rozet=sensei])::before{content:"SENSEI";color:var(--sensei-metin)}
+.msj.ben{align-self:flex-end;padding:var(--a-3) var(--a-4);background:var(--yuzey-3);border:1px solid var(--cizgi-2);border-radius:var(--r-3) var(--r-3) var(--r-1) var(--r-3)}
+.msj.o{align-self:flex-start;padding:var(--a-2) 0;color:var(--metin)}
+.msj.o{width:100%;max-width:100%}
+@media (max-width:760px){.akis{padding:12px 12px 32px}}
+</style>
+</head>
+<body>
+<div class="akis">
+  <div class="msj ben">Model yönlendiriciyi anlatır mısın? Maliyeti, gecikmeyi ve öbür asistanlarla farkını da göster.</div>
+  <div class="msj o"><div class="md" id="cikti"></div></div>
+</div>
+<script type="text/markdown" id="ornek">
+## Model yönlendirici nasıl çalışır?
+
+Her istek önce **yönlendiriciden** geçer; iş ne kadar zorsa o kadar güçlü modele gider. Kısa işler ucuz katmanda kalır, böylece kota *boşa harcanmaz* ([Anthropic](https://www.anthropic.com/pricing), [OpenRouter](https://openrouter.ai/docs)). Sayılar örnektir.
+
+```mermaid
+flowchart TD
+  I([İstek]) --> Y{Yönlendirici}
+  subgraph H[Hızlı katman]
+    H1[Haiku · kısa yanıt]
+    H2[Yerel kalıp · LLM yok]
+  end
+  subgraph D[Dengeli katman]
+    D1[Sonnet · günlük iş]
+    D2[Araç çağrıları]
+  end
+  subgraph G[Güçlü katman]
+    G1[Opus · plan ve kod]
+    G2[Fable · zor akıl yürütme]
+  end
+  Y -->|kalıp| H2
+  Y -->|basit| H1
+  Y -->|olağan| D1
+  D1 --> D2
+  Y -->|zor| G1
+  G1 -->|yetmezse| G2
+```
+
+### Maliyet
+
+```kartlar
+1 milyon input token | $0.042 | Yaklaşık 4,2 sent
+1 milyon output token | $0.17 | Yaklaşık 17 sent
+```
+
+### Gecikme
+
+```cubuk
+İlk yanıta kadar geçen süre
+Yönlendiricili | 0,42 | sn
+Tek model (Opus) | 1,85 | sn
+iyi: düşük
+```
+
+### Beş asistanın özellikleri
+
+| Ürün | Sesli mod? | Araç kullanımı? | Yerelde çalışır? | Aylık ücret |
+|---|---|---|---|---:|
+| **Maestro** | ✓ | ✓ | ✓ | $0 |
+| ChatGPT | ✓ | ✓ | ✗ | $20 |
+| Claude | ✓ | ✓ | ✗ | $20 |
+| Gemini | evet | kısmen | hayır | $19,99 |
+| Ollama | ✗ | — | ✓ | $0 |
+
+> [!İPUCU]
+> Kısa sorularda yönlendirici **Hızlı katmanı** seçer; `MAESTRO_MODEL` ile tek modele sabitlenebilir.
+
+> [!UYARI] Kota
+> Güçlü katman haftalık kotayı en hızlı tüketir.
+
+> [!AYRINTI] Yönlendirme kuralları
+> 1. Kalıp eşleşirse LLM çağrılmaz.
+> 2. Araç gerekiyorsa en az Dengeli katman.
+> 3. Plan, kod ya da uzun belge: Güçlü katman.
+
+Panelden bir görsel ve internetten bir görsel (uzak görsel dokununca yüklenir):
+
+![Maestro simgesi](/pwa/ubden-app-icon-night-512w.png) ![Örnek fotoğraf](https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/PNG_transparency_demonstration_1.png/280px-PNG_transparency_demonstration_1.png)
+
+Sağlık denetimi:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8081/saglik
+```
+
+### Dağıtım
+
+```adimlar
+Dağıtım
+tamam | Yedek alındı | 2,1 GB, 14 sn
+suruyor | Servis yeniden başlatılıyor
+bekliyor | Sağlık denetimi
+hata | Bildirim | Slack yanıt vermedi
+atlandi | Önbellek temizliği | gerek yok
+```
+
+```ilerleme
+Tarama
+kesif | Depolar taranıyor | 60
+kod | Sınamalar | bitti
+operasyon | Sırada | 0
+arastirma | Kaynak taraması | hata
+```
+
+```durum
+Sunucular
+iyi | 12 | çalışıyor
+uyarı | 3 | güncelleme bekliyor
+kritik | 1 | yanıt vermiyor
+```
+
+### Okumak için
+
+```baglantilar
+📘 | Mermaid belgeleri | Akış şeması sözdizimi | https://mermaid.js.org/syntax/flowchart.html
+💸 | Anthropic fiyatları | Model başına token ücreti | https://www.anthropic.com/pricing
+Ubden marka kılavuzu | Renkler ve logolar | https://ubden.com/branding
+```
+
+### Belge
+
+Ayrıntılı raporu Kütüphane'ye koydum: artefakt:a_0000000000000000 (düzeltme isterseniz karttan açıp not yazın).
+
+artefakt:a_0000000000000000
+
+---
+
+- [x] Yönlendirici kuralları yazıldı
+- [ ] Haftalık kota raporu
+
+```kaynaklar
+Anthropic | https://www.anthropic.com/pricing
+OpenRouter | https://openrouter.ai/docs
+https://mermaid.js.org
+https://ubden.com/branding
+https://docs.claude.com/en/docs/about-claude/models
+```
+</script>
+<script type="module">
+import { mdCiz } from '/md.js';
+// Belge kartı: ?artefakt=a_… verilmişse o, yoksa Kütüphane'deki en yeni belge (yoksa yer tutucu kalır: "bulunamadı" çipi görünür).
+let belge = new URLSearchParams(location.search).get('artefakt') || '';
+if (!/^a_[0-9a-f]{16}$/.test(belge)) {
+  try { const j = await (await fetch('/api/ortak/kutuphane?limit=1', { credentials: 'same-origin' })).json(); belge = (j.kartlar && j.kartlar[0] && j.kartlar[0].id) || ''; } catch { belge = ''; }
+}
+const kap = document.getElementById('cikti'), metin = document.getElementById('ornek').textContent.trim().replaceAll('a_0000000000000000', /^a_[0-9a-f]{16}$/.test(belge) ? belge : 'a_0000000000000000');
+const bitti = () => { document.documentElement.dataset.durum = 'hazir'; };
+if (new URLSearchParams(location.search).get('akis')) {      // akış sınaması: 24 harflik parçalar, kare başına bir çizim
+  let i = 0;
+  const adim = () => { i = Math.min(metin.length, i + 24); mdCiz(kap, metin.slice(0, i)); if (i < metin.length) setTimeout(adim, 30); else bitti(); };
+  adim();
+} else { mdCiz(kap, metin); bitti(); }
+</script>
+</body>
+</html>

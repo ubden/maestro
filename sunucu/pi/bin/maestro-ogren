@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""maestro-ogren: göstererek öğretme (Otonom Aşama 3, 2026-12-11). Patron bir web işini Ana PC'deki kendi Chrome'unda BİR KEZ
+gösterir; ajan kaydeder (playwright-cli + Playwright Extension), ben kaydı parametreli ve onay kapılı betiğe çeviririm, sonra
+aynı Chrome'da (patronun oturumuyla, aynı cihazda; çerez cihazdan çıkmaz) tekrar ederim.
+
+  maestro-ogren durum [--ajan A]                       süren kayıt, öğretme izni, öğrenilmiş işler
+  maestro-ogren baslat <ad> [--ajan A] [--sure SN] [--adres URL] [--ayri]
+                                                       kaydı başlatır (yalnız ajanın öğretme izni açıksa; izni patron
+                                                       konsoldaki ajan kartından açar, ben açamam). Masa penceresinde
+                                                       kırmızı gösterge, tepside balon; süre dolunca kendiliğinden biter
+  maestro-ogren bitir [--ajan A] [--iptal] [--dil tr]  kaydı bitirir, ham kaydı alır, betiğe çevirir, hamı iki yerde de siler
+  maestro-ogren liste | goster <ad>                    öğrenilmiş işler / betik, parametreler, uyarılar
+  maestro-ogren kuru <ad> [--ajan A] [--param ad=değer]... [--param-dosya ad=yol]... [--gorsel gelen/x.jpg] [--ayri]
+                                                       kuru koşu: yayın düğmesine kadar gider, BASMAZ, ekran görüntüsü
+                                                       gelen/ogren-<ad>-kuru-<zaman>.png
+  maestro-ogren yayinla <ad> ...kuru ile AYNI parametreler...
+                                                       gerçek koşu: yalnız son 30 dakikada aynı girdiyle başarılı kuru koşu
+                                                       varsa; panelde HER ZAMAN sorulan karttır (otomatik onayda ve masadan
+                                                       geçmez). Önce metni ve kuru ekran görüntüsünü patrona gösteririm.
+  maestro-ogren isle <ham.js> <ad>                     (bakım) ham kaydı betiğe çevirir
+
+Ad: küçük harf, rakam, tire (ör. google-guncelleme). Ajan varsayılanı "Ana PC" (MAESTRO_OGREN_AJAN).
+Tekrar (kuru, yayinla) da öğretme izni ister; --ayri istemez.
+Çıkış: 0 tamam, 1 hata, 2 kullanım, 3 öğretme izni kapalı (yeniden deneme; betikle ilgisi yok), 4 Ana PC'de araç ya da eklenti yok, 5 kuru koşu yok/eski,
+6 betik reddedildi ya da kapısız.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+for d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(d, "ogretme.py")):
+        sys.path.insert(0, os.path.abspath(d))
+        break
+import ayar  # noqa: E402
+import ogretme  # noqa: E402
+
+EV = os.path.expanduser("~")
+KOK = os.environ.get("MAESTRO_OGREN_KOK", os.path.join(EV, "maestro", "ogretme"))
+GELEN = os.path.join(EV, "maestro", "gelen")
+PANEL = "http://127.0.0.1:8081/api/masa-kayit"
+ANAHTAR = os.path.join(EV, "maestro-panel", ".yerel-anahtar")
+KURU_GECERLILIK = 30 * 60
+AJAN_OGRETME_KAPALI = 120       # maestro-ajan çıkışı: merkez öğretme izni kapalı diye reddetti (sunucu/komut CikisOgretmeKapali)
+EKLENTI = "https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm"
+
+
+class _Yonlendirmesiz(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):         # yönlendirme izlenmez: 3xx HTTPError olur
+        return None
+
+
+# Panelin yerel ucuna istek vekilsiz ve yönlendirmesiz: ortamdaki http_proxy / no_proxy okunmaz, yerel anahtar başka adrese gitmez.
+YEREL = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Yonlendirmesiz())
+
+
+class Hata(Exception):
+    def __init__(self, ileti, kod=1):
+        super().__init__(ileti)
+        self.kod = kod
+
+
+def ajan_cmd(*arg, json_=True, zaman=None):
+    """maestro-ajan'ı çalıştırır; (çıkış kodu, JSON ya da metin, hata metni)."""
+    tam = ["maestro-ajan", *arg] + (["--json"] if json_ else [])
+    p = subprocess.run(tam, capture_output=True, text=True, timeout=zaman or 900)
+    veri = p.stdout
+    if json_:
+        try:
+            veri = json.loads(p.stdout or "null")
+        except ValueError:
+            veri = None
+    return p.returncode, veri, (p.stderr or "").strip()
+
+
+def ajan_bul(ad):
+    """Çevrimiçi / çevrimdışı ajan kaydı; ad boşsa MAESTRO_OGREN_AJAN."""
+    ad = ad or ayar.al("MAESTRO_OGREN_AJAN", "Ana PC")
+    kod, liste, hata = ajan_cmd("liste")
+    if kod != 0 or not isinstance(liste, list):
+        raise Hata("ajan listesi alınamadı: " + hata)
+    a = ad.strip().lower()
+    adaylar = [x for x in liste if a in (str(x.get("id", "")).lower(), str(x.get("ad", "")).lower())]
+    if len(adaylar) != 1:
+        raise Hata("ajan bulunamadı ya da belirsiz: %s" % ad)
+    return adaylar[0]
+
+
+def gosterge(ajan, durum, ad="", bitis=""):
+    """Masa penceresine kayıt göstergesi (yoksa sessizce geçer: tepsi balonu ve Chrome'daki kırmızı sekme grubu yine var)."""
+    try:
+        with open(ANAHTAR) as f:
+            anahtar = f.read().strip()
+        ist = urllib.request.Request(PANEL, data=json.dumps({"ajan": ajan, "durum": durum, "ad": ad, "bitis": bitis}).encode(),
+                                     headers={"Content-Type": "application/json", "X-Maestro-Yerel": anahtar})
+        with YEREL.open(ist, timeout=10) as y:
+            return json.loads(y.read().decode() or "{}").get("pencere", 0)
+    except Exception:
+        return 0
+
+
+def klasor(ad):
+    if not re.match(r"^[a-z0-9][a-z0-9-]{0,39}$", ad or ""):
+        raise Hata("ad küçük harf, rakam ve tire olmalı: %r" % ad, 2)
+    return os.path.join(KOK, ad)
+
+
+def durum_yaz(veri):
+    os.makedirs(KOK, exist_ok=True)
+    y = os.path.join(KOK, "durum.json")
+    with open(y + ".yeni", "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False, indent=2)
+    os.replace(y + ".yeni", y)
+
+
+def durum_oku():
+    try:
+        with open(os.path.join(KOK, "durum.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def izin_kapali(ajan, tekrar=False):
+    """Öğretme izni kapalı: iş hiç başlamadı; betiğin ya da kaydın bozuk olduğunu göstermez, yeniden denemek değiştirmez."""
+    return Hata("%s başlamadı: %s cihazında öğretme izni kapalı.%s İzni patron konsoldaki ajan kartından açar (ben açamam); "
+                "açılana dek yeniden deneme." % ("Tekrar" if tekrar else "Kayıt", ajan["ad"],
+                                                 " Betik hiç çalıştırılmadı, hata betikte değil." if tekrar else ""), 3)
+
+
+def gorev_hatasi(kod, hata, ajan, tekrar=False):
+    if kod == AJAN_OGRETME_KAPALI:
+        return izin_kapali(ajan, tekrar)
+    if "Playwright Extension" in hata or "playwright-cli" in hata:
+        return Hata(hata + " — eklenti: " + EKLENTI, 4)
+    return Hata(hata or ("maestro-ajan %d koduyla bitti" % kod))
+
+
+def k_durum(a):
+    ajan = ajan_bul(a.ajan)
+    iz = (ajan.get("izinler") or {}).get("ogretme") is True
+    print("Ajan: %s (%s), %s, sürüm %s" % (ajan["ad"], ajan["id"], "çevrimiçi" if ajan.get("cevrimici") else "çevrimdışı", ajan.get("surum")))
+    print("Öğretme izni: %s" % ("açık" if iz else "kapalı (patron konsoldaki ajan kartından açar)"))
+    print("Tarayıcı yeteneği: %s" % ("var" if "tarayici" in (ajan.get("bilgi") or {}).get("yetenekler", []) else "yok (ajan 0.7.24 gerekir)"))
+    if ajan.get("cevrimici") and "tarayici" in (ajan.get("bilgi") or {}).get("yetenekler", []):
+        kod, s, hata = ajan_cmd("tarayici-kayit", ajan["id"], "durum")
+        if kod == 0 and isinstance(s, dict):
+            print("Kayıt: %s%s" % (s.get("durum"), (" · " + s["ad"] + " · kalan %s sn" % s.get("kalan_sn", 0)) if s.get("ad") else ""))
+    k_liste(a)
+    return 0
+
+
+def k_baslat(a):
+    klasor(a.ad)
+    ajan = ajan_bul(a.ajan)
+    if (ajan.get("izinler") or {}).get("ogretme") is not True:
+        raise izin_kapali(ajan)
+    arg = ["tarayici-kayit", ajan["id"], "baslat", a.ad, "--kaynak", "maestro-ogren"]
+    if a.sure:
+        arg += ["--sure", str(a.sure)]
+    if a.adres:
+        arg += ["--adres", a.adres]
+    if a.ayri:
+        arg.append("--ayri")
+    kod, s, hata = ajan_cmd(*arg)
+    if kod != 0 or not isinstance(s, dict) or s.get("durum") != "kayitta":
+        raise gorev_hatasi(kod, hata, ajan)
+    n = gosterge(ajan["id"], "basladi", a.ad, s.get("bitis", ""))
+    durum_yaz({"ad": a.ad, "ajan": ajan["id"], "ajan_ad": ajan["ad"], "baslangic": s.get("baslangic"), "bitis": s.get("bitis")})
+    print("Kayıt başladı: %s (%s), en çok %d sn; masa penceresi göstergesi: %s." % (a.ad, ajan["ad"], s.get("kalan_sn", 0), "var" if n else "pencere açık değil"))
+    print("Patron işi gösterince: maestro-ogren bitir")
+    return 0
+
+
+def k_bitir(a):
+    d = durum_oku()
+    ajan = ajan_bul(a.ajan or d.get("ajan"))
+    kod, s, hata = ajan_cmd("tarayici-kayit", ajan["id"], "iptal" if a.iptal else "bitir", "--kaynak", "maestro-ogren")
+    gosterge(ajan["id"], "bitti")
+    if kod != 0 or not isinstance(s, dict):
+        raise gorev_hatasi(kod, hata, ajan)
+    if a.iptal:
+        durum_yaz({})
+        print("Kayıt iptal edildi; dosya yazılmadı.")
+        return 0
+    ad, dosya = s.get("ad") or d.get("ad"), s.get("dosya")
+    if not dosya:
+        raise Hata("ajan kayıt dosyası bildirmedi")
+    ham = isle_ve_sakla(ajan, ad, dosya, a.dil)
+    durum_yaz({})
+    print("Kayıt bitti: %s, %s adım (%s)." % (ad, s.get("eylem"), "süre doldu" if s.get("neden") == "sure_doldu" else "bitir"))
+    return ham
+
+
+def isle_ve_sakla(ajan, ad, ajandaki_yol, dil="tr"):
+    """Ham kaydı Ana PC'den alır, işler, saklar; hamı burada ve Ana PC'de siler."""
+    gecici = tempfile.mkdtemp(prefix="ogren-")
+    try:
+        kod, n, hata = ajan_cmd("dosya", "al", "--ajan", ajan["id"], ajandaki_yol)
+        if kod != 0 or not isinstance(n, dict) or not n.get("ref"):
+            raise Hata("ham kayıt alınamadı: " + hata)
+        yerel = os.path.join(gecici, "ham.js")
+        kod, _, hata = ajan_cmd("dosya", "indir-pi", n["ref"], yerel, json_=False)
+        if kod != 0:
+            raise Hata("ham kayıt indirilemedi: " + hata)
+        with open(yerel, encoding="utf-8") as f:
+            ham = f.read()
+        return yaz_sonuc(ad, ajan["id"], ham, dil)
+    finally:
+        shutil.rmtree(gecici, ignore_errors=True)
+        ajan_cmd("tarayici-kayit", ajan["id"], "iptal", "--kaynak", "maestro-ogren")   # Ana PC'deki ham dosyalar (temizlik)
+
+
+def yaz_sonuc(ad, ajan, ham, dil="tr"):
+    s = ogretme.isle(ham, dil=dil or None)
+    k = klasor(ad)
+    os.makedirs(k, exist_ok=True)
+    ozet = hashlib.sha256(ham.encode()).hexdigest()[:16]
+    with open(os.path.join(k, "betik.js"), "w", encoding="utf-8") as f:
+        f.write(s["betik"])
+    with open(os.path.join(k, "meta.json"), "w", encoding="utf-8") as f:
+        f.write(ogretme.meta_json(s, ad, ajan, ozet))
+    print("Betik: %s (%d adım, kapı satırı %s)" % (os.path.join(k, "betik.js"), s["adimlar"], s["kapi"]))
+    for p in s["parametreler"]:
+        print("  parametre %s (%s; kayıttaki değer %d karakter, saklanmadı)" % (p["ad"], p["tur"], p["uzunluk"]))
+    for u in s["uyarilar"]:
+        print("  uyarı: " + u)
+    if s["ret"]:
+        for r in s["ret"]:
+            print("  REDDEDİLDİ satır %s: %s — %s" % (r["satir"], r["neden"], r["kod"]))
+        print("Betik dinamik kimlik içeriyor; kullanılmaz. Patron işi yeniden gösterebilir ya da satır elle düzeltilir.")
+        return 6
+    return 0
+
+
+def k_isle(a):
+    with open(a.ham, encoding="utf-8") as f:
+        return yaz_sonuc(a.ad, a.ajan, f.read(), a.dil)
+
+
+def k_liste(a):
+    if not os.path.isdir(KOK):
+        print("Öğrenilmiş iş yok.")
+        return 0
+    adlar = sorted(x for x in os.listdir(KOK) if os.path.isfile(os.path.join(KOK, x, "meta.json")))
+    print("Öğrenilmiş işler: " + (", ".join(adlar) if adlar else "yok"))
+    return 0
+
+
+def meta_oku(ad):
+    try:
+        with open(os.path.join(klasor(ad), "meta.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except OSError:
+        raise Hata("öğrenilmiş iş yok: %s" % ad)
+
+
+def k_goster(a):
+    m = meta_oku(a.ad)
+    print(json.dumps(m, ensure_ascii=False, indent=2))
+    with open(os.path.join(klasor(a.ad), "betik.js"), encoding="utf-8") as f:
+        print(f.read())
+    return 0
+
+
+def girdiler(a, ajan):
+    """--param / --param-dosya / --gorsel → (param, param-dosya argümanları, dosyalar)."""
+    param, dosyalar, arg = {}, {}, []
+    for p in a.param or []:
+        k, _, v = p.partition("=")
+        param[k] = v
+        arg += ["--param", p]
+    for p in a.param_dosya or []:
+        k, _, y = p.partition("=")
+        with open(os.path.join(EV, "maestro", y) if not os.path.isabs(y) else y, encoding="utf-8") as f:
+            param[k] = f.read().rstrip("\r\n")
+        arg += ["--param-dosya", "%s=%s" % (k, os.path.join(EV, "maestro", y) if not os.path.isabs(y) else y)]
+    if a.gorsel:
+        y = os.path.join(EV, "maestro", a.gorsel) if not os.path.isabs(a.gorsel) else a.gorsel
+        kod, s, hata = ajan_cmd("dosya", "gonder", "--ajan", ajan["id"], y, "--hedef", "indirilenler")
+        if kod != 0 or not isinstance(s, dict):
+            raise Hata("görsel Ana PC'ye gönderilemedi: " + hata)
+        dosyalar["gorsel"] = (s.get("indirme") or {}).get("yol") or ""
+        dosyalar["_ozet"] = (s.get("indirme") or {}).get("sha256") or ""
+        arg += ["--dosya", "gorsel=" + dosyalar["gorsel"]]
+    ozet_dosyalar = {"gorsel": dosyalar.get("_ozet", "")} if a.gorsel else {}
+    dosyalar.pop("_ozet", None)
+    return param, dosyalar, arg, ogretme.param_ozeti(param, ozet_dosyalar)
+
+
+def kos(a, kuru):
+    m = meta_oku(a.ad)
+    if m.get("ret"):
+        raise Hata("betik reddedilmiş (dinamik kimlik); kullanılmaz", 6)
+    if not kuru and m.get("kapi") is None:
+        raise Hata("betik kapısız (yayın düğmesi bulunamadı); gerçek koşu yapılmaz", 6)
+    ajan = ajan_bul(a.ajan)
+    param, dosyalar, arg, ozet = girdiler(a, ajan)
+    eksik = ogretme.eksik_parametreler(m, param, dosyalar)
+    if eksik:
+        raise Hata("eksik parametre: " + ", ".join(eksik), 2)
+    son = os.path.join(klasor(a.ad), "son-kuru.json")
+    if not kuru:
+        try:
+            with open(son, encoding="utf-8") as f:
+                sk = json.load(f)
+        except (OSError, ValueError):
+            sk = {}
+        if sk.get("ozet") != ozet or sk.get("betik") != m.get("ozet") or time.time() - sk.get("zaman", 0) > KURU_GECERLILIK:
+            raise Hata("aynı girdiyle son %d dakikada başarılı kuru koşu yok; önce maestro-ogren kuru" % (KURU_GECERLILIK // 60), 5)
+    if m.get("dil"):
+        arg += ["--param", "dil=" + m["dil"]]
+    tam = ["tarayici-tekrar", ajan["id"], os.path.join(klasor(a.ad), "betik.js"), *arg, "--kaynak", "maestro-ogren"]
+    if kuru:
+        tam.append("--kuru")
+    if a.ayri:
+        tam.append("--ayri")
+    kod, s, hata = ajan_cmd(*tam)
+    if kod != 0 or not isinstance(s, dict):
+        raise gorev_hatasi(kod, hata, ajan, tekrar=True)
+    if kuru:
+        ekran = ""
+        if s.get("ekran"):
+            kod2, n, _ = ajan_cmd("dosya", "al", "--ajan", ajan["id"], s["ekran"])
+            if kod2 == 0 and isinstance(n, dict) and n.get("ref"):
+                ekran = os.path.join(GELEN, "ogren-%s-kuru-%s.png" % (a.ad, time.strftime("%Y%m%d-%H%M%S")))
+                ajan_cmd("dosya", "indir-pi", n["ref"], ekran, json_=False)
+        ajan_cmd("tarayici-kayit", ajan["id"], "iptal", "--kaynak", "maestro-ogren")   # Ana PC'deki ekran görüntüsünü temizle
+        with open(son, "w", encoding="utf-8") as f:
+            json.dump({"ozet": ozet, "betik": m.get("ozet"), "zaman": time.time(), "ekran": ekran}, f)
+        print("Kuru koşu tamam (%s); yayın düğmesine BASILMADI. Ekran görüntüsü: %s" % (s.get("deger"), ekran or "alınamadı"))
+        return 0
+    os.remove(son)   # tek kullanımlık: her yayın için yeni kuru koşu
+    print("Yayınlandı (betik sonucu: %s)." % (s.get("deger") or "-"))
+    return 0
+
+
+def ana(argv=None):
+    p = argparse.ArgumentParser(prog="maestro-ogren", description="Göstererek öğretme (Otonom Aşama 3)")
+    alt = p.add_subparsers(dest="komut", required=True)
+
+    def ajanli(x):
+        x.add_argument("--ajan", default="")
+        return x
+    ajanli(alt.add_parser("durum"))
+    b = ajanli(alt.add_parser("baslat"))
+    b.add_argument("ad")
+    b.add_argument("--sure", type=int, default=0)
+    b.add_argument("--adres", default="")
+    b.add_argument("--ayri", action="store_true")
+    b = ajanli(alt.add_parser("bitir"))
+    b.add_argument("--iptal", action="store_true")
+    b.add_argument("--dil", default="tr", help="kaydın arayüz dili (tekrarda denetlenir; boş: denetleme)")
+    alt.add_parser("liste")
+    alt.add_parser("goster").add_argument("ad")
+    b = alt.add_parser("isle")
+    b.add_argument("ham")
+    b.add_argument("ad")
+    b.add_argument("--ajan", default="")
+    b.add_argument("--dil", default="tr")
+    for ad in ("kuru", "yayinla"):
+        b = ajanli(alt.add_parser(ad))
+        b.add_argument("ad")
+        b.add_argument("--param", action="append")
+        b.add_argument("--param-dosya", action="append")
+        b.add_argument("--gorsel", default="")
+        b.add_argument("--ayri", action="store_true")
+    a = p.parse_args(argv)
+    try:
+        return {"durum": k_durum, "baslat": k_baslat, "bitir": k_bitir, "liste": k_liste, "goster": k_goster, "isle": k_isle,
+                "kuru": lambda x: kos(x, True), "yayinla": lambda x: kos(x, False)}[a.komut](a)
+    except Hata as h:
+        print("maestro-ogren: %s" % h, file=sys.stderr)
+        return h.kod
+    except subprocess.TimeoutExpired:
+        print("maestro-ogren: maestro-ajan zaman aşımına uğradı", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(ana())

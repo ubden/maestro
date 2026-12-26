@@ -1,0 +1,14 @@
+{
+  "ad": "gunaydin",
+  "baslik": "Günaydın",
+  "aciklama": "Hafta içi 08:00 sabah özeti (sahibine). SENSEI gece sessizliğinden çıkar ve selam verir; bekleyenler konsolda modelsiz karttır; Maestro defter, alarmlar, kanarya ve Engine durumunu tek yanıtta özetler.",
+  "tetik": ["günaydın", "günaydın rutini", "sabah rutini", "sabah rutinini başlat"],
+  "zaman": {"cron": "0 8 * * 1-5", "etkin": true},
+  "sure_siniri": 150,
+  "adimlar": [
+    {"tur": "komut", "komut": ["maestro-sensei-kip", "normal", "--dene", "2"], "aciklama": "SENSEI'nin gece sessizliğini kaldır", "zaman_asimi": 75},
+    {"tur": "komut", "komut": ["maestro-sensei-soyle", "--duygu", "mutlu", "Günaydın efendim! Kahve sizden, gündem benden."], "aciklama": "SENSEI selam versin", "zaman_asimi": 40},
+    {"tur": "komut", "komut": ["maestro-gorev", "bekleyenler", "--yayinla", "--baslik", "Günaydın"], "aciklama": "Bekleyenler kartı (modelsiz)", "zaman_asimi": 30},
+    {"tur": "maestro_turu", "istem": "Sabah özeti (sahibine): maestro-defter bugun (modelsiz sayılar), açık Yüksek/Felaket Zabbix sorunları, maestro-kanarya durum, gece biten Engine görevleri, bugünün takvimi, maestro-mail bekleyen (iş/satış isteği olan en çok üçünü birer cümleyle söyle, reklam sayma; taslak sorma, oneri satırı yaz), maestro-kalip ozet (öğrenilen kalıp varsa tek cümle ve rutin yapmamı isteyip istemediğini sor). Bekleyen sayıları kartta; yineleme. Tek yanıtta en çok yedi kısa cümle; sorun yoksa tek cümle.", "istege_bagli": true}
+  ]
+}

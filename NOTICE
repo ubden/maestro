@@ -1,0 +1,16 @@
+Maestro
+Copyright 2026 Ubden
+
+This product includes software developed by Ubden (https://github.com/ubden).
+Licensed under the Apache License, Version 2.0; see the LICENSE file.
+
+The names "Ubden", "Maestro" and "SENSEI" and the logo files listed in
+TRADEMARKS.md are not covered by that license.
+
+sunucu/s3/imza_test.go contains signature test vectors from:
+  AWS C Auth
+  Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+  SPDX-License-Identifier: Apache-2.0.
+
+Other third-party components and their license texts are listed in
+THIRD_PARTY_NOTICES.md.

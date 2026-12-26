@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Bir görseli 24 saatliğine herkese açık bir adrese koyar (Instagram gibi, görseli internetten çekmek isteyen servisler için).
+
+Kullanım: maestro-paylas <gelen/dosya.png>      → https://<konsol adresi>/paylas/<rastgele-ad>.png yazar
+          maestro-paylas --sil <rastgele-ad.png> → hemen kaldırır
+          maestro-paylas --liste
+Konsolun internet adresi ops.env'deki MAESTRO_KONSOL_ADRES'in ilk adıdır; boşsa paylaşılamaz (çıkış 78).
+Adres tahmin edilemez ama bilen herkes açabilir; iş bitince --sil ile kaldır. 24 saatten eski dosyalar kendiliğinden silinir.
+"""
+import os, secrets, shutil, sys, time
+
+for d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(d, "ayar.py")):
+        sys.path.insert(0, os.path.abspath(d))
+        break
+import ayar  # noqa: E402
+
+KLASOR = os.path.expanduser("~/maestro-panel/static/paylas")
+KOK = os.path.expanduser("~/maestro")
+UZANTI = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4"}
+a = sys.argv[1:]
+if not a or a[0] in ("-h", "--help"):              # yardım klasöre dokunmaz (önce: klasörü kurar, süresi dolanları silerdi)
+    print(__doc__)
+    sys.exit(0 if a else 2)
+ADRES = "https://%s/paylas/" % ayar.al("MAESTRO_KONSOL_ADRES", "").split(",")[0].strip()
+os.makedirs(KLASOR, exist_ok=True)
+for f in os.listdir(KLASOR):                       # süresi dolanları temizle
+    y = os.path.join(KLASOR, f)
+    if os.path.isfile(y) and time.time() - os.path.getmtime(y) > 86400:
+        os.remove(y)
+if a[0] == "--liste":
+    for f in sorted(os.listdir(KLASOR)):
+        print("%s%s  (%d dk önce)" % (ADRES, f, (time.time() - os.path.getmtime(os.path.join(KLASOR, f))) // 60))
+    sys.exit(0)
+if a[0] == "--sil":
+    ad = os.path.basename(a[1]) if len(a) > 1 else ""
+    y = os.path.join(KLASOR, ad)
+    if ad and os.path.isfile(y):
+        os.remove(y)
+        print("kaldırıldı: " + ad)
+        sys.exit(0)
+    print("bulunamadı: " + ad, file=sys.stderr)
+    sys.exit(1)
+kaynak = os.path.realpath(a[0] if os.path.isabs(a[0]) else os.path.join(KOK, a[0]))
+uz = os.path.splitext(kaynak)[1].lower()
+if not kaynak.startswith(os.path.realpath(KOK) + "/gelen/") or uz not in UZANTI or not os.path.isfile(kaynak):
+    print("yalnız gelen/ altındaki görsel dosyaları paylaşılabilir: " + a[0], file=sys.stderr)
+    sys.exit(1)
+if ADRES == "https:///paylas/":
+    print("konsolun internet adresi ayarlı değil (ops.env MAESTRO_KONSOL_ADRES)", file=sys.stderr)
+    sys.exit(ayar.KAPALI_KOD)
+ad = secrets.token_hex(16) + uz
+shutil.copyfile(kaynak, os.path.join(KLASOR, ad))
+os.chmod(os.path.join(KLASOR, ad), 0o644)
+print(ADRES + ad)

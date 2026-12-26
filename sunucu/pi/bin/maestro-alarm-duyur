@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""maestro-alarm-duyur: Zabbix'teki yeni ve önemli sunucu sorunlarını SENSEI'nin ekranında duyurur (salt okunur Zabbix).
+
+Asıl kod /usr/local/lib/maestro/alarm_duyur.py (depoda sunucu/pi/lib). Seçenekler: --kuru, --kuru --yeni-say, --json, --help.
+systemd --user: maestro-alarm-duyur.timer (dakikada bir; kurulumda ETKİN DEĞİL).
+"""
+import os
+import sys
+
+for _d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "alarm_duyur.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+
+import alarm_duyur  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(alarm_duyur.ana())

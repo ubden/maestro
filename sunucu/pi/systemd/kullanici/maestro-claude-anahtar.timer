@@ -1,0 +1,10 @@
+[Unit]
+Description=Maestro: Claude abonelik anahtari yenileme (acilista ve gunluk)
+
+[Timer]
+OnBootSec=45s
+OnCalendar=*-*-* 04:40
+Persistent=true
+
+[Install]
+WantedBy=timers.target

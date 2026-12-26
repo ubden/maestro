@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""maestro-tur-ozet [--saat 24] [--json]: panelin tur günlüğünün özeti (p50/p95 ilk ses ve toplam, yol dağılımı, hata oranı,
+en yavaş 5 turun türü). Asıl kod /usr/local/lib/maestro/tur_ozet.py (depoda sunucu/pi/lib). Salt okunur."""
+import os
+import sys
+
+for _d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "tur_ozet.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+
+import tur_ozet  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(tur_ozet.ana())

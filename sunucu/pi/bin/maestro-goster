@@ -1,0 +1,286 @@
+#!/bin/sh
+''''exec "$HOME/maestro-panel/venv/bin/python" "$0" "$@" # '''
+__doc__ = """Patrona ekranda bir şey gösterir: konsolda sürüklenebilir bir pencere açar (birden çok pencere aynı anda açık kalabilir).
+Patron "bana göster", "ekrana getir", "aç bakayım" dediğinde ya da görmesi anlatmaktan daha iyi olan bir şey olduğunda kullan.
+
+  maestro-goster gorsel <gelen/dosya | https://adres>          bir görsel
+  maestro-goster video  <YouTube/Vimeo adresi | gelen/dosya.mp4>   bir video (YouTube'da &t=90 başlangıcı korunur)
+  maestro-goster ses    <gelen/dosya.mp3|.m4a|.ogg|.wav>          bir ses dosyası (oynatıcıyla)
+  maestro-goster sayfa  <adres> [--tam]                          bir sitenin ekran görüntüsü (tarayıcıyla alır; --tam: tüm sayfa)
+  maestro-goster tablo  --dosya gecici/t.json                     tablo; içerik: JSON (nesne listesi ya da {"sutunlar","satirlar"}), CSV ya da Markdown tablo
+  maestro-goster grafik --tur cubuk|cizgi|alan|pasta|halka --dosya gecici/g.json
+                                                                   grafik; içerik JSON: {"etiketler":[..],"seriler":[{"ad":"..","veri":[..]}],"birim":"₺"}
+                                                                   ya da kısaca {"Ocak": 12, "Şubat": 18}
+  maestro-goster formul '<LaTeX>' ['<LaTeX>' ...]                 formül(ler); ör. 'E = mc^2'  '\\frac{a}{b}'
+  maestro-goster metin  --dosya gecici/n.md                       not, liste, kod, kısa rapor (Markdown)
+  maestro-goster html   --dosya gecici/s.html                     serbest HTML/JS (yalıtılmış çerçevede; etkileşimli küçük sayfa, özel çizim)
+  maestro-goster liste                                            açık pencereler
+  maestro-goster kapat <kimlik> | --hepsi                         pencere(ler)i kapatır ("pencereleri kapat", "modalları kapat")
+
+İçerik (tablo, grafik, metin, html) üç yoldan biriyle verilir:
+  --dosya <yol>      ~/maestro (ya da /tmp) altındaki UTF-8 dosya; göreli yol ~/maestro'ya göredir. KARTSIZ BİÇİM BUDUR: önce
+                     Write aracıyla ~/maestro/gecici/<ad>.json|.md yaz, sonra tek satırlık komutla göster (2026-12-02 sınaması:
+                     heredoc'lu ve zincirli komut Claude Code'da onay kartı çıkarıyordu).
+  --veri '<içerik>'  kısa içerik doğrudan argümanla (tek tırnak içinde).
+  standart girdi     eski yol (boru ya da heredoc); onay kartı çıkarabilir, kullanma.
+Ortak seçenekler: --baslik "..."  --not "alt yazı"  --boyut kucuk|orta|buyuk|tam  --id <kimlik> (aynı kimlik pencereyi yerinde günceller)
+  --tv   pencereyi televizyondaki gösterime de ekle (patron "televizyonda göster" dediyse; televizyondaki Maestro ekranda değilse
+         panel önce açar). Ses ucu televizyonken ("televizyona geç") her pencere televizyona zaten gider; --tv gerekmez.
+         Televizyon açık pencereleri birlikte gösterir (2026-12-02 gece); kapattığın pencere oradan da kalkar.
+         Televizyonda gösterilemeyenler (orada "gösterilemiyor" kartı çıkar): internetteki görsel/video, YouTube/Vimeo, html.
+Çıktı: pencerenin kimliği. Pencereler patronun bütün açık cihazlarında görünür; patron kapatırsa listeden düşer.
+"""
+import argparse, csv, io, json, os, re, shutil, subprocess, sys, time, urllib.request
+
+MAESTRO = os.path.expanduser("~/maestro")
+GELEN = MAESTRO + "/gelen"
+GORSEL = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+VIDEO = (".mp4", ".webm", ".mov")
+SES = (".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav")
+
+
+class _Yonlendirmesiz(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):         # yönlendirme izlenmez: 3xx HTTPError olur
+        return None
+
+
+# Panelin yerel ucuna istek vekilsiz ve yönlendirmesiz: ortamdaki http_proxy / no_proxy okunmaz, yerel anahtar başka adrese gitmez.
+YEREL = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Yonlendirmesiz())
+
+
+def cik(m, kod=1):
+    print(m, file=sys.stderr if kod else sys.stdout)
+    sys.exit(kod)
+
+
+def panel(govde):
+    anahtar = open(os.path.expanduser("~/maestro-panel/.yerel-anahtar")).read().strip()
+    istek = urllib.request.Request("http://127.0.0.1:8081/api/pencere", data=json.dumps(govde, ensure_ascii=False).encode(),
+                                   headers={"Content-Type": "application/json", "X-Maestro-Yerel": anahtar})
+    try:
+        with YEREL.open(istek, timeout=20) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        cik("pencere açılamadı: %s %s" % (e.code, e.read().decode("utf-8", "replace")[:200]))
+    except Exception as e:
+        cik("panele ulaşılamadı: %s" % e)
+
+
+def yerel_dosya(yol, uzantilar):
+    """gelen/ altındaki dosyanın web yolunu döndürür; ~/maestro altındaki başka bir dosyaysa gelen/ içine kopyalar."""
+    gercek = os.path.realpath(yol if os.path.isabs(yol) else os.path.join(MAESTRO, yol))
+    if not os.path.isfile(gercek) or not gercek.lower().endswith(uzantilar):
+        cik("dosya bulunamadı ya da türü uygun değil: %s (beklenen: %s)" % (yol, ", ".join(uzantilar)))
+    if not gercek.startswith(GELEN + "/"):
+        if not gercek.startswith(MAESTRO + "/") and not gercek.startswith("/tmp/"):
+            cik("yalnız ~/maestro altındaki dosyalar gösterilebilir: " + yol)
+        os.makedirs(GELEN, exist_ok=True)
+        hedef = os.path.join(GELEN, "%s-%s" % (time.strftime("%Y%m%d-%H%M%S"), re.sub(r"[^A-Za-z0-9._-]+", "-", os.path.basename(gercek))))
+        shutil.copyfile(gercek, hedef)
+        gercek = hedef
+    ad = os.path.basename(gercek)
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", ad):
+        cik("dosya adında desteklenmeyen karakter var: " + ad)
+    return "/gelen/" + ad, ad
+
+
+def stdin_oku():
+    if sys.stdin.isatty():
+        cik("içerik gerekli: --dosya gecici/<ad> (önce Write ile yaz), --veri '<içerik>' ya da standart girdi")
+    veri = sys.stdin.read()
+    if not veri.strip():
+        cik("boş içerik")
+    return veri
+
+
+def _altinda(yol, kok):
+    try:
+        return os.path.commonpath([yol, kok]) == kok
+    except ValueError:                           # farklı sürücü (Windows sınaması)
+        return False
+
+
+def icerik_oku(a, kok=None):
+    """İçerik: --veri (argüman), --dosya (kok ya da /tmp altındaki UTF-8 dosya; göreli yol kok'a göre) ya da standart girdi.
+    Kartsız çağrı biçimi (2026-12-02 sınaması H5): heredoc'lu ve zincirli komut Claude Code'da onay kartı çıkarabiliyor;
+    önce Write aracıyla ~/maestro/gecici/<ad>.json yazılır, sonra `maestro-goster tablo --dosya gecici/<ad>.json`.
+    Dosya yolu ~/maestro ile sınırlı (.claude hariç): gösterim ortak ekrandır (televizyon), başka yerdeki dosya gösterilmez."""
+    kok = os.path.realpath(kok or MAESTRO)
+    if a.veri is not None:
+        veri = a.veri
+    elif a.dosya:
+        gercek = os.path.realpath(a.dosya if os.path.isabs(a.dosya) else os.path.join(kok, a.dosya))
+        if not (_altinda(gercek, kok) or _altinda(gercek, os.path.realpath("/tmp"))) or _altinda(gercek, os.path.join(kok, ".claude")):
+            cik("--dosya yalnız ~/maestro (ya da /tmp) altındaki bir dosya olabilir: " + a.dosya)
+        try:
+            with open(gercek, encoding="utf-8") as f:
+                veri = f.read()
+        except (OSError, UnicodeDecodeError) as h:
+            cik("dosya okunamadı: %s (%s)" % (a.dosya, type(h).__name__))
+    else:
+        return stdin_oku()
+    if not veri.strip():
+        cik("boş içerik")
+    return veri
+
+
+def tablo_coz(ham):
+    ham = ham.strip()
+    if ham[:1] in "[{":
+        j = json.loads(ham)
+        if isinstance(j, dict) and "sutunlar" in j:
+            return [str(x) for x in j["sutunlar"]], [list(r) for r in j.get("satirlar", [])]
+        if isinstance(j, dict):
+            j = [{"anahtar": k, "değer": v} for k, v in j.items()]
+        if j and isinstance(j[0], dict):
+            sut = []
+            for r in j:
+                for k in r:
+                    if k not in sut:
+                        sut.append(k)
+            return sut, [[("" if r.get(k) is None else r.get(k) if isinstance(r.get(k), (int, float, str)) else json.dumps(r.get(k), ensure_ascii=False)) for k in sut] for r in j]
+        if j and isinstance(j[0], list):
+            return [str(x) for x in j[0]], j[1:]
+        cik("JSON tablo biçimi anlaşılamadı")
+    satirlar = ham.splitlines()
+    if satirlar[0].strip().startswith("|") or (len(satirlar) > 1 and re.fullmatch(r"\s*\|?[\s:|-]+\|[\s:|-]*", satirlar[1])):
+        hucre = lambda s: [h.strip() for h in s.strip().strip("|").split("|")]
+        return hucre(satirlar[0]), [hucre(s) for s in satirlar[2:] if s.strip()]
+    ayrac = max(";\t,|", key=lambda a: satirlar[0].count(a))
+    okunan = list(csv.reader(io.StringIO(ham), delimiter=ayrac))
+    return [h.strip() for h in okunan[0]], [[h.strip() for h in r] for r in okunan[1:] if r]
+
+
+def sayi(x):
+    if isinstance(x, (int, float)):
+        return float(x)
+    s = re.sub(r"[^\d.,-]", "", str(x))
+    if re.search(r",\d{1,2}$", s):
+        s = s.replace(".", "").replace(",", ".")
+    else:
+        s = s.replace(",", "")
+    return float(s)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("komut", choices=("gorsel", "video", "ses", "sayfa", "tablo", "grafik", "formul", "metin", "html", "liste", "kapat"))
+    p.add_argument("degerler", nargs="*")
+    p.add_argument("--baslik", default="")
+    p.add_argument("--not", dest="alt_not", default="")
+    p.add_argument("--boyut", default="", choices=("", "kucuk", "orta", "buyuk", "tam"))
+    p.add_argument("--id", default="")
+    p.add_argument("--tur", default="cubuk", choices=("cubuk", "cizgi", "alan", "pasta", "halka"))
+    p.add_argument("--birim", default="")
+    p.add_argument("--tam", action="store_true")
+    p.add_argument("--hepsi", action="store_true")
+    p.add_argument("--tv", action="store_true", help="televizyonda da bir kez göster")
+    p.add_argument("--dosya", default="", help="içerik dosyası (~/maestro altında; önce Write ile gecici/ altına yaz)")
+    p.add_argument("--veri", default=None, help="kısa içerik doğrudan argümanla")
+    a = p.parse_args()
+    d = a.degerler
+
+    if a.komut == "liste":
+        l = panel({"islem": "liste"}).get("liste", [])
+        cik("\n".join("%-12s %-8s %s" % (x["id"], x["tur"], x.get("baslik", "")) for x in l) if l else "açık pencere yok", 0)
+    if a.komut == "kapat":
+        if not a.hepsi and not d:
+            cik("kimlik ya da --hepsi gerekli (açık pencereler: maestro-goster liste)")
+        r = panel({"islem": "kapat", "hepsi": a.hepsi, "id": d[0] if d else None})
+        cik("%d pencere kapatıldı" % r.get("kapatilan", 0), 0)
+
+    pen = {"tur": a.komut, "baslik": a.baslik, "boyut": a.boyut, "not": a.alt_not}
+    if a.id:
+        pen["id"] = a.id
+    if a.komut == "gorsel":
+        if not d:
+            cik("görsel yolu ya da adresi gerekli")
+        if re.match(r"https?://", d[0]):
+            pen["kaynak"] = d[0]
+        else:
+            pen["kaynak"], ad = yerel_dosya(d[0], GORSEL)
+            pen["baslik"] = pen["baslik"] or re.sub(r"^\d{8}-\d{6}-", "", ad)
+    elif a.komut == "video":
+        if not d:
+            cik("video adresi ya da dosyası gerekli")
+        u = d[0]
+        yt = re.search(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})", u)
+        vm = re.search(r"vimeo\.com/(?:video/)?(\d+)", u)
+        if yt:
+            pen["yt"] = yt.group(1)
+            t = re.search(r"[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(\d+)s?", u)
+            if t:
+                pen["baslangic"] = int(t.group(1) or 0) * 3600 + int(t.group(2) or 0) * 60 + int(t.group(3))
+            pen["baglanti"] = u
+        elif vm:
+            pen["vimeo"], pen["baglanti"] = vm.group(1), u
+        elif re.match(r"https?://", u):
+            if not u.split("?")[0].lower().endswith(VIDEO):
+                cik("bu adres doğrudan oynatılamıyor; YouTube/Vimeo adresi ya da .mp4/.webm dosyası gerekli. Sayfayı göstermek için: maestro-goster sayfa <adres>")
+            pen["kaynak"] = u
+        else:
+            pen["kaynak"], ad = yerel_dosya(u, VIDEO)
+        pen["baslik"] = pen["baslik"] or "Video"
+    elif a.komut == "ses":
+        if not d or re.match(r"https?://", d[0]):
+            cik("ses dosyası gerekli (~/maestro altında; .mp3, .m4a, .ogg, .wav)")
+        pen["kaynak"], ad = yerel_dosya(d[0], SES)
+        pen["baslik"] = pen["baslik"] or re.sub(r"^\d{8}-\d{6}-", "", ad)
+    elif a.komut == "sayfa":
+        if not d:
+            cik("adres gerekli")
+        r = subprocess.run(["maestro-tarayici", "ac", d[0]], capture_output=True, text=True, timeout=90)
+        if r.returncode:
+            cik("sayfa açılamadı: " + (r.stderr or r.stdout).strip()[-300:])
+        baslik = re.search(r"^BAŞLIK: (.*)$", r.stdout, re.M)
+        adres = re.search(r"^ADRES: (.*)$", r.stdout, re.M)
+        g = subprocess.run(["maestro-tarayici", "goruntu"] + (["--tam"] if a.tam else []), capture_output=True, text=True, timeout=60)
+        m = re.search(r"gelen/([A-Za-z0-9._-]+\.png)", g.stdout)
+        if not m:
+            cik("ekran görüntüsü alınamadı: " + (g.stderr or g.stdout).strip()[-300:])
+        pen.update(tur="gorsel", kaynak="/gelen/" + m.group(1), baglanti=adres.group(1) if adres else d[0],
+                   baslik=a.baslik or (baslik.group(1) if baslik else d[0])[:90], boyut=a.boyut or "buyuk")
+    elif a.komut == "tablo":
+        sut, sat = tablo_coz(icerik_oku(a))
+        if len(sat) > 1000:
+            sat, pen["not"] = sat[:1000], (a.alt_not + " · " if a.alt_not else "") + "ilk 1000 satır gösteriliyor"
+        pen.update(sutunlar=sut, satirlar=sat, baslik=a.baslik or "Tablo")
+    elif a.komut == "grafik":
+        j = json.loads(icerik_oku(a))
+        if isinstance(j, dict) and "seriler" not in j and "etiketler" not in j:
+            j = {"etiketler": list(j.keys()), "seriler": [{"ad": a.baslik or "değer", "veri": list(j.values())}]}
+        if isinstance(j, list):
+            j = {"etiketler": [str(i + 1) for i in range(len(j))], "seriler": [{"ad": a.baslik or "değer", "veri": j}]}
+        seriler = [{"ad": str(s.get("ad", "")), "veri": [sayi(v) for v in s.get("veri", [])]} for s in j.get("seriler", [])]
+        if not seriler or not seriler[0]["veri"]:
+            cik('grafik verisi boş; beklenen: {"etiketler":[..],"seriler":[{"ad":"..","veri":[..]}]}')
+        pen.update(grafik=j.get("tur") or a.tur, etiketler=[str(e) for e in j.get("etiketler", [])], seriler=seriler,
+                   birim=a.birim or j.get("birim", ""), baslik=a.baslik or j.get("baslik") or "Grafik")
+    elif a.komut == "formul":
+        if not d:
+            cik("LaTeX formül gerekli")
+        try:
+            from latex2mathml.converter import convert
+        except ImportError:
+            convert = None
+        formuller = []
+        for f in d:
+            f = f.strip().strip("$")
+            try:
+                formuller.append({"latex": f, "mathml": convert(f)} if convert else {"latex": f})
+            except Exception:
+                formuller.append({"latex": f})
+        pen.update(formuller=formuller, baslik=a.baslik or "Formül")
+    elif a.komut == "metin":
+        pen.update(metin=icerik_oku(a), baslik=a.baslik or "Not")
+    elif a.komut == "html":
+        pen.update(html=icerik_oku(a), baslik=a.baslik or "Sayfa")
+    r = panel({"islem": "ac", "pencere": pen, **({"tv": True} if a.tv else {})})
+    tv = r.get("televizyon")
+    ek = "" if tv is None else (" · televizyon açılıyor, gösterim oraya gidecek" if tv == "hazirlaniyor"
+                                else " · televizyonda da gösterildi" if tv else " · televizyona gönderilemedi (televizyondaki Maestro bağlı değil)")
+    print("pencere açıldı: %s (%s)%s%s" % (r["id"], pen["tur"], "" if r.get("izleyen") else " · şu an açık bir konsol yok; patron konsolu açtığında görünecek", ek))
+
+
+if __name__ == "__main__":
+    main()

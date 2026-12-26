@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Maestro televizyon uygulamasi. Konum, bindirme ve acilista baslama izni YOK.
+     RECORD_AUDIO: kumandanin mikrofon tusu (bas-konus) ve Tani denemesi; yalniz merkezde dinleme izni acikken ve Maestro sayfasi
+     ondeyken (ya da panel arka planda dinlemeye izin verdiyse; varsayilan kapali).
+     CAMERA: panelin istegiyle anlik/canli goruntu ve nobet, yalniz merkezde "el" izni acikken; bir de Tani denemesi (tek karenin
+     parlakligi; saklanmaz, gonderilmez).
+     Donanim ozellikleri zorunlu degil. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.external" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
+    <application
+        android:name=".MaestroUygulamasi"
+        android:allowBackup="false"
+        android:banner="@drawable/banner"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/uygulama_adi"
+        android:networkSecurityConfig="@xml/ag_guvenligi"
+        android:supportsRtl="false"
+        android:theme="@style/Tema.Maestro">
+
+        <activity
+            android:name=".AnaEtkinlik"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Eslestirme baglantisi (maestro-ajan tv baglanti ... -uygulama com.ubden.maestro.tv). BROWSABLE yok:
+                 tarayicidaki bir sayfa uygulamayi acamaz. Etkinlik disa acik oldugu icin istek baska bir uygulamadan da gelebilir:
+                 bilinmeyen merkezde ve zaten eslestirilmis cihazda kumandayla onay istenir (Eslestirme.onayGerekir). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <!-- Android'in basit kalıbında ".*" bir sonraki "/" işaretinde durur; bu yüzden tek ve iki bölümlü taban
+                     ("/x/tv/eslestir", "/pwa/ajan/tv/eslestir") ayrı ayrı yazılır. -->
+                <data android:scheme="https" android:host="*" android:pathPattern="/.*/tv/eslestir" />
+                <data android:scheme="https" android:host="*" android:pathPattern="/.*/.*/tv/eslestir" />
+                <!-- aygit yoklamasi: kod tasimaz, yalniz izin gerektirmeyen okumayi baslatir -->
+                <data android:scheme="https" android:host="*" android:pathPattern="/.*/tv/yokla" />
+                <data android:scheme="https" android:host="*" android:pathPattern="/.*/.*/tv/yokla" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".EslestirmeEtkinligi"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:windowSoftInputMode="adjustPan" />
+
+        <activity
+            android:name=".TaniEtkinligi"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <!-- microphone turu: yalniz arka planda dinleme acikken startForeground'a verilir (Android 11'de hedef SDK 30
+             uygulamasi arka planda mikrofonu yalniz bu turle duyar); varsayilan olarak tursuz (NONE) baslar.
+             camera turu: yalniz panelin izniyle (MAESTRO_NOBET_ARKA) arka planda suren nobet kipinde. -->
+        <service
+            android:name=".AjanServisi"
+            android:exported="false"
+            android:foregroundServiceType="microphone|camera" />
+    </application>
+</manifest>

@@ -1,0 +1,15 @@
+{
+  "ad": "film_modu",
+  "baslik": "Film modu",
+  "aciklama": "Televizyonu uyandırır, Ana PC'nin sesini kısar, SENSEI'yi sessiz kipe alır (replik yok, yalnız yüz). Uygulama açma adımı varsayılan kapalı.",
+  "tetik": ["film modu", "film modunu aç", "film moduna geç", "film modunu başlat", "film modu aç"],
+  "sure_siniri": 90,
+  "yanit": "Film modu hazır, iyi seyirler.",
+  "adimlar": [
+    {"tur": "komut", "komut": ["maestro-ajan", "tv", "uyandir", "salon"], "aciklama": "televizyonu uyandır", "zaman_asimi": 40},
+    {"tur": "bekle", "sn": 2},
+    {"tur": "komut", "komut": ["maestro-ajan", "tv", "ac", "salon", "netflix"], "aciklama": "televizyonda Netflix'i aç", "zaman_asimi": 40, "etkin": false},
+    {"tur": "komut", "komut": ["maestro-ajan", "kisayol", "Ana PC", "ses_ayarla", "10"], "aciklama": "Ana PC'nin sesini kıs", "zaman_asimi": 30},
+    {"tur": "komut", "komut": ["maestro-sensei-kip", "sessiz", "--sure", "180"], "aciklama": "SENSEI'yi sessiz kipe al", "zaman_asimi": 30}
+  ]
+}

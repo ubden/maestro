@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Maestro TV · Tanı. APK'nın içinden, yerel vekilin önekli /_tv/ yolundan açılır; satır içi betik yok.
+     Başta sürüm (versionCode, derleme türü, imza özeti), sağda "Aygıtlar" (mikrofon, kamera, USB yoklaması ve elle başlatılan
+     denemeler) ve dinlemenin canlı durumu. Şerit ve düğmeler sarılır (dar ekranda "Eşleştir"/"Kapat" kesilmesin); sağ üstte
+     Fire OS'un mikrofon simgesine boşluk bırakılır. "Mikrofonu dene" sırasında canlı düzey çubuğu görünür. -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Maestro · Tanı</title>
+<style>
+:root{--night:#05060F;--cyan:#00D4FF;--violet:#7C3AED;--emerald:#10B981;--amber:#F59E0B;--hata:#D9777A;--metin:#EEF2FB;--metin-2:#A9B1CC;--metin-3:#68708F}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--night);color:var(--metin);font-family:system-ui,'Roboto',sans-serif;overflow:hidden;cursor:none}
+#kap{position:fixed;inset:0;padding:27px 48px;display:grid;grid-template-rows:auto auto 1fr;gap:10px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:16px;row-gap:2px;padding-right:var(--sag-pay)}
+header b{font-size:24px;font-weight:800;letter-spacing:.3em;color:var(--cyan)}
+header span{font-size:18px;color:var(--metin-2)}
+header>*{white-space:nowrap}
+#zaman{margin-left:12px;font-style:normal;font-size:14px;color:var(--metin-3);white-space:nowrap}
+#duzey[hidden]+#zaman{margin-left:auto}
+:root{--sag-pay:88px}   /* sağ üst: Fire OS mikrofon/kamera simgesi (dinlerken) yazının üstüne gelmesin */
+header .surum{font-size:15px;color:var(--metin-2);letter-spacing:.02em}
+#dugmeler{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding-right:var(--sag-pay)}
+#dugmeler button{font:600 14px system-ui,sans-serif;padding:5px 11px;border-radius:12px;border:2px solid #2A3556;background:#10162A;color:var(--metin-2);white-space:nowrap}
+#dugmeler button.sec{border-color:var(--cyan);color:#041018;background:var(--cyan)}
+#duzey{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:13px;color:var(--metin-2)}
+#duzey[hidden]{display:none}
+#duzey .cubuk{position:relative;width:140px;height:10px;border-radius:5px;background:#1A2240;overflow:hidden}
+#duzey .cubuk i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--emerald);transition:width 90ms linear}
+#duzey .cubuk i.az{background:var(--amber)}
+#duzey b{min-width:84px;font-weight:600;color:var(--metin);font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:1fr 1fr;gap:18px;min-height:0}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3;table-layout:fixed}
+td{padding:2px 8px;border-bottom:1px solid rgba(255,255,255,.06);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td:first-child{width:24px;text-align:center;font-weight:700}
+td:nth-child(2){width:150px;color:var(--metin-2)}
+tr.iyi td:first-child{color:var(--emerald)}
+tr.kotu td:first-child{color:var(--hata)}
+tr.uyari td:first-child{color:var(--amber)}
+tr.bekle td:first-child{color:var(--metin-3)}
+aside{min-height:0;overflow:hidden;display:grid;grid-template-rows:auto auto 1fr;gap:6px}
+aside h2{margin:0;font:700 12px system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+table.aygit{font-size:13px;line-height:1.22}
+table.aygit td:nth-child(2){width:142px}
+table.aygit td:last-child{white-space:normal;overflow-wrap:anywhere}
+.alt{min-height:0;max-height:72px;display:grid;grid-template-columns:30% 1fr;gap:10px;overflow:hidden}
+#sahne{width:100%;aspect-ratio:16/9;border-radius:12px;background:#0A0F1F;border:1px solid rgba(0,212,255,.15)}
+#gunluk{margin:0;font:10px/1.3 ui-monospace,'Droid Sans Mono',monospace;color:var(--metin-3);white-space:pre-wrap;overflow:hidden}
+</style>
+</head>
+<body>
+<div id="kap">
+  <header><b>MAESTRO</b><span>Tanı</span><span class="surum" id="surum"></span></header>
+  <div id="dugmeler">
+    <button data-is="yeniden">Yeniden çalıştır</button>
+    <button data-is="ses">Ses denemesi</button>
+    <button data-is="mikrofon">Mikrofonu dene (kumanda tuşu)</button>
+    <button data-is="kamera">Kamerayı dene</button>
+    <button data-is="eslestir">Eşleştir</button>
+    <button data-is="kapat">Kapat</button>
+    <div id="duzey" hidden><span id="duzeyAyar">mikrofon</span><div class="cubuk"><i id="duzeyCubuk"></i></div><b id="duzeyYazi">–</b></div>
+    <em id="zaman"></em>
+  </div>
+  <main>
+    <table><tbody id="sonuclar"></tbody></table>
+    <aside>
+      <h2>Aygıtlar · mikrofon, kamera, USB · dinleme</h2>
+      <table class="aygit"><tbody id="aygitlar"></tbody></table>
+      <div class="alt"><canvas id="sahne" width="640" height="360"></canvas><pre id="gunluk"></pre></div>
+    </aside>
+  </main>
+</div>
+<script type="module" src="tani.js"></script>
+</body>
+</html>

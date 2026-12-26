@@ -1,0 +1,31 @@
+name: Öneri / Feature request
+description: Yeni özellik ya da davranış değişikliği / A new feature or a change in behaviour
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: sorun
+    attributes:
+      label: Hangi sorunu çözüyor? / Which problem does it solve?
+      description: Çözümü değil, önce ihtiyacı anlatın. / Describe the need first, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: oneri
+    attributes:
+      label: Öneriniz / Your proposal
+    validations:
+      required: true
+  - type: checkboxes
+    id: etki
+    attributes:
+      label: Dokunduğu yer / What it touches
+      options:
+        - label: Onay, izin ya da güncelleme / Approvals, permissions or updates
+        - label: Protokol / Protocol
+        - label: Yeni bağımlılık / New dependency
+  - type: checkboxes
+    id: katki
+    attributes:
+      label: Katkı / Contribution
+      options:
+        - label: Kendim yazabilirim. / I can write it myself.

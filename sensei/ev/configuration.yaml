@@ -1,0 +1,21 @@
+default_config:
+
+# Örnek adresler: kendi adreslerinizle değiştirin. Dış adres yoksa external_url satırını silin.
+homeassistant:
+  time_zone: UTC
+  external_url: "https://ev.example.com"
+  internal_url: "http://192.0.2.10:8123"
+
+# Ağ ayarı (güvenilen vekil 127.0.0.1) burada değil .storage/http içinde durur; bkz. ev/BENIOKU.md
+
+# hafıza kartını yormamak için kısa kayıt, seyrek yazma
+recorder:
+  purge_keep_days: 7
+  commit_interval: 30
+
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml

@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""maestro-sensei-soyle: SENSEI'ye kartsız, dar yoldan bir cümle söyletir (ekrandaki yüz konuşur, metin altyazı olur).
+
+  maestro-sensei-soyle "Merhaba, ben Sensei."
+  maestro-sensei-soyle --durum dusunuyor --sure 2               # metinsiz: yalnız yüz (dinliyor, anliyor, dusunuyor, onay, hata, mik_yok)
+  maestro-sensei-soyle --durum dusunuyor --sure 2 "Buldum."     # önce yüz, sonra söz
+  maestro-sensei-soyle --bekle 20 "Metin"                       # SENSEI meşgulse en çok 20 sn bekle
+  maestro-sensei-soyle --duygu mutlu "Yedek tamam, efendim!"     # konuşurken gözlerin ifadesi (2026-12-11; SENSEI 0.7.1+)
+  maestro-sensei-soyle --kuru "Metin"                           # SENSEI'ye gitmez: gidecek komutu yazar
+
+Yalnız SENSEI ajanına (adı "SENSEI" olan tek etkin ajan; MAESTRO_SENSEI_AJAN ayarıyla kimlik verilebilir) ve yalnız
+`sensei-soyle` ikilisine gider; başka ajan, başka komut, merkez ya da kabuk seçilemez. Metin katı denetlenir: en çok 2000
+karakter, satır sonu ve denetim/yön karakteri yok. Metin SENSEI'nin kabuğuna HİÇ ham hâliyle girmez: base64'e çevrilir, tek
+tırnak içinde gider, orada `base64 -d` ile açılıp `sensei-soyle`'ye tek argüman olarak (`--`'dan sonra) verilir; bu yüzden
+tırnak, $, ters tırnak, ; ve benzeri her karakter olduğu gibi söylenir, hiçbiri yorumlanmaz.
+
+Çıkış kodları: sensei-soyle'ninkiler (0 söylendi (yalnız ekranda: yüz ve altyazı; ses çıkmaz), 3 ekran servisi çalışmıyor, 4 meşgul,
+5 yarıda kaldı) ve maestro-ajan'ınkiler (72 SENSEI ajanı yok ya da belirsiz, 74 çevrimdışı, 76 zaman aşımı); 2 kullanım hatası.
+"""
+import argparse
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import unicodedata
+
+for d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(d, "ayar.py")):
+        sys.path.insert(0, os.path.abspath(d))
+        break
+import ayar  # noqa: E402
+
+METIN_EN_COK = 2000
+DURUMLAR = ("dinliyor", "duyuyor", "anliyor", "dusunuyor", "onay", "hata", "mik_yok")
+# SENSEI ekranının yüz sözleşmesindeki duygular (sensei/yuz.py DUYGULAR; sensei-soyle --duygu, 2026-12-11)
+DUYGULAR = ("notr", "mutlu", "merakli", "uykulu", "saskin", "uzgun", "odakli", "dusunceli", "masum", "yaramaz", "gururlu", "sitemkar", "heyecanli")
+SURE_ARALIK = (0.5, 120.0)
+BEKLE_ARALIK = (0.0, 120.0)
+HIZ_KARAKTER_SN = 13.0           # sensei-soyle: saniyede ~13 karakter + 1 sn
+AJAN_RE = re.compile(r"aj_[0-9a-f]{12}")
+MAESTRO_AJAN = os.environ.get("MAESTRO_AJAN_KOMUT", "maestro-ajan")
+CIKIS_KULLANIM, CIKIS_AJAN_YOK = 2, 72
+_YASAK_KATEGORI = ("Cc", "Cf", "Zl", "Zp", "Cs", "Co", "Cn")   # denetim, biçim/yön (U+202E dahil), satır/paragraf ayırıcı
+
+
+class Hata(Exception):
+    def __init__(self, kod, ileti):
+        super().__init__(ileti)
+        self.kod = kod
+
+
+def metin_denetle(metin):
+    """Söylenecek metni denetler; geçerliyse kırpılmış hâlini döner, değilse Hata(2)."""
+    if not isinstance(metin, str):
+        raise Hata(CIKIS_KULLANIM, "metin yok")
+    m = unicodedata.normalize("NFC", metin)
+    for c in m:                                  # baştaki/sondaki satır sonu da reddedilir (kırpılmaz)
+        if unicodedata.category(c) in _YASAK_KATEGORI:
+            raise Hata(CIKIS_KULLANIM, "metinde satır sonu ya da denetim karakteri var (U+%04X)" % ord(c))
+    m = m.strip()
+    if len(m) > METIN_EN_COK:
+        raise Hata(CIKIS_KULLANIM, "metin en çok %d karakter olabilir (%d)" % (METIN_EN_COK, len(m)))
+    return m
+
+
+def sayi(deger, ad, aralik):
+    try:
+        n = float(str(deger).replace(",", "."))
+    except ValueError:
+        raise Hata(CIKIS_KULLANIM, "%s sayı olmalı" % ad)
+    if not (aralik[0] <= n <= aralik[1]):
+        raise Hata(CIKIS_KULLANIM, "%s %g ile %g arasında olmalı" % (ad, aralik[0], aralik[1]))
+    s = ("%.1f" % n).rstrip("0").rstrip(".")
+    return s if re.fullmatch(r"[0-9]+(\.[0-9])?", s) else "0"
+
+
+def uzak_komut(metin, durum=None, sure=None, bekle=None, duygu=None):
+    """SENSEI'de `sh -c` ile çalışacak komut. Metin dışındaki her parça sabit ya da doğrulanmış sayıdır; metin yalnız
+    base64 alfabesiyle (A-Z a-z 0-9 + / =) ve tek tırnak içinde girer."""
+    p = ["sensei-soyle"]
+    if durum:
+        if durum not in DURUMLAR:
+            raise Hata(CIKIS_KULLANIM, "durum şunlardan biri olmalı: " + ", ".join(DURUMLAR))
+        p += ["--durum", durum, "--sure", sayi(sure if sure is not None else 3, "--sure", SURE_ARALIK)]
+    if bekle:
+        p += ["--bekle", sayi(bekle, "--bekle", BEKLE_ARALIK)]
+    if duygu:
+        if duygu not in DUYGULAR:
+            raise Hata(CIKIS_KULLANIM, "duygu şunlardan biri olmalı: " + ", ".join(DUYGULAR))
+        p += ["--duygu", duygu]
+    if metin:
+        b64 = base64.b64encode(metin.encode("utf-8")).decode("ascii")
+        assert re.fullmatch(r"[A-Za-z0-9+/=]+", b64)
+        p += ["--", "\"$(printf %s '" + b64 + "' | base64 -d)\""]
+    elif not durum:
+        raise Hata(CIKIS_KULLANIM, "söylenecek metin ya da --durum gerekli")
+    return " ".join(p)
+
+
+def zaman_asimi(metin, sure=None, bekle=None):
+    n = len(metin or "") / HIZ_KARAKTER_SN + 1 + float(sure or 0) + float(bekle or 0) + 20
+    return int(min(300, max(30, n)))
+
+
+def sensei_ajani(liste, ayar=""):
+    """Ajan listesinden SENSEI'nin kimliği: ayar (aj_…) verilmişse o (listede etkin olmalı), yoksa adı tam "SENSEI" olan
+    tek etkin ajan. Yoksa ya da birden çoksa Hata(72)."""
+    etkin = [a for a in liste if isinstance(a, dict) and a.get("durum") != "iptal" and AJAN_RE.fullmatch(str(a.get("id") or ""))]
+    if AJAN_RE.fullmatch(str(ayar or "")):
+        adaylar = [a for a in etkin if a["id"] == ayar]
+    else:
+        adaylar = [a for a in etkin if str(a.get("ad") or "").strip().casefold() == "sensei"]
+    if len(adaylar) != 1:
+        raise Hata(CIKIS_AJAN_YOK, "SENSEI ajanı %s" % ("bulunamadı" if not adaylar else "belirsiz (%d aday)" % len(adaylar)))
+    return adaylar[0]["id"]
+
+
+def ajan_listesi(calistir=subprocess.run):
+    r = calistir([MAESTRO_AJAN, "liste", "--json"], capture_output=True, timeout=30)
+    if r.returncode:
+        raise Hata(r.returncode, "ajan listesi alınamadı: " + (r.stderr or b"").decode("utf-8", "replace").strip()[:200])
+    j = json.loads((r.stdout or b"[]").decode("utf-8", "replace") or "[]")
+    return j if isinstance(j, list) else []
+
+
+def ana(argv=None, calistir=subprocess.run, cikis=sys.stdout, hata_cikis=sys.stderr):
+    p = argparse.ArgumentParser(prog="maestro-sensei-soyle", description=__doc__.split("\n\n")[0],
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("metin", nargs="?", default="", help="söylenecek metin (tek argüman; en çok 2000 karakter, tek satır)")
+    p.add_argument("--durum", help="önce gösterilecek yüz: " + ", ".join(DURUMLAR))
+    p.add_argument("--sure", help="--durum süresi, sn (0,5-120; varsayılan 3)")
+    p.add_argument("--bekle", help="SENSEI meşgulse en çok bu kadar bekle, sn (0-120)")
+    p.add_argument("--duygu", help="konuşurken gözlerin ifadesi: " + ", ".join(DUYGULAR))
+    p.add_argument("--kuru", action="store_true", help="SENSEI'ye gönderme; gidecek komutu yaz")
+    try:
+        a = p.parse_args(argv)
+    except SystemExit as e:
+        return CIKIS_KULLANIM if e.code else 0
+    try:
+        metin = metin_denetle(a.metin) if a.metin else ""
+        if a.sure is not None and not a.durum:
+            raise Hata(CIKIS_KULLANIM, "--sure yalnız --durum ile")
+        duygu = str(a.duygu or "").strip().lower() or None
+        komut = uzak_komut(metin, a.durum, a.sure, a.bekle, duygu)
+        sure = zaman_asimi(metin, a.sure if a.durum else 0, a.bekle)
+        if a.kuru:
+            print("ajan: SENSEI (kuru; liste okunmadı)\nzaman aşımı: %d sn\nkomut: %s" % (sure, komut), file=cikis)
+            return 0
+        ajan = sensei_ajani(ajan_listesi(calistir), ayar.al("MAESTRO_SENSEI_AJAN", ""))
+        r = calistir([MAESTRO_AJAN, "calistir", "--ajan", ajan, "--kabuk", "sh", "--zaman-asimi", str(sure), "--", komut])
+        return r.returncode
+    except Hata as h:
+        print("maestro-sensei-soyle: %s" % h, file=hata_cikis)
+        return h.kod
+    except (OSError, ValueError, subprocess.SubprocessError) as h:
+        print("maestro-sensei-soyle: %s" % h, file=hata_cikis)
+        return 70
+
+
+if __name__ == "__main__":
+    sys.exit(ana())

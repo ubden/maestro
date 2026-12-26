@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""maestro-sensei-zaman: SENSEI'de kartsız, dar yoldan zamanlayıcı, alarm ve hatırlatma (SENSEI'deki sensei-zaman'a gider).
+
+  maestro-sensei-zaman kur --sure "10 dakika" [--etiket çay]          # zamanlayıcı ("10dk", "1 saat 30 dk", "yarım saat")
+  maestro-sensei-zaman alarm --saat 07:00 [--yarin] [--tekrar yok|gunluk|hafta_ici|hafta_sonu|haftalik] [--etiket …]
+  maestro-sensei-zaman hatirlat --saat 18:00 [--yarin] --etiket ilaç  # ya da: hatirlat --sure "30 dk" --etiket ilaç
+  maestro-sensei-zaman liste                                           # bekleyenler (en yakın önce)
+  maestro-sensei-zaman iptal 3 | hepsi
+  maestro-sensei-zaman sustur                                          # çalan zil(ler)i sustur
+  (her alt komutta --kuru: SENSEI'ye gitmez, gidecek komutu yazar)
+
+Yalnız SENSEI ajanına (adı "SENSEI" olan tek etkin ajan; MAESTRO_SENSEI_AJAN=aj_… ile kimlik verilebilir) ve yalnız
+`sensei-zaman` ikilisine gider; başka ajan, komut, merkez ya da kabuk seçilemez. SENSEI'de `sensei-zaman <alt> … --json`
+çalışır (kur/alarm/hatirlat'ta ayrıca --olusturan maestro); çıktı SENSEI'nin tek satırlık JSON'udur, olduğu gibi yazılır:
+  kur/alarm/hatirlat: {"kayit": {"id", "tur", "etiket", "sonraki_utc", "sure_sn" | "tekrar_adi", ...}, "tamam": true, "kod": 0}
+  liste: {"liste": [{"id", "tur", "etiket", "kalan_sn", "sonraki_utc", ...}], ...}; iptal: {"iptal": [id…]}; sustur: {"sustu": N}
+Doğrulama katı: --sure en çok 40 karakter (harf, rakam, boşluk, . , :), --saat SS:DD (ya da SS.DD; --yarin "yarın SS:DD" yapar),
+--etiket en çok 40 karakter ve denetim karakteri yok, kimlik 1-6 hane ya da "hepsi". Serbest metin SENSEI'nin kabuğuna base64
+olarak girer (yorumlanmaz).
+
+Çıkış kodları: sensei-zaman'ınkiler (0 tamam, 1 hata, 2 geçersiz girdi, 3 ekran servisi çalışmıyor, 5 bulunamadı) ve
+maestro-ajan'ınkiler (72 SENSEI ajanı yok ya da belirsiz, 74 çevrimdışı, 76 zaman aşımı); 2 kullanım hatası (hiçbir şey
+gönderilmez); 127 SENSEI'de sensei-zaman yok (cihaz tarafı kurulmamış).
+"""
+import argparse
+import os
+import re
+import sys
+
+_BURA = os.path.dirname(os.path.realpath(__file__))
+for _d in (os.path.join(_BURA, "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "sensei_kopru.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+import sensei_kopru as sk  # noqa: E402
+
+TEKRARLAR = ("yok", "gunluk", "hafta_ici", "hafta_sonu", "haftalik")
+SURE_EN_COK = ETIKET_EN_COK = 40
+SAAT_RE = re.compile(r"([01]?[0-9]|2[0-3])[:.]([0-5][0-9])")
+KIMLIK_RE = re.compile(r"#?([0-9]{1,6})")
+ZAMAN_ASIMI = 30
+
+
+def sure_denetle(s):
+    m = sk.metin_denetle(s, SURE_EN_COK, "--sure")
+    if not all(c.isalnum() or c in " .,:" for c in m):
+        raise sk.Hata(sk.CIKIS_KULLANIM, "--sure yalnız harf, rakam, boşluk ve . , : içerebilir (örnek: \"10 dakika\", 1sa30dk)")
+    return m
+
+
+def saat_denetle(s, yarin=False):
+    m = SAAT_RE.fullmatch(str(s or "").strip())
+    if not m:
+        raise sk.Hata(sk.CIKIS_KULLANIM, "--saat SS:DD biçiminde olmalı (örnek: 07:00, 18.30)")
+    saat = "%02d:%s" % (int(m.group(1)), m.group(2))
+    return ("yarın " + saat) if yarin else saat
+
+
+def etiket_denetle(s):
+    return sk.metin_denetle(s, ETIKET_EN_COK, "--etiket", bos_olur=True) if s is not None else ""
+
+
+def kimlik_denetle(s):
+    t = str(s or "").strip()
+    if t.casefold() in ("hepsi", "tümü", "tumu"):
+        return "hepsi"
+    m = KIMLIK_RE.fullmatch(t)
+    if not m:
+        raise sk.Hata(sk.CIKIS_KULLANIM, "iptal: kayıt numarası (1-6 hane) ya da 'hepsi'")
+    return str(int(m.group(1)))
+
+
+def uzak_komut(a):
+    """Ayrıştırılmış argümanlardan SENSEI'de `sh -c` ile çalışacak komut ve zaman aşımı. Geçersizse Hata(2)."""
+    p = ["sensei-zaman", a.komut]
+    if a.komut in ("kur", "alarm", "hatirlat"):
+        etiket = etiket_denetle(a.etiket)
+        if a.komut == "kur":
+            p.append(sk.secenek("--sure", sure_denetle(a.sure)))
+        elif a.komut == "alarm":
+            p += [sk.secenek("--saat", saat_denetle(a.saat, a.yarin)), "--tekrar", a.tekrar]
+        else:
+            if a.sure is not None:
+                if a.yarin:
+                    raise sk.Hata(sk.CIKIS_KULLANIM, "--yarin yalnız --saat ile")
+                p.append(sk.secenek("--sure", sure_denetle(a.sure)))
+            else:
+                p.append(sk.secenek("--saat", saat_denetle(a.saat, a.yarin)))
+        if etiket:
+            p.append(sk.secenek("--etiket", etiket))
+        p += ["--olusturan", "maestro"]
+    elif a.komut == "iptal":
+        p.append(kimlik_denetle(a.kimlik))
+    p.append("--json")
+    return " ".join(p), ZAMAN_ASIMI
+
+
+def ayristirici():
+    p = argparse.ArgumentParser(prog="maestro-sensei-zaman", description=__doc__.split("\n\n")[0],
+                                epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter)
+    alt = p.add_subparsers(dest="komut", required=True, metavar="kur|alarm|hatirlat|liste|iptal|sustur")
+
+    def kuru(x):
+        x.add_argument("--kuru", action="store_true", help="SENSEI'ye gönderme; gidecek komutu yaz")
+
+    k = alt.add_parser("kur", help="zamanlayıcı kur")
+    k.add_argument("--sure", required=True, help="10 dakika, 10dk, 1 saat 30 dk, yarım saat, 90 sn (en çok 40 karakter)")
+    k.add_argument("--etiket", help="kısa ad (çay, fırın; en çok 40 karakter)")
+    kuru(k)
+    a = alt.add_parser("alarm", help="alarm kur (yerel saat)")
+    a.add_argument("--saat", required=True, help="SS:DD (07:00)")
+    a.add_argument("--yarin", action="store_true", help="yarın bu saatte (yoksa SENSEI en yakın SS:DD'yi seçer)")
+    a.add_argument("--tekrar", choices=TEKRARLAR, default="yok")
+    a.add_argument("--etiket")
+    kuru(a)
+    h = alt.add_parser("hatirlat", help="hatırlatma kur (saatte ya da süre sonra)")
+    g = h.add_mutually_exclusive_group(required=True)
+    g.add_argument("--saat", help="SS:DD")
+    g.add_argument("--sure", help="şu kadar sonra: 30 dk, 1 saat")
+    h.add_argument("--yarin", action="store_true", help="yarın bu saatte (yalnız --saat ile)")
+    h.add_argument("--etiket")
+    kuru(h)
+    kuru(alt.add_parser("liste", help="bekleyen kayıtlar (JSON)"))
+    i = alt.add_parser("iptal", help="kaydı iptal et")
+    i.add_argument("kimlik", help="kayıt numarası ya da 'hepsi'")
+    kuru(i)
+    kuru(alt.add_parser("sustur", help="çalan zil(ler)i sustur"))
+    return p
+
+
+def ana(argv=None, calistir=None, cikis=None, hata_cikis=None):
+    import subprocess
+    return sk.ana_calistir("maestro-sensei-zaman", "sensei-zaman", uzak_komut, argv, ayristirici(),
+                           calistir=calistir or subprocess.run, cikis=cikis or sys.stdout, hata_cikis=hata_cikis or sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.exit(ana())

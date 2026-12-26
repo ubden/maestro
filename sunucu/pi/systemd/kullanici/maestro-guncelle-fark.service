@@ -1,0 +1,14 @@
+[Unit]
+Description=Maestro guncelleme fark denetimi (depo ile Pi; fark varsa sahibine tek bildirim, HICBIR SEY KURMAZ)
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/local/bin/maestro-guncelle fark --bildir
+# 1: fark var (fark kumesi degistiyse bildirildi; ayni kume yinelenmez), 75: baska bir maestro-guncelle calisiyordu; ikisi de
+# hata degil. 2 (birim basarisiz): depo cekilemedi (bir kez bildirilir), durum dosyasi okunamadi (hicbir sey yapilmadi;
+# bildirim gitmez, 'maestro-guncelle durum' ne yapilacagini soyler), HATA durumu acik (geri almadan sonra da sagliksiz birim)
+# ya da beklenmeyen hata (iz journal'da). Yakalanmayan her hata da 2'dir (Python'un 1'i fark var ile karismaz).
+SuccessExitStatus=1 75
+TimeoutStartSec=900
+Nice=10

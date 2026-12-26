@@ -1,0 +1,8 @@
+#!/bin/sh
+# sensei-soyle: SENSEI'ye söylet (ekrandaki yüz konuşur, metin altyazı olur). Her dizinden çağrılabilir.
+# kur.sh bu şablona depo kökünü koyup /usr/local/bin/sensei-soyle olarak yazar.
+# Ayrıntı: sensei-soyle --help, @KOK@/BENIOKU.md "Komutlar".
+# -P: çalışılan dizin sys.path'e eklenmez (orada başka bir "sensei" klasörü olsa da depodaki paket yüklenir).
+PYTHONPATH="@KOK@${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH
+exec /usr/bin/python3 -P -m sensei.soyle "$@"

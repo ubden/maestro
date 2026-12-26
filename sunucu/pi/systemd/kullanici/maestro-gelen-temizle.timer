@@ -1,0 +1,8 @@
+[Unit]
+Description=Maestro: anlik goruntu temizligi (15 dakikada bir)
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=15min
+Persistent=true
+[Install]
+WantedBy=timers.target

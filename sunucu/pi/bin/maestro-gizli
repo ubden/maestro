@@ -1,0 +1,12 @@
+#!/bin/sh
+# Ortak'in gizli_deger_yaz araci: kasaya gizli deger yazar (yeni anahtar serbest; korumali yol ve baskasinin klasorunde var olani
+# degistirmek sahibin onay kartina duser). Ornek: maestro-gizli yaz proje/klasor/AD --uret --aciklama "..."
+# Deger komut satirindan verilmez: --uret, --deger-dosya YOL ya da standart girdi (sudo, maestro-kimlikli, infisical.mjs run ve env
+# standart girdiyi istemciye aynen gecirir). Istemci Maestro'nun kullanicisi olarak calisir: dosyayi o
+# kullanici okuyup silebilmeli.
+# Adres ve belirtec 'ortak' kumesinden gelir (ayar.py calistir): ORTAK_TOKEN bu surecin ortamina girmez, kume kapaliysa cikis 78.
+# Argumanlar "gizli"den sonra aynen gider: alt komutu, adresi ya da kimligi degistiremez.
+# -h ya da argumansiz, ayrica tam olarak "yaz -h" / "yaz --help": istemcinin yardimi (kimlik cozulmez).
+case "${1-}" in ""|-h|--help) exec /usr/local/lib/maestro/ortak/maestro-ortak gizli -h ;; esac
+case "$#:${1-}" in 2:yaz) case "$2" in -h|--help) exec /usr/local/lib/maestro/ortak/maestro-ortak gizli yaz -h ;; esac ;; esac
+exec /usr/bin/python3 -I /usr/local/lib/maestro/ayar.py calistir ortak -- /usr/local/lib/maestro/ortak/maestro-ortak gizli "$@"

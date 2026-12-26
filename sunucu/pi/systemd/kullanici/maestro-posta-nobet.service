@@ -1,0 +1,10 @@
+[Unit]
+Description=Maestro posta nobeti (yeni onemli iletiler; posta salt okunur)
+
+[Service]
+Type=oneshot
+# Kume kapaliyken atlanir: birim basarisiz gorunmez, sonraki turda yine bakilir
+ExecCondition=/usr/bin/python3 -I /usr/local/lib/maestro/ayar.py kume posta
+ExecStart=/usr/local/bin/maestro-posta-nobet tara
+TimeoutStartSec=600
+Nice=10

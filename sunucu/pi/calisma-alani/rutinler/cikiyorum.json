@@ -1,0 +1,14 @@
+{
+  "ad": "cikiyorum",
+  "baslik": "Çıkıyorum",
+  "aciklama": "Televizyonu uyutur, Ana PC'yi kilitler, SENSEI veda eder; açık kritik sunucu sorunu varsa Maestro söyler.",
+  "tetik": ["çıkıyorum", "evden çıkıyorum", "ben çıkıyorum", "çıkış rutini", "dışarı çıkıyorum"],
+  "sure_siniri": 90,
+  "yanit": "Görüşmek üzere, efendim. Ev bende.",
+  "adimlar": [
+    {"tur": "komut", "komut": ["maestro-ajan", "tv", "uyut", "salon"], "aciklama": "televizyonu uyut", "zaman_asimi": 40},
+    {"tur": "komut", "komut": ["maestro-ajan", "kilitle", "--ajan", "Ana PC"], "aciklama": "Ana PC'yi kilitle", "zaman_asimi": 30},
+    {"tur": "komut", "komut": ["maestro-sensei-soyle", "Güle güle efendim! Ev bana emanet."], "aciklama": "SENSEI veda etsin", "zaman_asimi": 40},
+    {"tur": "maestro_turu", "istem": "Açık kritik (Yüksek/Felaket) sunucu sorunu varsa tek cümleyle söyle; yoksa yalnız 'Sunucular temiz.' de.", "istege_bagli": true}
+  ]
+}

@@ -1,0 +1,144 @@
+# Televizyon uygulaması (tv/). İki iş:
+#  1) derle: tv/ değişen itmede ve çekme isteğinde. Birim sınamaları + imzasız APK. Gizli değer görmez (çatal PR'ı da koşar).
+#  2) imzala: yalnız ana daldan elle başlatılınca ve `tv-imza` ortamının onayıyla. Depoyu indirmez, gradle çalıştırmaz: 1. işin
+#     APK'sını imzalar, imza sertifikasını beklenenle karşılaştırır, APK + SHA-256 + sertifika özetini iş çıktısı yapar.
+#
+# Ortam `tv-imza` (yalnız ana dal; onaylayan zorunlu):
+#   TV_IMZA_KEYSTORE_B64    imza anahtar deposu (PKCS12 ya da JKS), tek satır base64
+#   TV_IMZA_PAROLA          anahtar deposu parolası
+#   TV_IMZA_TAKMA_AD        anahtarın takma adı (alias)
+#   TV_IMZA_ANAHTAR_PAROLA  anahtar parolası (PKCS12'de genelde depo parolasıyla aynı)
+# Değişken (gizli değil; ortamda ya da depoda):
+#   TV_SERTIFIKA_SHA256     imza sertifikasının SHA-256 özeti (64 küçük onaltılık hane)
+name: tv
+
+on:
+  push:
+    branches: [main]
+    paths: ["tv/**", ".github/workflows/tv.yml"]
+  pull_request:
+    paths: ["tv/**", ".github/workflows/tv.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Elle başlatılan imza koşusu kendi grubundadır: onay beklerken ana dala gelen itme onu kesmez.
+  group: tv-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  derle:
+    name: APK (sina, derle)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: tv
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          cache-disabled: ${{ github.event_name == 'workflow_dispatch' }} # imzalanacak APK önbellekten derlenmez
+      - name: Birim sınamaları ve imzasız APK
+        run: ./gradlew --no-daemon --stacktrace testReleaseUnitTest assembleRelease -Pimza=yok
+      - name: Özet
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          [[ -f "$apk" ]] || { echo "::error::imzasız APK yok ($apk); -Pimza=yok bekleneni üretmedi"; ls -R app/build/outputs/apk || true; exit 1; }
+          sinama=$(cat app/build/test-results/testReleaseUnitTest/*.xml | grep -oE '<testsuite [^>]*' | awk -F'tests="' '{split($2,a,"\""); t+=a[1]} END {print t+0}')
+          (( sinama > 0 )) || { echo "::error::hiç birim sınaması koşmadı"; exit 1; }
+          {
+            echo "## Maestro TV APK (imzasız)"
+            echo ""
+            echo "- Birim sınaması: $sinama (hepsi geçti)"
+            echo "- Boyut: $(stat -c %s "$apk") bayt"
+            echo "- SHA-256: \`$(sha256sum "$apk" | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tv-imzasiz
+          path: tv/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 3
+      - name: Sinama raporu (basarisizsa)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tv-sinama-raporu
+          path: tv/app/build/reports/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  imzala:
+    name: APK (imzala)
+    needs: derle
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: tv-imza
+    permissions: {} # depo indirilmez; iş çıktısı koşunun kendi belirteciyle taşınır
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tv-imzasiz
+          path: imzasiz
+      - name: İmzala ve sertifikayı doğrula
+        env:
+          TV_IMZA_KEYSTORE_B64: ${{ secrets.TV_IMZA_KEYSTORE_B64 }}
+          TV_IMZA_PAROLA: ${{ secrets.TV_IMZA_PAROLA }}
+          TV_IMZA_TAKMA_AD: ${{ secrets.TV_IMZA_TAKMA_AD }}
+          TV_IMZA_ANAHTAR_PAROLA: ${{ secrets.TV_IMZA_ANAHTAR_PAROLA }}
+          BEKLENEN: ${{ vars.TV_SERTIFIKA_SHA256 }}
+        run: |
+          set -euo pipefail
+          dur() { echo "::error::$1"; exit 1; }
+          for ad in TV_IMZA_KEYSTORE_B64 TV_IMZA_PAROLA TV_IMZA_TAKMA_AD TV_IMZA_ANAHTAR_PAROLA; do
+            [[ -n "${!ad}" ]] || dur "$ad tanımlı değil (ortam: tv-imza)"
+          done
+          [[ "$BEKLENEN" =~ ^[0-9a-f]{64}$ ]] || dur "TV_SERTIFIKA_SHA256 değişkeni 64 küçük onaltılık hane olmalı"
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)
+          girdi=imzasiz/app-release-unsigned.apk
+          surum=$("$bt/aapt2" dump badging "$girdi" | sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p")
+          [[ "$surum" =~ ^[0-9A-Za-z][0-9A-Za-z.-]{0,40}$ ]] || dur "APK sürüm adı okunamadı"
+          "$bt/zipalign" -c 4 "$girdi" || dur "APK hizalı değil"
+
+          anahtar="$RUNNER_TEMP/tv-imza.ks"
+          trap 'rm -f "$anahtar"' EXIT
+          (umask 077; printf '%s' "$TV_IMZA_KEYSTORE_B64" | base64 -d > "$anahtar")
+          mkdir cikti-tv
+          ad="maestro-tv-${surum}-yayin.apk"
+          "$bt/apksigner" sign --ks "$anahtar" --ks-key-alias "$TV_IMZA_TAKMA_AD" \
+            --ks-pass env:TV_IMZA_PAROLA --key-pass env:TV_IMZA_ANAHTAR_PAROLA \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+            --out "cikti-tv/$ad" "$girdi"
+          rm -f "$anahtar"
+
+          "$bt/apksigner" verify --verbose --print-certs "cikti-tv/$ad" | tee imza.txt
+          # En düşük Android sürümü 11 olduğundan apksigner yalnız v3'ü doğrulayabilir.
+          grep -qE 'Verified using v[23] scheme .APK Signature Scheme v[23].: true' imza.txt || dur "v2/v3 imzası doğrulanmadı"
+          sertifika=$(grep -m1 -oE 'certificate SHA-256 digest: [0-9a-f]{64}' imza.txt | awk '{print $4}')
+          [[ "$sertifika" == "$BEKLENEN" ]] || { rm -f "cikti-tv/$ad"; dur "imza sertifikası beklenen değil: $sertifika"; }
+          (cd cikti-tv && sha256sum "$ad" > "$ad.sha256" && printf '%s\n' "$sertifika" > "$ad.imza-sertifikasi.sha256" && rm -f -- *.idsig)
+          {
+            echo "## Maestro TV APK (yayın)"
+            echo ""
+            echo "- Dosya: \`$ad\` ($(stat -c %s "cikti-tv/$ad") bayt)"
+            echo "- SHA-256: \`$(cut -d' ' -f1 "cikti-tv/$ad.sha256")\`"
+            echo "- İmza sertifikası SHA-256 (\`tv kur --imza\`): \`$sertifika\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-tv-yayin
+          path: cikti-tv/
+          if-no-files-found: error
+          retention-days: 14

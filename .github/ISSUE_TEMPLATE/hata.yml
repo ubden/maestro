@@ -1,0 +1,59 @@
+name: Hata bildirimi / Bug report
+description: Bir şey çalışmıyor / Something does not work
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Türkçe ya da İngilizce yazabilirsiniz. / Write in Turkish or English.
+        **Güvenlik açığını burada bildirmeyin** / **Do not report vulnerabilities here**: [SECURITY.md](https://github.com/ubden/maestro/blob/main/SECURITY.md)
+  - type: dropdown
+    id: parca
+    attributes:
+      label: Parça / Part
+      options:
+        - Panel, konsol / console
+        - Merkez / hub
+        - Windows ajanı / agent
+        - Linux ajanı / agent
+        - Kurulum, güncelleme / install, update
+        - SENSEI
+        - Fire TV
+        - Belge / documentation
+        - Bilmiyorum / not sure
+    validations:
+      required: true
+  - type: input
+    id: surum
+    attributes:
+      label: Sürüm / Version
+      description: "`maestro-guncelle durum` ya da / or `maestro-ajan liste`"
+      placeholder: v0.8.0
+    validations:
+      required: true
+  - type: input
+    id: ortam
+    attributes:
+      label: Donanım ve işletim sistemi / Hardware and OS
+      placeholder: Raspberry Pi 5, Raspberry Pi OS (Debian 13)
+    validations:
+      required: true
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Ne yaptınız, ne oldu, ne bekliyordunuz? / What did you do, what happened, what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: gunluk
+    attributes:
+      label: Günlük / Log
+      description: "`journalctl --user -u maestro-panel -u maestro-merkez -n 50`. Belirteç, adres ve kişisel veriyi silin. / Remove tokens, addresses and personal data."
+      render: text
+  - type: checkboxes
+    id: onay
+    attributes:
+      label: Göndermeden önce / Before you submit
+      options:
+        - label: Gizli değer ve kişisel veri yok. / There are no secrets or personal data here.
+          required: true

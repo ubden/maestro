@@ -1,0 +1,9 @@
+[Unit]
+Description=Maestro bekcisi: servis sagligi ve sinirli kendini onarma (3 ardisik basarisizlikta bir yeniden baslatma; 10 dk'da 3'ten sonra durur)
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 /usr/local/lib/maestro/bekci.py
+TimeoutStartSec=50
+Nice=5

@@ -1,0 +1,247 @@
+# PR incelemesi. Üç iş:
+#  1) ubden-inceleme (tetikleyici): inceleme ajanına yalnız üst veri gönderir; incelemeyi ajan yapar, sonucu ubden-codepilot[bot]
+#     yayınlar. PR kodunu indirmez, çalıştırmaz; GitHub'a yazmaz. Atlama ve seviye kararını ANA DALDAKİ .github/ubden-inceleme/kapi.mjs
+#     verir (betiklerle aynı kurallar); o yoksa ya da hata verirse atlamaz, tetikler (çatal PR'ı hariç: o hiçbir durumda tetiklenmez).
+#  2) ubden-inceleme-birlestir (modelsiz): bot bir PR'ı onaylayıp "CI bekleniyor" diye işaretlediyse, CI yeşil bitince ya da
+#     ubden/engine-onay commit durumu success olunca koşulları yeniden denetler; hepsi sağlanıyorsa birleştirir. Betikler ANA DALDAN
+#     indirilir; PR kodu hiçbir işte indirilmez.
+#  3) ubden-inceleme-guncelle (modelsiz): ana dala itmenin CI'ı yeşil bitince gereken açık PR'ların dalını ana dalla günceller
+#     (koşu başına en çok 10; koşullar ortak.mjs, guncellemeKarari). Güncelleme yeni commit'tir: CI ve inceleme yeniden koşar, karar
+#     taşınmaz. Kırık ana dal PR'lara taşınmasın diye itmede değil, ana dalın CI'ı yeşil olunca koşar. Döngü yok: yaptığı tek itme PR dalınadır.
+#
+# Dışarıdan gelen PR (çatal) incelenmez, dalı güncellenmez, kendiliğinden birleşmez; onu insan okur. Bu yüzden çatalda gizli değer veren
+# olay KULLANILMAZ. issue_comment, workflow_run ve status ana dal bağlamında koşar; yine yalnız üst veri okur.
+#
+# Gizli değerler:
+#   depo düzeyi      UBDEN_INCELEME_WEBHOOK (inceleme ajanının webhook adresi), UBDEN_INCELEME_WEBHOOK_TOKEN (isteğe bağlı Bearer).
+#                    1. iş pull_request olayında koştuğu için ana dala kısıtlı ortama giremez; o iş PR kodu indirmez.
+#   ortam inceleme   CODEPILOT_APP_ID, CODEPILOT_PRIVATE_KEY (2. ve 3. iş). Ortamın kuralı: yalnız ana dal; onaylayan yok.
+#
+# Birleştirme için zorunlu olan HER iş akışı aşağıdaki workflow_run.workflows listesinde olmalı: bekleyen birleştirme yalnız bunlardan biri
+# bitince yeniden denetlenir. 3. iş ana dala itmede koşan CI ister.
+# İş adları (ubden-inceleme, ubden-inceleme-birlestir, ubden-inceleme-guncelle) değiştirilmemeli: betikler bu adları CI saymaz.
+name: ubden-inceleme
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, synchronize, reopened]
+  issue_comment:
+    types: [created]
+  workflow_run:
+    workflows: ["sinama"]
+    types: [completed]
+  status: # yalnız ubden/engine-onay = success birleştirme işini koşturur; öbür durum olayları iki işi de atlar
+
+permissions:
+  pull-requests: read # PR üst verisi, dosya listesi, durum yorumu. Başka izin yok.
+
+concurrency:
+  # PR başına tek koşu; yeni olay bekleyeni iptal eder (art arda push = tek inceleme).
+  # İlgisiz olaylar (sıradan yorum, başarılı CI) ve CI hatası kendi grubunda kalır: bekleyen tetiği iptal etmesinler.
+  # Ana dalın CI sonuçları (dal güncelleme işi) tek grupta sıraya girer, süren koşu kesilmez (belirteç iptali yarıda kalmasın); arada
+  # bekleyen sonuç en yenisiyle birleşir.
+  group: >-
+    ubden-inceleme-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_branch }}-${{
+    github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == github.event.repository.default_branch && 'ana-dal'
+    || github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion == 'failure' && 'ci' || github.run_id)
+    || (github.event_name == 'issue_comment' && !startsWith(github.event.comment.body, '/incele') && github.run_id)
+    || (github.event_name == 'status' && github.run_id)
+    || 'pr' }}
+  cancel-in-progress: ${{ !(github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == github.event.repository.default_branch) }}
+
+jobs:
+  tetikle:
+    name: ubden-inceleme
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      (github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name == github.repository)
+      || (github.event_name == 'issue_comment'
+        && github.event.issue.pull_request
+        && startsWith(github.event.comment.body, '/incele')
+        && (github.event.comment.author_association == 'OWNER' || github.event.comment.user.login == github.repository_owner))
+      || (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'failure'
+        && github.event.workflow_run.event == 'pull_request')
+    permissions:
+      pull-requests: read
+      contents: read # ana daldaki kapı betiğini ve taban daldaki inceleme ayarını API ile okumak için; depo indirilmez
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      ANA_DAL: ${{ github.event.repository.default_branch }}
+      OLAY_ADI: ${{ github.event_name }}
+      EYLEM: ${{ github.event.action }}
+      PR_NO: ${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number }}
+      CI_SHA: ${{ github.event.workflow_run.head_sha }}
+      WEBHOOK: ${{ secrets.UBDEN_INCELEME_WEBHOOK }}
+      WEBHOOK_TOKEN: ${{ secrets.UBDEN_INCELEME_WEBHOOK_TOKEN }}
+    steps:
+      - name: Olay ve bekleme
+        id: olay
+        run: |
+          set -euo pipefail
+          case "$OLAY_ADI/$EYLEM" in
+            pull_request/opened)           olay=acildi ;;
+            pull_request/ready_for_review) olay=hazir ;;
+            pull_request/synchronize)      olay=yeni-commit ;;
+            pull_request/reopened)         olay=yeniden-acildi ;;
+            issue_comment/*)               olay=istek ;;
+            workflow_run/*)                olay=ci ;;
+            *) echo "bilinmeyen olay: $OLAY_ADI/$EYLEM"; exit 1 ;;
+          esac
+          echo "olay=$olay" >> "$GITHUB_OUTPUT"
+          [[ "$PR_NO" =~ ^[0-9]+$ ]] || { echo "::notice::Atlandı: olaya bağlı PR yok (çatal ya da PR'sız koşu)"; echo "atla=1" >> "$GITHUB_OUTPUT"; exit 0; }
+          # Bekleme (debounce): art arda gelen push'lar bu süre içinde koşuyu iptal eder.
+          if [[ "$olay" == acildi || "$olay" == yeni-commit || "$olay" == yeniden-acildi ]]; then sleep 45; fi
+
+      - name: Atlama kuralları ve seviye
+        id: karar
+        if: steps.olay.outputs.atla != '1'
+        env:
+          OLAY: ${{ steps.olay.outputs.olay }}
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          gh api "repos/$REPO/pulls/$PR_NO" > "$d/pr.json"
+          head=$(jq -r '.head.sha' "$d/pr.json")
+          taban=$(jq -r '.base.ref' "$d/pr.json")
+          # Çatal PR'ı, aşağıdaki "hata olursa tetikle" yolundan önce elenir (kaynak depo silinmişse de çatal sayılır).
+          [[ "$(jq -r '.head.repo.full_name // ""' "$d/pr.json")" == "$REPO" ]] || { echo "::notice::Atlandı: çatal (fork) PR'ı incelenmez"; echo "atla=1" >> "$GITHUB_OUTPUT"; exit 0; }
+          # Kararı bash desenleri değil, betiklerle AYNI kurallar verir (ortak.mjs: yoksayma, risk yolları, atlama nedenleri).
+          # Tetikleme her zaman güvenli yöndür: kapı betiği alınamaz ya da hata verirse ATLANMAZ, inceleme tetiklenir.
+          atlama() { echo "::warning::$1; atlama kuralları uygulanmadı, inceleme tetikleniyor"; { echo "head=$head"; echo "seviye=derin"; } >> "$GITHUB_OUTPUT"; exit 0; }
+          al() { gh api -H "Accept: application/vnd.github.raw+json" "repos/$REPO/contents/$1?ref=$2" > "$3" 2>/dev/null || rm -f "$3"; }
+          gh api --paginate "repos/$REPO/pulls/$PR_NO/files?per_page=100" | jq -s 'add // []' > "$d/files.json"
+          gh api --paginate "repos/$REPO/issues/$PR_NO/comments?per_page=100" | jq -s 'add // []' > "$d/comments.json"
+          # Ayar PR'ın taban dalından (pr-paket.mjs ile aynı), kapı betiği ANA DALDAN okunur. PR'ın kodu indirilmez.
+          al REVIEW.md "$taban" "$d/REVIEW.md"
+          al .github/inceleme.yml "$taban" "$d/inceleme.yml"
+          al .github/ubden-inceleme/kapi.mjs "$ANA_DAL" "$d/kapi.mjs"
+          al .github/ubden-inceleme/ortak.mjs "$ANA_DAL" "$d/ortak.mjs"
+          [[ -s "$d/kapi.mjs" && -s "$d/ortak.mjs" ]] || atlama "kapı betiği ana dalda yok (ilk kurulum)"
+          node "$d/kapi.mjs" "$d" || atlama "kapı betiği hata verdi"
+
+      - name: İnceleme ajanını tetikle
+        if: steps.olay.outputs.atla != '1' && steps.karar.outputs.atla != '1'
+        env:
+          OLAY: ${{ steps.olay.outputs.olay }}
+          HEAD: ${{ steps.karar.outputs.head }}
+          SEVIYE: ${{ steps.karar.outputs.seviye }}
+        run: |
+          set -euo pipefail
+          [[ -n "$WEBHOOK" ]] || { echo "::warning::UBDEN_INCELEME_WEBHOOK tanımlı değil; tetiklenmedi"; exit 0; }
+          govde=$(jq -nc --arg repo "$REPO" --argjson pr "$PR_NO" --arg head "$HEAD" --arg olay "$OLAY" --arg seviye "$SEVIYE" \
+            '{repo: $repo, pr: $pr, head: $head, olay: $olay, seviye: $seviye}')
+          yetki=()
+          [[ -z "$WEBHOOK_TOKEN" ]] || yetki=(-H "Authorization: Bearer $WEBHOOK_TOKEN")
+          # Günlük herkese açıktır: curl'ün hata satırı sunucu adını yazar, gizli değer maskesi adresin parçasını örtmez. Yalnız çıkış kodu yazılır.
+          kod=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 --retry 2 --retry-connrefused \
+            -X POST -H 'Content-Type: application/json' "${yetki[@]}" --data "$govde" "$WEBHOOK" 2>/dev/null) || { echo "::error::inceleme webhook'una ulaşılamadı (çıkış $?)"; exit 1; }
+          echo "webhook yanıtı: $kod"
+          [[ "$kod" =~ ^2 ]] || { echo "::error::inceleme webhook'u $kod döndü"; exit 1; }
+
+  birlestir:
+    name: ubden-inceleme-birlestir
+    runs-on: ubuntu-latest
+    environment: # sırlar yalnız ana dal bağlamında; her koşuda dağıtım kaydı açılmaz
+      name: inceleme
+      deployment: false
+    timeout-minutes: 5
+    if: >-
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'pull_request'
+        && github.event.workflow_run.pull_requests[0].number)
+      || (github.event_name == 'status'
+        && github.event.context == 'ubden/engine-onay'
+        && github.event.state == 'success')
+    permissions:
+      contents: read # yalnız ana daldaki betikleri indirmek için
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      OLAY_ADI: ${{ github.event_name }}
+      PR_NO: ${{ github.event.workflow_run.pull_requests[0].number }}
+      CI_SHA: ${{ github.event.workflow_run.head_sha || github.event.sha }}
+      BOT: "ubden-codepilot[bot]"
+    steps:
+      - name: Bekleyen birleştirme var mı
+        id: bekleyen
+        run: |
+          set -euo pipefail
+          yok() { echo "::notice::Birleştirme denetimi atlandı: $1"; echo "var=0" >> "$GITHUB_OUTPUT"; exit 0; }
+          if [[ "${OLAY_ADI:-}" == status ]]; then
+            # Onay durumu success: bu commit'in head olduğu açık PR (yoksa atlanır)
+            [[ "$CI_SHA" =~ ^[0-9a-f]{40}$ ]] || yok "durum olayında commit yok"
+            PR_NO=$(gh api "repos/$REPO/commits/$CI_SHA/pulls" --jq "[.[] | select(.state == \"open\" and .head.sha == \"$CI_SHA\")][0].number // empty")
+            [[ -z "$PR_NO" ]] || echo "pr=$PR_NO" >> "$GITHUB_OUTPUT"
+          fi
+          [[ "$PR_NO" =~ ^[0-9]+$ ]] || yok "olaya bağlı PR yok"
+          durum=$(gh api --paginate "repos/$REPO/issues/$PR_NO/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"$BOT\") | select(.body | startswith(\"<!-- ubden-durum -->\")) | .body" \
+            | sed -n 's/^<!-- ubden-durum-veri: \({.*}\) -->$/\1/p' | tail -n 1)
+          [[ -n "$durum" ]] && jq -e . >/dev/null 2>&1 <<<"$durum" || yok "durum yorumu yok"
+          [[ "$(jq -r '.merge.durum // ""' <<<"$durum")" == bekliyor ]] || yok "bekleyen birleştirme yok"
+          [[ "$(jq -r '.merge.sha // ""' <<<"$durum")" == "$CI_SHA" ]] || yok "onaylanan commit bu CI koşusunun commit'i değil"
+          echo "var=1" >> "$GITHUB_OUTPUT"
+
+      # Ana dal indirilir (workflow_run bağlamı = varsayılan dal). PR'ın kodu DEĞİL; yalnız betik klasörü.
+      - name: Betikleri ana daldan al
+        if: steps.bekleyen.outputs.var == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/ubden-inceleme
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Koşulları denetle ve birleştir (modelsiz)
+        if: steps.bekleyen.outputs.var == '1'
+        env:
+          CODEPILOT_APP_ID: ${{ secrets.CODEPILOT_APP_ID }}
+          CODEPILOT_PRIVATE_KEY: ${{ secrets.CODEPILOT_PRIVATE_KEY }}
+          GH_TOKEN: ""
+          PR_NO: ${{ steps.bekleyen.outputs.pr || github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CODEPILOT_APP_ID" && -n "$CODEPILOT_PRIVATE_KEY" ]] || { echo "::warning::CODEPILOT_APP_ID / CODEPILOT_PRIVATE_KEY tanımlı değil; birleştirme denetlenmedi"; exit 0; }
+          node .github/ubden-inceleme/pr-yayinla.mjs "$REPO" "$PR_NO" --birlestir-denetle | tee -a "$GITHUB_STEP_SUMMARY"
+
+  guncelle:
+    name: ubden-inceleme-guncelle
+    runs-on: ubuntu-latest
+    environment: # sırlar yalnız ana dal bağlamında; her koşuda dağıtım kaydı açılmaz
+      name: inceleme
+      deployment: false
+    timeout-minutes: 10
+    # Yalnız varsayılan dala itmenin CI'ı başarıyla bitince (ana dal bağlamı). Uygulama belirteciyle yapılan güncelleme PR dalına iter:
+    # synchronize olayı inceleme turunu ve CI'ı yeniden koşturur (GITHUB_TOKEN'ın itmesi yeni iş akışı başlatmazdı; bu yüzden uygulama belirteci).
+    if: >-
+      github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'push'
+        && github.event.workflow_run.head_branch == github.event.repository.default_branch
+    permissions:
+      contents: read # yalnız ana daldaki betikleri indirmek için; tek yazma (dal güncelleme) uygulama belirteciyle
+    steps:
+      # Ana dal indirilir; PR'ların kodu DEĞİL, yalnız betik klasörü.
+      - name: Betikleri ana daldan al
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/ubden-inceleme
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Gereken PR dallarını güncelle (modelsiz)
+        env:
+          REPO: ${{ github.repository }}
+          CODEPILOT_APP_ID: ${{ secrets.CODEPILOT_APP_ID }}
+          CODEPILOT_PRIVATE_KEY: ${{ secrets.CODEPILOT_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CODEPILOT_APP_ID" && -n "$CODEPILOT_PRIVATE_KEY" ]] || { echo "::warning::CODEPILOT_APP_ID / CODEPILOT_PRIVATE_KEY tanımlı değil; dallar güncellenmedi"; exit 0; }
+          node .github/ubden-inceleme/pr-yayinla.mjs "$REPO" --dal-guncelle | tee -a "$GITHUB_STEP_SUMMARY"

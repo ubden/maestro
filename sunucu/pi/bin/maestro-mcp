@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Bir görevi, bu cihazda tanımlı MCP sunucularının (Microsoft 365: takvim ve posta; Slack, n8n, reklam hesapları, ...) açık olduğu yardımcı oturumda çalıştırır.
+
+Kullanım: maestro-mcp "<görev: ne bulunacak ya da yapılacak, hangi araçla>"
+Ana konsol hız için MCP'siz çalışır; MCP gereken işlerde bu komut kullanılır. İzin gerektiren araç çağrıları konsolda onay kartına düşer.
+"""
+import json, os, sys, urllib.error, urllib.request
+
+
+class _Yonlendirmesiz(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):         # yönlendirme izlenmez: 3xx HTTPError olur
+        return None
+
+
+# Panelin yerel ucuna istek vekilsiz ve yönlendirmesiz: ortamdaki http_proxy / no_proxy okunmaz, yerel anahtar başka adrese gitmez.
+YEREL = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Yonlendirmesiz())
+
+
+if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+    print(__doc__)
+    sys.exit(0 if len(sys.argv) > 1 else 2)
+anahtar = open(os.path.expanduser("~/maestro-panel/.yerel-anahtar")).read().strip()
+istek = urllib.request.Request("http://127.0.0.1:8081/api/mcp", data=json.dumps({"gorev": " ".join(sys.argv[1:])}).encode(),
+                               headers={"Content-Type": "application/json", "X-Maestro-Yerel": anahtar})
+try:
+    with YEREL.open(istek, timeout=900) as r:
+        j = json.loads(r.read().decode())
+except urllib.error.HTTPError as e:
+    print("MCP oturumu başlatılamadı: HTTP %s %s" % (e.code, e.read().decode()[:200]), file=sys.stderr)
+    sys.exit(1)
+except Exception as e:
+    print("MCP oturumuna ulaşılamadı: %s" % e, file=sys.stderr)
+    sys.exit(1)
+print(j.get("sonuc", ""))
+sys.exit(1 if j.get("hata") else 0)

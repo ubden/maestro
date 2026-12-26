@@ -1,0 +1,74 @@
+[
+  {
+    "Ad": "HNS Container Networking - ICS DNS (TCP-In) - 00000000-0000-4000-8000-000000000001 - 0",
+    "HamProgram": "C:\\WINDOWS\\system32\\svchost.exe",
+    "Yon": 1,
+    "Eylem": 1,
+    "Profil": 2147483647,
+    "Prot": 6,
+    "Etkin": true
+  },
+  {
+    "Ad": "HNS Container Networking - ICS DNS (TCP-In) - 00000000-0000-4000-8000-000000000002 - 0",
+    "HamProgram": "C:\\WINDOWS\\system32\\svchost.exe",
+    "Yon": 1,
+    "Eylem": 1,
+    "Profil": 2147483647,
+    "Prot": 6,
+    "Etkin": true
+  },
+  {
+    "Ad": "Windows PowerShell",
+    "HamProgram": "C:\\windows\\system32\\windowspowershell\\v1.0\\powershell.exe",
+    "Yon": 1,
+    "Eylem": 1,
+    "Profil": 6,
+    "Prot": 17,
+    "Etkin": true
+  },
+  {
+    "Ad": "Windows PowerShell",
+    "HamProgram": "C:\\windows\\system32\\windowspowershell\\v1.0\\powershell.exe",
+    "Yon": 1,
+    "Eylem": 1,
+    "Profil": 6,
+    "Prot": 6,
+    "Etkin": true
+  },
+  {
+    "Ad": "Örnek Uzak Yönetim",
+    "HamProgram": "C:\\WINDOWS\\system32\\ornek-yonetim.exe",
+    "Yon": 1,
+    "Eylem": 1,
+    "Profil": 2,
+    "Prot": 6,
+    "Etkin": true
+  },
+  {
+    "Ad": "Windows Cihaz Portalı (Http-Gelen-Etki Alanı)",
+    "HamProgram": "System",
+    "Yon": 1,
+    "Eylem": 1,
+    "Profil": 1,
+    "Prot": 6,
+    "Etkin": false
+  },
+  {
+    "Ad": "Windows Cihaz Portalı (Http-Gelen-Özel)",
+    "HamProgram": "System",
+    "Yon": 1,
+    "Eylem": 1,
+    "Profil": 2,
+    "Prot": 6,
+    "Etkin": false
+  },
+  {
+    "Ad": "Windows Cihaz Portalı (Https-Gelen-Etki Alanı)",
+    "HamProgram": "System",
+    "Yon": 1,
+    "Eylem": 1,
+    "Profil": 1,
+    "Prot": 6,
+    "Etkin": false
+  }
+]

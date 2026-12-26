@@ -1,0 +1,26 @@
+#!/bin/sh
+# Maestro: calisma alani, hafiza, oturum kayitlari ve cihaz ayarlarini (ops.env) sifreli olarak S3 e yedekler (restic; root birimi).
+set -eu
+kul=$(/usr/bin/python3 -I /usr/local/lib/maestro/ayar.py al MAESTRO_KULLANICI)
+kul=${kul:-${SUDO_USER:-}}
+case "$kul" in ''|root) echo "kullanici belli degil: ops.env icinde MAESTRO_KULLANICI yazilmali" >&2; exit 78 ;; esac
+EV=$(/usr/bin/getent passwd "$kul" | cut -d: -f6)
+case "$EV" in /?*) ;; *) echo "hesap bulunamadi: $kul" >&2; exit 1 ;; esac
+set -a; . /etc/maestro/restic.env; set +a
+export RESTIC_CACHE_DIR=/var/cache/restic
+# Gorev defteri (panelin deposu, 2026-12-14): maestro-panel klasorunden YALNIZ gorevler/ (yerel anahtar, vapid.pem, masa-ayar.json
+# yedege girmez). Olmayan yol eklenmez: restic olmayan yolda 3 ile cikar ve set -e forget'i atlatirdi.
+set --
+for y in "$EV/maestro" "$EV/.claude" "$EV/.claude.json" "$EV/.config/systemd" /etc/systemd/journald.conf.d "$EV/maestro-panel/gorevler" \
+  /etc/maestro/ops.env; do
+  [ ! -e "$y" ] || set -- "$@" "$y"
+done
+restic cat config >/dev/null 2>&1 || restic init
+restic backup --tag maestro --one-file-system \
+  --exclude "$EV/.claude/.credentials.json" \
+  --exclude "$EV/maestro/hafiza/.dizin" --exclude "$EV/maestro/gelen" \
+  --exclude "$EV/.claude/downloads" \
+  --exclude "$EV/.claude/plugins" \
+  --exclude "$EV/.claude/**/cache" \
+  "$@"
+restic forget --tag maestro --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune

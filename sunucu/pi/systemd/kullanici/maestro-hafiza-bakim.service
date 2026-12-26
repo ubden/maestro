@@ -1,0 +1,6 @@
+[Unit]
+Description=Maestro hafiza gece bakimi
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/maestro-hafiza bakim

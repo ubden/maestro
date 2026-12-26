@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""maestro-slack-dosya: yerel bir dosyayı Slack'e BOT hattıyla yükleyip patronun DM'ine paylaşır.
+
+  maestro-slack-dosya gelen/kamera-20261203-011252.jpg
+  maestro-slack-dosya gelen/kamera.jpg --yorum "Salon, 01.12"
+  maestro-slack-dosya rapor.pdf --kanal C0ORNEK0001 --baslik "Rapor"
+
+Varsayılan hedef patronun DM'idir: kullanıcı kimliği SLACK_SAHIP ayarındandır (conversations.open ile bot DM kanalı
+açılır); ayar boşsa ya da okunamazsa komut durur, hiçbir varsayılan kimliğe göndermez. --kanal ile
+kanal (C…/G…/D…) ya da kullanıcı (U…/W…; DM açılır) verilebilir. Göreli yol ~/maestro'ya göredir.
+
+Belirteç bu araca hiç girmez: Slack çağrıları `maestro-api POST slack …` üzerinden gider (belirteç Infisical'dan çağrı
+anında, root'a ait sarmalayıcıda çözülür). Dosya baytları Slack'in tek kullanımlık upload_url adresine yetkisiz gönderilir.
+Akış: conversations.open → files.getUploadURLExternal → upload_url'e POST → files.completeUploadExternal.
+Slack HTTP 200 döner; başarı gövdedeki "ok" alanından okunur.
+
+Çıktı tek satır JSON: {"tamam": true, "dosya": "F…", "kanal": "D…", "permalink": "…", "paylasim": [...]}.
+Çıkış kodları: 0 tamam, 2 kullanım hatası, 3 dosya okunamadı/uygun değil, 4 bot belirtecinde yetki eksik (missing_scope),
+5 Slack hatası (ok:false), 6 yükleme adresine gönderim başarısız, 7 maestro-api çağrısı başarısız.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+AYAR = ("/usr/bin/python3", "-I", "/usr/local/lib/maestro/ayar.py", "al")
+KOK = os.path.expanduser("~/maestro")
+EN_BUYUK = 1024 * 1024 * 1024          # Slack sınırı 1 GB
+MAESTRO_API = os.environ.get("MAESTRO_API_KOMUT", "maestro-api")
+CIKIS_KULLANIM, CIKIS_DOSYA, CIKIS_YETKI, CIKIS_SLACK, CIKIS_YUKLEME, CIKIS_API = 2, 3, 4, 5, 6, 7
+
+
+class Hata(Exception):
+    def __init__(self, kod, ileti, **ek):
+        super().__init__(ileti)
+        self.kod = kod
+        self.ek = ek
+
+
+def slack(yontem, **parametre):
+    """maestro-api ile bot hattından Slack Web API çağrısı (parametreler sorgu dizesinde). Gövdeyi sözlük döner."""
+    komut = [MAESTRO_API, "POST", "slack", "/api/" + yontem, "--raw"]
+    for k, v in parametre.items():
+        komut += ["--query", f"{k}={v}"]
+    try:
+        p = subprocess.run(komut, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise Hata(CIKIS_API, f"maestro-api çalıştırılamadı ({yontem}): {e.__class__.__name__}")
+    try:
+        govde = json.loads(p.stdout)
+    except ValueError:
+        raise Hata(CIKIS_API, f"maestro-api yanıtı okunamadı ({yontem}), çıkış {p.returncode}",
+                   cikti=(p.stdout or p.stderr).strip()[:300])
+    if not isinstance(govde, dict):
+        raise Hata(CIKIS_API, f"beklenmeyen yanıt ({yontem})")
+    if not govde.get("ok"):
+        hata = govde.get("error", "bilinmiyor")
+        if hata == "missing_scope":
+            raise Hata(CIKIS_YETKI,
+                       f"Bot belirtecinde yetki eksik ({yontem}): gereken '{govde.get('needed', '?')}'. "
+                       "Slack uygulamasına yetkiyi patron eklemeli.",
+                       slack_hata=hata, gereken=govde.get("needed"), sahip=govde.get("provided"))
+        raise Hata(CIKIS_SLACK, f"Slack hatası ({yontem}): {hata}", slack_hata=hata)
+    return govde
+
+
+def sahip_kimligi():
+    """SLACK_SAHIP ayarı (patronun Slack kullanıcı kimliği). Kodda varsayılan yoktur: güven sınırı ayarı sessizce dolmaz."""
+    try:
+        p = subprocess.run([*AYAR, "SLACK_SAHIP"], capture_output=True, text=True, timeout=15)
+        kimlik = p.stdout.strip() if p.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        kimlik = ""
+    if not kimlik:
+        raise Hata(CIKIS_KULLANIM, "SLACK_SAHIP ayarı yok ya da okunamadı; hedefi --kanal ile ver ya da ayarı yaz")
+    return kimlik
+
+
+def hedef_kanal(kanal):
+    """Kullanıcı kimliğinde (U…/W…) bot DM'ini açar; kanal kimliğini olduğu gibi döner."""
+    if kanal[:1] in ("U", "W"):
+        g = slack("conversations.open", users=kanal)
+        kid = (g.get("channel") or {}).get("id")
+        if not kid:
+            raise Hata(CIKIS_SLACK, "conversations.open kanal kimliği döndürmedi")
+        return kid
+    return kanal
+
+
+def yukle(yol, kanal, yorum, baslik):
+    ad = os.path.basename(yol)
+    with open(yol, "rb") as f:
+        bayt = f.read()
+    g = slack("files.getUploadURLExternal", filename=ad, length=str(len(bayt)))
+    adres, dosya_id = g.get("upload_url"), g.get("file_id")
+    if not adres or not dosya_id:
+        raise Hata(CIKIS_SLACK, "files.getUploadURLExternal adres ya da dosya kimliği döndürmedi")
+    istek = urllib.request.Request(adres, data=bayt, method="POST",
+                                   headers={"Content-Type": "application/octet-stream"})
+    try:
+        with urllib.request.urlopen(istek, timeout=120) as y:
+            if y.status != 200:
+                raise Hata(CIKIS_YUKLEME, f"yükleme adresi HTTP {y.status} döndü")
+    except urllib.error.HTTPError as e:
+        raise Hata(CIKIS_YUKLEME, f"yükleme adresi HTTP {e.code} döndü")
+    except urllib.error.URLError as e:
+        raise Hata(CIKIS_YUKLEME, f"yükleme adresine ulaşılamadı: {e.reason}")
+    param = {"files": json.dumps([{"id": dosya_id, "title": baslik or ad}], ensure_ascii=False), "channel_id": kanal}
+    if yorum:
+        param["initial_comment"] = yorum
+    t = slack("files.completeUploadExternal", **param)
+    dosyalar = t.get("files") or []
+    d = dosyalar[0] if dosyalar else {}
+    paylasim = []
+    for tur, kanallar in (d.get("shares") or {}).items():
+        for kid, liste in (kanallar or {}).items():
+            paylasim.append({"tur": tur, "kanal": kid, "ts": (liste or [{}])[0].get("ts")})
+    return {"tamam": True, "dosya": dosya_id, "ad": ad, "boyut": len(bayt), "kanal": kanal,
+            "permalink": d.get("permalink"), "paylasim": paylasim}
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="maestro-slack-dosya",
+                                 description="Dosyayı Slack'e bot hattıyla yükler (varsayılan: patronun DM'i).")
+    ap.add_argument("yol")
+    ap.add_argument("--yorum", default="", help="dosyayla gidecek ilk yorum")
+    ap.add_argument("--kanal", default="", help="kanal ya da kullanıcı kimliği (varsayılan: SLACK_SAHIP ayarındaki patron)")
+    ap.add_argument("--baslik", default="", help="dosya başlığı (varsayılan dosya adı)")
+    a = ap.parse_args()
+    try:
+        yol = a.yol if os.path.isabs(a.yol) else os.path.join(KOK, a.yol)
+        if not os.path.isfile(yol) and os.path.isfile(os.path.abspath(a.yol)):
+            yol = os.path.abspath(a.yol)
+        if not os.path.isfile(yol):
+            raise Hata(CIKIS_DOSYA, f"dosya yok: {a.yol}")
+        boyut = os.path.getsize(yol)
+        if boyut == 0 or boyut > EN_BUYUK:
+            raise Hata(CIKIS_DOSYA, f"dosya boyutu uygun değil: {boyut} bayt")
+        kanal = a.kanal.strip() or sahip_kimligi()
+        if not kanal[:1] in "CDGUW" or not kanal.isalnum():
+            raise Hata(CIKIS_KULLANIM, f"geçersiz kanal: {kanal}")
+        sonuc = yukle(yol, hedef_kanal(kanal), a.yorum, a.baslik)
+    except Hata as e:
+        print(json.dumps(dict({"tamam": False, "hata": str(e)}, **e.ek), ensure_ascii=False))
+        return e.kod
+    except OSError as e:
+        print(json.dumps({"tamam": False, "hata": f"dosya okunamadı: {e.strerror}"}, ensure_ascii=False))
+        return CIKIS_DOSYA
+    print(json.dumps(sonuc, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,447 @@
+#!/usr/bin/env python3
+"""maestro-gorev: panelin görev defterine yazar ve okur (2026-12-14, etkileşimli sohbet 3. aşama, Paket B). Kartsız dar yol: yalnız
+panelin yerel ucuna (POST /api/gorev, yerel anahtarla) gider; dış etkisi yoktur. Ne zaman ve nasıl: `gorevler` skill'i.
+Gövde sözleşmesi panelin çekirdeğindedir (panel/gorev_defteri.py: uygula, ISLEMLER); sunucu/pi/lib/test_gorev_cli.py ikisini birlikte sınar.
+"""
+import argparse, functools, json, os, re, stat, sys, unicodedata, urllib.error, urllib.request
+
+MAESTRO = os.path.expanduser("~/maestro")
+PANEL = "http://127.0.0.1:8081"              # sabit: yerel anahtar başka adrese hiç gitmez (yönlendirme ve vekil de izlenmez)
+UC = "/api/gorev"
+ANAHTAR = "~/maestro-panel/.yerel-anahtar"
+PROC_FD = "/proc/self/fd"                    # --dosya: açılan tanıtıcının gerçek yolu (yoksa bu ikinci denetim atlanır)
+DOSYA_EN_COK = 64 * 1024                     # --dosya
+YANIT_EN_COK = 1 << 20
+HATA_EN_COK = 300                            # "hata: …" iletisinin en çok karakteri
+SATIR_EN_COK = {"liste": 31, "goster": 25}   # okuma komutları (liste: 30 görev + "… N daha"); öbürleri tek satır
+
+# Çekirdeğin (gorev_defteri.py) sabitleriyle aynı; test_gorev_cli eşitliği sınar. Çekirdek zaten denetler: istemci yalnız erken ve
+# anlaşılır hata verir (istek hiç gitmez).
+SINIR = {"baslik": 80, "ozet": 400, "adim_baslik": 80, "sonuc": 160, "bekle": 160, "neden": 160, "adim": 20}
+KIMLIK_RE = re.compile(r"G-[1-9][0-9]{0,8}")
+UBD_RE = re.compile(r"[A-Z][A-Z0-9]{1,9}-[1-9][0-9]{0,8}")     # Engine görevi: şirketin ön eki + sayı (UBD-41)
+KART_RE = re.compile(r"K-[1-9][0-9]{0,8}")
+ADIM_HEDEF = ("suruyor", "tamam", "hata", "atlandi")      # `adim` komutunun hedef durumları (çekirdekte ADIM_GECIS)
+BAG_TURLERI = ("engine", "devir", "kart")
+# /api/gorev gövdesi: işlem -> (zorunlu alanlar, isteğe bağlı alanlar); çekirdeğin ISLEMLER'i ile aynı. "bekleyenler" çekirdekte değil,
+# panelde karşılanır (gorev_panel.api_bekleyenler; okuma): kurala uymayan --baslik atılır, çıktıya "(başlık atıldı)" eklenir.
+ALANLAR = {
+    "ac": ({"baslik"}, {"ozet", "ust", "adimlar"}),
+    "adim": ({"id", "no", "durum"}, {"sonuc"}),
+    "adim_ekle": ({"id", "basliklar"}, {"sonra"}),
+    "bekle": ({"id", "metin"}, {"adim"}),
+    "surdur": ({"id"}, set()),
+    "guncelle": ({"id"}, {"baslik", "ozet", "durum", "neden"}),
+    "bagla": ({"id", "tur", "hedef"}, {"adim"}),
+    "bitir": ({"id"}, {"sonuc", "inceleme"}),
+    "vazgec": ({"id"}, {"neden"}),
+    "oner": ({"baslik"}, {"ozet"}),
+    "liste": (set(), {"hepsi"}),
+    "goster": ({"id"}, {"json"}),
+    "bekleyenler": (set(), {"yayinla", "baslik"}),
+}
+MANTIKSAL = ("inceleme", "hepsi", "json", "yayinla")
+KULLANIM = {
+    "ac": 'ac "<başlık>" [--ozet "…"] [--ust G-n] [--adim "…"]… [--dosya gecici/g.json]',
+    "adim": 'adim G-n <no|sonraki> <suruyor|tamam|hata|atlandi> [--sonuc "…"] [--dosya …]',
+    "adim-ekle": 'adim-ekle G-n "<başlık>"… [--sonra <no>] [--dosya …]',
+    "bekle": 'bekle G-n "<neyi bekliyorum; gelince ne yapacağım>" [--adim <no|sonraki>] [--dosya …]',
+    "surdur": "surdur G-n",
+    "guncelle": 'guncelle G-n [--baslik "…"] [--ozet "…"] [--durum suruyor|durduruldu [--neden "…"]] [--dosya …]',
+    "bagla": "bagla G-n (--engine UBD-n | --devir UBD-n | --kart K-n) [--adim <no|sonraki>]",
+    "bitir": 'bitir G-n [--sonuc "…"] [--inceleme] [--dosya …]',
+    "vazgec": 'vazgec G-n [--neden "…"] [--dosya …]',
+    "oner": 'oner "<başlık>" [--ozet "…"] [--dosya …]',
+    "liste": "liste [--hepsi]",
+    "goster": "goster G-n [--json]",
+    "bekleyenler": 'bekleyenler [--yayinla [--baslik "…"]]',
+}
+ACIKLAMA = (__doc__ or "") + "\n" + "\n".join("  maestro-gorev " + x for x in KULLANIM.values()) + """
+
+--dosya: önce Write ile ~/maestro/gecici/g.json yaz (heredoc yok). JSON nesnesi, alan adları gövdeninkiler: ac {"baslik", "ozet", "ust",
+"adimlar": [..]}, adim-ekle {"basliklar": [..]}, bekle {"metin"}, adim / bitir {"sonuc"}, vazgec {"neden"}. Komut satırında verilen değer
+dosyadakini geçersiz kılar. Yalnız ~/maestro altı (.claude hariç; sembolik bağ çözülür), düz dosya, en çok 64 KB, UTF-8.
+Sınırlar (çekirdekle aynı): başlık 80, özet 400, adım başlığı 80, sonuç / bekleme / neden 160 karakter; görev başına 20 adım.
+Çıktı: panelin tek satırı (liste görev başına bir satır, goster en çok 25 satır, goster --json tek satır JSON). Ham kayıt basılmaz.
+Çıkış kodları: 0 tamam; 2 "hata: …" (panel reddetti ya da kullanım hatası; 429 bir sınırdır, yeniden denenmez); 1 panel yanıt vermiyor.
+"""
+
+_SATIR_SONU = frozenset("\n\r\x0b\x0c\x1c\x1d\x1e\x85  \t")
+_ATILAN = frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})          # denetim, biçim (çift yön, sıfır genişlik), vekil, özel, atanmamış
+# Çıktıda etiket biçimi olmaz (ikinci kat; asıl nötrleme panelde, ekart): açılış ayracı (Ps / Pi, "<"; düz parantez hariç), ardından
+# yalnız boşluk ve ayrılmış önek ("kart", "görev" / "gorev"; büyük / küçük harf, aksan, tam genişlik ve sık benzer harfler önemsiz).
+# Önek sözcük olarak biter ("[kartlar]" değil) ya da ardından kimlik gelir ("[kartK-1]"). Eşleşince açılış ayracı "(", aynı satırdaki
+# ilk kapanış ayracı (arada başka açılış yoksa) ")" olur. Sıradan ayraçlı metin («Rakip taraması», [1], [Størrelse]) değişmez.
+_ONEK_RE = re.compile(r"(?:gorev|kart)(?:(?![^\W\d_])|(?=[^\W\d_] *[-\u2010-\u2015\u2212_]? *\d))")
+_BENZER = str.maketrans({c: h for h, l in (("k", "кκĸᴋƙⲕꝁꝃꞣⱪ"), ("a", "аαɑᴀ⍺ꭤⱥ"), ("t", "тτᴛƭŧⱦ"), ("g", "ɡցɢɠǥꞡ"), ("o", "оοᴏøɵꝋ"),
+                                                 ("e", "еεᴇɇɛ"), ("v", "νѵᴠʋⱱⱴ"), ("r", "ʀгᴦꭇꭈɼɍɽ"), ("i", "ıіι")) for c in l})
+
+
+@functools.lru_cache(maxsize=4096)
+def _katla(c):
+    """Tek karakterin karşılaştırma hâli: NFKD, birleşen işaret (aksan) atılır, küçük harf, benzer harf eşlemesi."""
+    return "".join(x for x in unicodedata.normalize("NFKD", c) if not unicodedata.combining(x)).lower().translate(_BENZER)
+
+
+def _acilis(c):
+    return c != "(" and (c == "<" or unicodedata.category(c) in ("Ps", "Pi"))
+
+
+def _kapanis(c):
+    return c != ")" and (c == ">" or unicodedata.category(c) in ("Pe", "Pf"))
+
+
+def etiket_notrle(s):
+    if s.isascii() and not any(x in s for x in "[{<"):
+        return s
+    l = list(s)
+    for i, c in enumerate(s):
+        if not _acilis(c):
+            continue
+        j = i + 1
+        while j < len(s) and s[j].isspace():
+            j += 1
+        if not _ONEK_RE.match("".join(_katla(x) for x in s[j:j + 24])):
+            continue
+        l[i] = "("
+        for t in range(j, len(s)):
+            if _acilis(s[t]):
+                break
+            if _kapanis(s[t]):
+                l[t] = ")"
+                break
+    return "".join(l)
+
+
+class KullanimHatasi(Exception):
+    def __init__(self, metin, komut=None):
+        super().__init__(metin)
+        self.komut = komut
+
+
+class Ayristirici(argparse.ArgumentParser):
+    """argparse hatası tek satır ve kod 2 olsun (çok satırlı kullanım metni basılmaz); kısaltılmış seçenek kabul edilmez."""
+
+    def __init__(self, *a, **k):
+        k.setdefault("allow_abbrev", False)
+        super().__init__(*a, **k)
+
+    def error(self, message):
+        raise KullanimHatasi(message, self.prog.split()[-1])
+
+
+def tek_satir(s, n=None):
+    """Basılacak metin: satır sonu boşluğa döner, denetim / biçim karakteri atılır, ardışık boşluk teke iner, etiket biçimi ("[görev …]",
+    "［kart …］", "«görev …»") parantezli düz metne döner (etiket_notrle). n: en çok karakter (aşınca sonda "…"). Panelin metni zaten temizdir; bu ikinci kattır."""
+    s = "".join(" " if c in _SATIR_SONU else "" if unicodedata.category(c) in _ATILAN else c for c in str(s))
+    s = etiket_notrle(" ".join(s.split()))
+    if n is not None and len(s) > n:
+        s = s[:n - 1].rstrip() + "…"
+    return s
+
+
+def olcu(s):
+    """Çekirdeğin saklarken yaptığı temizlik (gorev_defteri._sakla_temiz) → uzunluk bunun üstünden ölçülür. Gövdeye özgün metin gider."""
+    return " ".join("".join(" " if c in _SATIR_SONU else "" if unicodedata.category(c) in _ATILAN else c for c in s).split())
+
+
+# ---------------------------------------------------------------------------------------------------- komut satırı → gövde
+def ayristirici():
+    a = Ayristirici(prog="maestro-gorev", description=ACIKLAMA, formatter_class=argparse.RawDescriptionHelpFormatter)
+    alt = a.add_subparsers(dest="komut", metavar="KOMUT", parser_class=Ayristirici)
+    alt.required = True
+
+    def komut(ad, yardim, kimlik=True, dosya=False):
+        p = alt.add_parser(ad, help=yardim, description="maestro-gorev " + KULLANIM[ad])
+        if kimlik:
+            p.add_argument("id", metavar="G-n")
+        if dosya:
+            p.add_argument("--dosya", metavar="YOL", help="alanlar JSON dosyasından (~/maestro altında; önce Write ile gecici/ altına)")
+        return p
+
+    p = komut("ac", "yeni görev (sürüyor)", kimlik=False, dosya=True)
+    p.add_argument("baslik", nargs="?", metavar="BAŞLIK")
+    p.add_argument("--ozet")
+    p.add_argument("--ust", metavar="G-n", help="üst görev (alt görev açar)")
+    p.add_argument("--adim", dest="adimlar", action="append", metavar="BAŞLIK", help="adım (sırayla; en çok 20)")
+    p = komut("adim", "adım durumu", dosya=True)
+    p.add_argument("no", metavar="NO|sonraki")
+    p.add_argument("durum", metavar="DURUM", help="|".join(ADIM_HEDEF))
+    p.add_argument("--sonuc")
+    p = komut("adim-ekle", "adım ekler", dosya=True)
+    p.add_argument("basliklar", nargs="*", metavar="BAŞLIK")
+    p.add_argument("--sonra", metavar="NO", help="bu adımdan sonra (0: başa; yoksa sona)")
+    p = komut("bekle", "görev girdi bekliyor", dosya=True)
+    p.add_argument("metin", nargs="?", metavar="METİN")
+    p.add_argument("--adim", metavar="NO|sonraki")
+    komut("surdur", "görev sürüyor; bekleme kalkar")
+    p = komut("guncelle", "başlık, özet ya da durum", dosya=True)
+    p.add_argument("--baslik")
+    p.add_argument("--ozet")
+    p.add_argument("--durum", metavar="suruyor|durduruldu")
+    p.add_argument("--neden", help="yalnız --durum durduruldu ile")
+    p = komut("bagla", "kalıcı dış bağ (Engine görevi, devir, kart)")
+    p.add_argument("--engine", metavar="UBD-n")
+    p.add_argument("--devir", metavar="UBD-n")
+    p.add_argument("--kart", metavar="K-n")
+    p.add_argument("--adim", metavar="NO|sonraki")
+    p = komut("bitir", "görev bitti (--inceleme: incelemeye hazır)", dosya=True)
+    p.add_argument("--sonuc")
+    p.add_argument("--inceleme", action="store_true")
+    p = komut("vazgec", "görev kapatılır (vazgeçildi)", dosya=True)
+    p.add_argument("--neden")
+    p = komut("oner", "önerilen görev (patron başlatır)", kimlik=False, dosya=True)
+    p.add_argument("baslik", nargs="?", metavar="BAŞLIK")
+    p.add_argument("--ozet")
+    komut("liste", "açık görevler (--hepsi: kapananlar da)", kimlik=False).add_argument("--hepsi", action="store_true")
+    komut("goster", "tek görev (en çok 25 satır; --json tek satır)").add_argument("--json", action="store_true")
+    p = komut("bekleyenler", "bekleyenlerin özeti (4. aşama)", kimlik=False)
+    p.add_argument("--yayinla", action="store_true")
+    p.add_argument("--baslik")
+    return a
+
+
+def _altinda(yol, kok):
+    try:
+        return os.path.commonpath([yol, kok]) == kok
+    except ValueError:                           # farklı sürücü (Windows)
+        return False
+
+
+def _izinli(gercek, kok):
+    """gercek None ise (açık tanıtıcının yolu bilinemiyor: /proc yok) denetim atlanır."""
+    return gercek is None or (gercek != kok and _altinda(gercek, kok) and not _altinda(gercek, os.path.join(kok, ".claude")))
+
+
+def _acik_yol(fd):
+    """Açılmış tanıtıcının gerçek yolu (/proc/self/fd/<fd>) ya da None (/proc yok: sınama ortamı, Linux dışı)."""
+    if not os.path.isdir(PROC_FD):
+        return None
+    return os.readlink(os.path.join(PROC_FD, str(fd)))
+
+
+def dosya_oku(yol, kok=None):
+    """--dosya → JSON nesnesi. Yalnız ~/maestro altındaki düz dosya (.claude hariç; sembolik bağ çözülerek; göreli yol ~/maestro'ya
+    göre), en çok 64 KB, UTF-8 JSON nesnesi. Açtıktan sonra yeniden: düz dosya, tek ad (sert bağ yok) ve açılan tanıtıcının gerçek yolu
+    yine ~/maestro altında (/proc varsa; denetimle açma arasında klasör bağa çevrildiyse yakalanır). Hata iletisine dosya içeriği girmez."""
+    kok = os.path.realpath(kok or MAESTRO)
+    gercek = os.path.realpath(yol if os.path.isabs(yol) else os.path.join(kok, yol))
+    disari = "--dosya yalnız ~/maestro altındaki bir dosya olabilir (.claude hariç): "
+    if not _izinli(gercek, kok):
+        raise KullanimHatasi(disari + yol)
+    try:                                         # O_NONBLOCK: adlandırılmış boru beklemez; O_NOFOLLOW: denetimden sonra konan bağ açılmaz
+        fd = os.open(gercek, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0))
+    except OSError as h:
+        raise KullanimHatasi("dosya okunamadı: %s (%s)" % (yol, type(h).__name__))
+    try:                                         # açtıktan SONRA: düz dosya mı, tek adlı mı, gerçekten ~/maestro altında mı
+        st = os.fstat(fd)
+        neden = ("--dosya düz bir dosya olmalı: " if not stat.S_ISREG(st.st_mode)        # fdopen klasörde hata atar
+                 else "--dosya sert bağlı (birden çok adlı) bir dosya olamaz: " if st.st_nlink != 1
+                 else disari if not _izinli(_acik_yol(fd), kok) else "")   # denetimle açma arasında yol parçası değiştiyse
+    except OSError:
+        neden = disari
+    if neden:
+        os.close(fd)
+        raise KullanimHatasi(neden + yol)
+    with os.fdopen(fd, "rb") as f:
+        try:
+            ham = f.read(DOSYA_EN_COK + 1)
+        except OSError as h:
+            raise KullanimHatasi("dosya okunamadı: %s (%s)" % (yol, type(h).__name__))
+    if len(ham) > DOSYA_EN_COK:
+        raise KullanimHatasi("dosya en çok 64 KB olabilir: " + yol)
+    try:
+        j = json.loads(ham.decode("utf-8-sig"))
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        j = None
+    if not isinstance(j, dict):
+        raise KullanimHatasi("dosya UTF-8 bir JSON nesnesi olmalı: " + yol)
+    return j
+
+
+def _sayi(x, ad, sonraki=True, sifir=False):
+    """Adım numarası: 1-20 (sifir: 0-20) ya da "sonraki"; komut satırından gelen rakam metni sayıya döner."""
+    if sonraki and x == "sonraki":
+        return x
+    if isinstance(x, str) and re.fullmatch(r"0|[1-9][0-9]?", x):
+        x = int(x)
+    if isinstance(x, int) and not isinstance(x, bool) and (0 if sifir else 1) <= x <= SINIR["adim"]:
+        return x
+    raise KullanimHatasi("%s %d-%d%s olmalı" % (ad, 0 if sifir else 1, SINIR["adim"], " ya da sonraki" if sonraki else ""))
+
+
+def _metin(govde, alan, ad, sinir, bos_olur=False):
+    if alan not in govde:
+        return
+    x = govde[alan]
+    if not isinstance(x, str):
+        raise KullanimHatasi("%s metin olmalı" % ad)
+    n = len(olcu(x))
+    if not n and not bos_olur:
+        raise KullanimHatasi("%s boş olamaz" % ad)
+    if n > SINIR[sinir]:
+        raise KullanimHatasi("%s en çok %d karakter (%d)" % (ad, SINIR[sinir], n))
+
+
+def _basliklar(govde, alan, en_az):
+    if alan not in govde:
+        return
+    l = govde[alan]
+    if not isinstance(l, list):
+        raise KullanimHatasi("%s liste olmalı" % alan)
+    if not en_az <= len(l) <= SINIR["adim"]:
+        raise KullanimHatasi("görev başına en çok %d adım (%d)" % (SINIR["adim"], len(l)) if l else "en az bir adım başlığı gerekli")
+    for i, x in enumerate(l, 1):
+        _metin({"x": x}, "x", "adım %d başlığı" % i, "adim_baslik")
+
+
+def dogrula(govde):
+    """Gövdeyi çekirdeğin sınırlarıyla erken denetler (KullanimHatasi). Sayı biçimli alanları sayıya çevirir; başka değişiklik yok."""
+    islem = govde["islem"]
+    zorunlu, secimli = ALANLAR[islem]
+    fazla = sorted(str(k) for k in set(govde) - zorunlu - secimli - {"islem"})
+    if fazla:
+        raise KullanimHatasi("bilinmeyen alan: %s" % ", ".join(fazla)[:80])
+    eksik = sorted(zorunlu - set(govde))
+    if eksik:
+        raise KullanimHatasi("eksik: %s" % ", ".join(eksik))
+    for a in ("id", "ust"):
+        if a in govde and not (a == "ust" and govde[a] is None) and not (isinstance(govde[a], str) and KIMLIK_RE.fullmatch(govde[a])):
+            raise KullanimHatasi("görev kimliği G-<sayı> olmalı%s" % (" (--ust)" if a == "ust" else ""))
+    for a in MANTIKSAL:
+        if a in govde and not isinstance(govde[a], bool):
+            raise KullanimHatasi("%s evet/hayır (true/false) olmalı" % a)
+    _metin(govde, "baslik", "başlık", "baslik")
+    _metin(govde, "ozet", "özet", "ozet", bos_olur=True)
+    _metin(govde, "sonuc", "sonuç", "sonuc", bos_olur=True)
+    _metin(govde, "neden", "neden", "neden", bos_olur=True)
+    _metin(govde, "metin", "bekleme metni", "bekle")
+    _basliklar(govde, "adimlar", 0)
+    _basliklar(govde, "basliklar", 1)
+    if "no" in govde:
+        govde["no"] = _sayi(govde["no"], "adım numarası")
+    if "adim" in govde:
+        govde["adim"] = _sayi(govde["adim"], "--adim")
+    if "sonra" in govde:
+        govde["sonra"] = _sayi(govde["sonra"], "--sonra", sonraki=False, sifir=True)
+    if islem == "adim" and govde["durum"] not in ADIM_HEDEF:
+        raise KullanimHatasi("adım durumu %s olmalı" % "|".join(ADIM_HEDEF))
+    if islem == "guncelle":
+        if not {"baslik", "ozet", "durum"} & set(govde):
+            raise KullanimHatasi("güncellenecek alan yok (--baslik, --ozet, --durum)")
+        if govde.get("durum", "suruyor") not in ("suruyor", "durduruldu"):
+            raise KullanimHatasi("--durum suruyor|durduruldu olmalı")
+        if "neden" in govde and govde.get("durum") != "durduruldu":
+            raise KullanimHatasi("--neden yalnız --durum durduruldu ile verilir")
+    if islem == "bagla" and not (govde["tur"] in BAG_TURLERI and isinstance(govde["hedef"], str)
+                                 and (KART_RE if govde["tur"] == "kart" else UBD_RE).fullmatch(govde["hedef"])):
+        raise KullanimHatasi("bağ --engine UBD-<sayı>, --devir UBD-<sayı> ya da --kart K-<sayı> olmalı")
+    if islem == "bekleyenler" and "baslik" in govde and govde.get("yayinla") is not True:
+        raise KullanimHatasi("--baslik yalnız --yayinla ile verilir")
+    return govde
+
+
+def govde_kur(argv, kok=None):
+    """Komut satırı → /api/gorev gövdesi (KullanimHatasi: kod 2). --dosya alanları önce gelir, komut satırında verilen değer kazanır."""
+    a = ayristirici().parse_args(argv)
+    islem = a.komut.replace("-", "_")
+    try:
+        g = dosya_oku(a.dosya, kok) if getattr(a, "dosya", None) else {}
+        g.pop("islem", None)                     # işlemi dosya değil alt komut belirler
+        degerler = {k: v for k, v in vars(a).items() if k not in ("komut", "dosya") and v is not None and v is not False}
+        if islem == "bagla":
+            hedef = [(t, degerler.pop(t)) for t in BAG_TURLERI if t in degerler]
+            if len(hedef) != 1:
+                raise KullanimHatasi("tek bağ gerekli: --engine UBD-n, --devir UBD-n ya da --kart K-n")
+            degerler["tur"], degerler["hedef"] = hedef[0]
+        if islem == "adim_ekle" and not degerler.get("basliklar"):
+            degerler.pop("basliklar", None)      # boş konumsal liste dosyadakini silmez
+        g.update(degerler)
+        return dogrula(dict({"islem": islem}, **g))
+    except KullanimHatasi as h:
+        h.komut = a.komut
+        raise
+
+
+# ---------------------------------------------------------------------------------------------------- panel
+class _Yonlendirmesiz(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):         # 30x izlenmez (anahtar başlığı başka adrese gitmez); yanıt hata sayılır
+        return None
+
+
+# Panelin yerel ucuna istek vekilsiz ve yönlendirmesiz: ortamdaki http_proxy / no_proxy okunmaz, yerel anahtar başka adrese gitmez.
+YEREL = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Yonlendirmesiz())
+
+
+def anahtar_oku():
+    with open(os.path.expanduser(ANAHTAR), encoding="utf-8") as f:
+        return f.read().strip()
+
+
+def _json(ham):
+    try:
+        return json.loads(ham.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        return None
+
+
+def gonder(govde):
+    """Tek istek (yeniden deneme yok; 429 bir sınırdır) → (kod, metin): 0 panelin metni; 2 panel reddetti (iletisi); 1 panel yanıt vermiyor."""
+    try:
+        anahtar = anahtar_oku()
+    except (OSError, UnicodeDecodeError):
+        anahtar = ""
+    if not anahtar:
+        return 1, "panel yanıt vermiyor (yerel anahtar okunamadı)"
+    istek = urllib.request.Request(PANEL + UC, data=json.dumps(govde).encode("ascii"), method="POST",   # \u kaçışı: tek vekil de taşınır
+                                   headers={"Content-Type": "application/json", "X-Maestro-Yerel": anahtar})
+    try:
+        with YEREL.open(istek, timeout=20) as r:
+            j = _json(r.read(YANIT_EN_COK + 1))
+    except urllib.error.HTTPError as e:
+        try:
+            j = _json(e.read(YANIT_EN_COK + 1))
+        except Exception:
+            j = None
+        m = j.get("metin") if isinstance(j, dict) else None
+        return 2, m if isinstance(m, str) and m.strip() else "panel isteği kabul etmedi (HTTP %d)" % e.code
+    except Exception:                            # bağlantı reddi, zaman aşımı, kopan bağlantı
+        return 1, "panel yanıt vermiyor"
+    if not isinstance(j, dict) or not isinstance(j.get("metin"), str):
+        return 1, "panel yanıt vermiyor (yanıt anlaşılamadı)"
+    if j.get("tamam") is not True:
+        return 2, j["metin"] if j["metin"].strip() else "panel isteği kabul etmedi"
+    return 0, j["metin"]
+
+
+def cikti(islem, metin):
+    """Yalnız panelin `metin`i: okuma komutlarında satır başına temizlenmiş (en çok 31 / 25 satır), öbürlerinde TEK satır."""
+    if islem in SATIR_EN_COK:
+        l = [x for x in (tek_satir(s) for s in metin.split("\n")) if x][:SATIR_EN_COK[islem]]
+    else:
+        l = [tek_satir(metin)]
+    return "\n".join(x for x in l if x) or "(panel boş yanıt verdi)"
+
+
+def hata(metin, kod):
+    print("hata: " + tek_satir(metin, HATA_EN_COK), file=sys.stderr)
+    return kod
+
+
+def main(argv=None):
+    try:
+        govde = govde_kur(sys.argv[1:] if argv is None else argv)
+    except KullanimHatasi as h:
+        k = KULLANIM.get(h.komut or "")
+        return hata("%s · kullanım: %s" % (h, "maestro-gorev " + k if k else "maestro-gorev -h"), 2)
+    except SystemExit as h:                      # -h / --help: yardım basıldı; anahtar okunmaz, istek gitmez
+        return h.code if isinstance(h.code, int) else 0
+    kod, metin = gonder(govde)
+    if kod:
+        return hata(metin, kod)
+    print(cikti(govde["islem"], metin))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

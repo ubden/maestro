@@ -1,0 +1,27 @@
+#!/bin/sh
+# Maestro'nun bir yillik Claude abonelik anahtarini (claude setup-token) kasadan okuyup ~/.config/maestro/claude.env
+# dosyasina yazar (yalniz sahibi okur). maestro-panel ve maestro-terminal bu dosyayi EnvironmentFile olarak yukler.
+# Kasaya ulasilamazsa eski dosya yerinde kalir. Anahtar degisince: bu betigi calistir, sonra iki servisi yeniden baslat.
+# Anahtarin yeri MAESTRO_SIR_CLAUDE_CODE_OAUTH_TOKEN, bitis tarihininki MAESTRO_SIR_CLAUDE_ANAHTAR_BITIS (istege bagli). Ikisi de
+# yazilmamis ve gizli.env'de anahtar yoksa cikis 78: dosya (elle yazildiysa) oldugu gibi kalir, zamanlayici bunu ariza saymaz.
+# Yardim: -h ya da --help (herhangi bir yerde) asagidaki "#>" satirlarini basar, 0 ile cikar (anahtar okunmaz, dosya yazilmaz, kimlik yok).
+#> Kullanim: maestro-claude-anahtar      (arguman almaz)
+#>   Maestro'nun bir yillik Claude abonelik anahtarini kasadan okuyup panelin ve terminalin ortam dosyasina yazar.
+#>   Anahtar degisince calistirilir; sonra maestro-panel ve maestro-terminal yeniden baslatilir.
+for a in "$@"; do case "$a" in -h|--help) while IFS= read -r s; do case "$s" in '#>'*) s=${s#??}; printf '%s\n' "${s# }" ;; esac; done < "$0"; exit 0 ;; esac; done
+set -eu
+ayar() { /usr/bin/python3 -I /usr/local/lib/maestro/ayar.py "$@"; }
+D="$HOME/.config/maestro"; mkdir -p "$D"; chmod 700 "$D"; umask 077
+yeri=$(ayar al MAESTRO_SIR_CLAUDE_CODE_OAUTH_TOKEN)
+bitis=$(ayar al MAESTRO_SIR_CLAUDE_ANAHTAR_BITIS)
+ayar calistir claude --sir CLAUDE_CODE_OAUTH_TOKEN ${bitis:+--sir CLAUDE_ANAHTAR_BITIS} -- /bin/sh -c '
+  case "$CLAUDE_CODE_OAUTH_TOKEN" in sk-ant-oat*) ;; *) echo "anahtar beklenen bicimde degil" >&2; exit 1;; esac
+  { printf "CLAUDE_CODE_OAUTH_TOKEN=%s\n" "$CLAUDE_CODE_OAUTH_TOKEN"
+    [ -z "${CLAUDE_ANAHTAR_BITIS:-}" ] || printf "MAESTRO_ANAHTAR_BITIS=%s\n" "$CLAUDE_ANAHTAR_BITIS"
+  } > "$1.yeni" && mv "$1.yeni" "$1"' sh "$D/claude.env" || {
+  [ -z "$yeri" ] || exit 1
+  echo "anahtarin yeri ayarli degil (MAESTRO_SIR_CLAUDE_CODE_OAUTH_TOKEN); claude.env degismedi" >&2
+  exit 78
+}
+b=$(sed -n 's/^MAESTRO_ANAHTAR_BITIS=//p' "$D/claude.env")
+echo "claude.env yazildi${b:+ (bitis $b)}"

@@ -1,0 +1,61 @@
+{
+ "name": "Maestro",
+ "short_name": "Maestro",
+ "description": "Maestro: sesli asistan ve ajan merkezi. Yazılı ve sesli konsol, cihaz ajanları, onaylar.",
+ "lang": "tr",
+ "dir": "ltr",
+ "id": "/",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#090c0f",
+ "theme_color": "#090c0f",
+ "categories": [
+  "productivity",
+  "utilities"
+ ],
+ "icons": [
+  {
+   "src": "/pwa/ikon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/pwa/ikon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/pwa/ikon-maskeli-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Konuşma modu",
+   "short_name": "Konuş",
+   "url": "/#konus",
+   "icons": [
+    {
+     "src": "/pwa/ikon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Terminal",
+   "url": "/terminal/",
+   "icons": [
+    {
+     "src": "/pwa/ikon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ]
+}

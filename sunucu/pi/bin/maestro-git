@@ -1,0 +1,22 @@
+#!/bin/sh
+# git, kurumun GitHub App kimligiyle (bot; MAESTRO_GITHUB_BOT). Her bicimi onay karti ister (kartsiz kural yok).
+# Belirtec yalniz clone/fetch/pull/push/ls-remote icin uretilir; diske, adrese ve .git/config'e yazilmaz (credential helper),
+# komut bitince iptal edilir. Kurallar (izinli depo ayarlari, clone kokleri, yasak secenekler): sunucu/pi/BENIOKU.md "GitHub kimligi".
+# Yazar bottur; "commit" -m/-F/-C/--no-edit ister, iletinin sonuna tek "Yapan: <ad>" satiri yazilir (ad MAESTRO_YAPAN, yoksa Maestro;
+# bilgi icindir, kimlik kaniti degildir). sudo ortami sildigi icin ad --yapan argumaniyla tasinir (github-ekip.mjs tuketir, git'e gecmez).
+# Hesap: varsayilan MAESTRO_GITHUB_HESAPLAR listesinin ilki; "--hesap <ad>" ya da github adresi / origin adresi baska bir hesabi
+# gosteriyorsa o hesap.
+# Ornek: maestro-git clone --quiet https://github.com/ubden/maestro ~/depolar/maestro   |   maestro-git -C ~/depolar/maestro pull --ff-only
+#        maestro-git status   |   maestro-git commit -m "..."   |   maestro-git push
+# Yardim: TEK arguman -h ya da --help asagidaki "#>" satirlarini basar, 0 ile cikar (git'in kendi yardimina gidilmez; belirtec, ag yok).
+#> Kullanim: maestro-git <git komutu> [secenekler]     (git, kurumun GitHub App kimligiyle)
+#>   Her bicimi onay karti ister. Belirtec yalniz clone, fetch, pull, push ve ls-remote icin uretilir, komut bitince iptal edilir.
+#>   push: MAESTRO_ITME_DENETIMI doluysa once o program calisir; 0 disinda biterse itme yapilmaz (cikis 1).
+#>   commit -m / -F / -C / --no-edit ister; iletinin sonuna tek "Yapan: <ad>" satiri yazilir (ad MAESTRO_YAPAN, yoksa Maestro).
+#>   Hesap: varsayilan listenin ilki (MAESTRO_GITHUB_HESAPLAR); "--hesap <ad>" ya da github / origin adresi baska bir hesabi
+#>   gosteriyorsa o hesap. Hesap ya da kimlik ayarli degilse cikis 78.
+#>   Kurallar (izinli depo ayarlari, clone kokleri, yasak secenekler): sunucu/pi/BENIOKU.md "GitHub kimligi".
+#> Ornek: maestro-git clone --quiet https://github.com/ubden/maestro ~/depolar/maestro   |   maestro-git -C ~/depolar/maestro pull --ff-only
+#>        maestro-git status   |   maestro-git commit -m "..."   |   maestro-git push
+case "$#:${1-}" in 1:-h|1:--help) while IFS= read -r s; do case "$s" in '#>'*) s=${s#??}; printf '%s\n' "${s# }" ;; esac; done < "$0"; exit 0 ;; esac
+exec /usr/bin/sudo -n /usr/local/sbin/maestro-kimlikli git --yapan "${MAESTRO_YAPAN:-Maestro}" "$@"

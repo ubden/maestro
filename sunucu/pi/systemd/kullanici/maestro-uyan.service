@@ -1,0 +1,19 @@
+[Unit]
+Description=Maestro yerel uyandirma sozcugu taniyicisi (whisper.cpp tiny, 127.0.0.1:8083)
+# Kararlilik (2026-12-01): 10 dk'da en cok 3 baslatma; sonra systemd vazgecer (Result=start-limit-hit) ve
+# maestro-bekci kendi sinirli butcesiyle dener, o da bitince durur ve sahibine haber verir (bekci.py).
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+WorkingDirectory=%h/maestro-uyan
+ExecStart=%h/maestro-uyan/venv/bin/python uyan.py
+# Konsolu ve ses hattini etkilemesin
+CPUQuota=200%
+Nice=5
+MemoryMax=600M
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,26 @@
+#!/bin/sh
+# Maestro uzun sureli hafizasi: yerel dizin + S3 soguk arsiv. Komutlar: ekle, ara, oku, guncelle, unut, katalog, durum, bakim, yeniden-kur
+# Ornek: maestro-hafiza ara "sertifika yenileme"   |   maestro-hafiza oku <id>   |   maestro-hafiza ekle --baslik "..." --etiket a,b --ozet "..." --metin "..."
+# Yardim: TEK arguman -h ya da --help asagidaki "#>" satirlarini basar, 0 ile cikar (kimlik, ag, alt surec yok; hafiza.py'ye gidilmez).
+#> Kullanim: maestro-hafiza <komut> [secenekler]      (uzun sureli hafiza: yerel dizin + S3 soguk arsiv)
+#>   ara "<sorgu>" [--limit N]                    arsivde, hafiza/*.md dosyalarinda ve skill'lerde ara
+#>   oku <id> [<id> ...] [--kisa N] [--ham]       kaydin tamami (gerekirse S3'ten)
+#>   ekle --baslik ... --etiket a,b --ozet ... --metin ... [--ham gelen/<dosya>]       yeni kayit
+#>   guncelle <id> [--baslik ...] [--ozet ...] [--etiket ...] [--metin ...] [--durum ...]   kaydi degistir (eski metin "## Onceki" bolumune)
+#>   dogrula <id> --dogrulama "..."               kaydi yeniden dogruladim (metin degismez)
+#>   duzeltme --konu ... --yanlis ... --dogru ... [--teyit]                             patronun duzeltmesi (tercih kaydi)
+#>   aday ekle | liste [--hepsi] | oku <id> | onayla <id> | reddet <id> | temizle      aday kuyrugu
+#>   unut --sorgu ... | --id <id> ... [--onayla]  kayitlari kalici siler (--onayla olmadan yalniz listeler)
+#>   katalog | durum | sinav [--json] | bakim | gece-ozet | yeniden-kur
+#> Ornek: maestro-hafiza ara "sertifika yenileme"   |   maestro-hafiza oku <id>
+#> Ayrinti: hafiza becerisi.
+case "$#:${1-}" in 1:-h|1:--help) while IFS= read -r s; do case "$s" in '#>'*) s=${s#??}; printf '%s\n' "${s# }" ;; esac; done < "$0"; exit 0 ;; esac
+# Hizli yol (2026-12-22): `ara` yalniz yerel dizini okur (S3'e gitmez). Kasaya giris ve iki anahtarin cozulmesi (olculen ~1,3 sn;
+# aramanin kendisi ~0,1 sn) atlanir, S3 anahtari da surece girmez. Ortam kimlikli yoldaki gibi bosaltilir (MAESTRO_CALISMA gecmez).
+# Yalniz ~/maestro'nun sahibi icin: baska kullanicinin actigi dizin dosyasi ona kapali kalmasin. Oteki alt komutlar kimlikli zincirden.
+if [ "${1-}" = ara ] && [ -O "${HOME-}/maestro" ]; then
+  u=$(/usr/bin/id -un)
+  exec /usr/bin/env -i PATH=/usr/bin:/bin HOME="$HOME" USER="$u" LOGNAME="$u" LANG=C.UTF-8 \
+    /usr/bin/python3 -I /usr/local/lib/maestro/hafiza.py "$@"
+fi
+exec /usr/bin/sudo -n /usr/local/sbin/maestro-kimlikli hafiza "$@"

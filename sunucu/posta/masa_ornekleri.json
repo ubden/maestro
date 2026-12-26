@@ -1,0 +1,1035 @@
+{
+  "_aciklama": "Masa kipinin (Aşama 7.4) söz eşleme ve yankı örnekleri. Python (sunucu/pi/panel/masa.py, test_masa.py) ve sayfa (konsol.js MASA-SAF bölümü, masa_sayfa.test.mjs) aynı dosyayla sınanır: iki tarafın düzleme sonucu birebir aynı olmalı.",
+  "duzle": [
+    [
+      "Onaylıyorum.",
+      "onayliyorum"
+    ],
+    [
+      "ONAYLIYORUM",
+      "onayliyorum"
+    ],
+    [
+      "onaylıyorum",
+      "onayliyorum"
+    ],
+    [
+      "OnaylIyorum",
+      "onayliyorum"
+    ],
+    [
+      "Evet, onayla!",
+      "evet onayla"
+    ],
+    [
+      "  evet   ONAYLA  ",
+      "evet onayla"
+    ],
+    [
+      "İPTAL ET",
+      "iptal et"
+    ],
+    [
+      "i̇ptal",
+      "iptal"
+    ],
+    [
+      "Iİıi",
+      "iiii"
+    ],
+    [
+      "ŞĞÜÖÇ şğüöç",
+      "sguoc sguoc"
+    ],
+    [
+      "Kâğıt Îmar Ûmit",
+      "kagit imar umit"
+    ],
+    [
+      "Onaylıyorum…",
+      "onayliyorum"
+    ],
+    [
+      "onay-la",
+      "onay la"
+    ],
+    [
+      "«onaylıyorum»",
+      "onayliyorum"
+    ],
+    [
+      "\"onaylıyorum\"",
+      "onayliyorum"
+    ],
+    [
+      "onaylıyorum\tlütfen\n",
+      "onayliyorum lutfen"
+    ],
+    [
+      "onaylıyorum 2",
+      "onayliyorum 2"
+    ],
+    [
+      "MASAYI KAPAT",
+      "masayi kapat"
+    ],
+    [
+      "",
+      ""
+    ],
+    [
+      "...",
+      ""
+    ],
+    [
+      "   ",
+      ""
+    ],
+    [
+      "a_b",
+      "a b"
+    ]
+  ],
+  "sozluk": [
+    "onaylıyorum",
+    "evet onaylıyorum",
+    "onayla",
+    "evet onayla",
+    "onay veriyorum"
+  ],
+  "kabul": [
+    "Onaylıyorum.",
+    "onaylıyorum",
+    "ONAYLIYORUM",
+    "Onaylıyorum!",
+    "onayliyorum",
+    "Evet, onayla.",
+    "evet onayla",
+    "ONAYLA",
+    "Onay veriyorum",
+    "evet onaylıyorum",
+    "  Onaylıyorum  ",
+    "onaylıyorum…"
+  ],
+  "ret": [
+    "onaylamıyorum",
+    "Onaylamıyorum.",
+    "ONAYLAMIYORUM",
+    "onayla lütfen",
+    "lütfen onayla",
+    "evet onaylama",
+    "onaylama",
+    "onay",
+    "evet",
+    "hayır onaylama",
+    "onaylıyorum ama",
+    "bunu onaylıyorum",
+    "onaylıyorum onaylıyorum",
+    "",
+    "   ",
+    "onaylıyor musun",
+    "onaylıyorum mu",
+    "onaylıyorumdur",
+    "onaylayın",
+    "evet onayla ama dur"
+  ],
+  "yanki": [
+    {
+      "not": "ses hiç çalmadı",
+      "bas": 100,
+      "bit": 200,
+      "araliklar": [],
+      "sonuc": false
+    },
+    {
+      "not": "çalma sırasında",
+      "bas": 100,
+      "bit": 200,
+      "araliklar": [
+        [
+          150,
+          300
+        ]
+      ],
+      "sonuc": true
+    },
+    {
+      "not": "kuyrukta (500+800)",
+      "bas": 1000,
+      "bit": 1200,
+      "araliklar": [
+        [
+          0,
+          500
+        ]
+      ],
+      "sonuc": true
+    },
+    {
+      "not": "kuyruğun sınırında",
+      "bas": 1300,
+      "bit": 1600,
+      "araliklar": [
+        [
+          0,
+          500
+        ]
+      ],
+      "sonuc": true
+    },
+    {
+      "not": "kuyruktan sonra",
+      "bas": 1400,
+      "bit": 1600,
+      "araliklar": [
+        [
+          0,
+          500
+        ]
+      ],
+      "sonuc": false
+    },
+    {
+      "not": "hâlâ çalıyor (bitiş yok)",
+      "bas": 5000,
+      "bit": 5200,
+      "araliklar": [
+        [
+          4000,
+          null
+        ]
+      ],
+      "sonuc": true
+    },
+    {
+      "not": "çalmadan önce bitti",
+      "bas": 100,
+      "bit": 200,
+      "araliklar": [
+        [
+          300,
+          400
+        ]
+      ],
+      "sonuc": false
+    },
+    {
+      "not": "çalma başlarken bitti",
+      "bas": 100,
+      "bit": 300,
+      "araliklar": [
+        [
+          300,
+          400
+        ]
+      ],
+      "sonuc": true
+    },
+    {
+      "not": "aralıklardan ikincisiyle",
+      "bas": 100,
+      "bit": 200,
+      "araliklar": [
+        [
+          0,
+          50
+        ],
+        [
+          180,
+          190
+        ]
+      ],
+      "sonuc": true
+    },
+    {
+      "not": "eski aralıklar uzakta",
+      "bas": 9000,
+      "bit": 9500,
+      "araliklar": [
+        [
+          0,
+          50
+        ],
+        [
+          180,
+          190
+        ]
+      ],
+      "sonuc": false
+    },
+    {
+      "not": "başlangıç yok",
+      "bas": null,
+      "bit": 200,
+      "araliklar": [],
+      "sonuc": true
+    },
+    {
+      "not": "bitiş başlangıçtan önce",
+      "bas": 300,
+      "bit": 200,
+      "araliklar": [],
+      "sonuc": true
+    },
+    {
+      "not": "sayı değil",
+      "bas": "100",
+      "bit": 200,
+      "araliklar": [],
+      "sonuc": true
+    },
+    {
+      "not": "eksi",
+      "bas": -5,
+      "bit": 200,
+      "araliklar": [],
+      "sonuc": true
+    },
+    {
+      "not": "mantıksal değer",
+      "bas": true,
+      "bit": 200,
+      "araliklar": [],
+      "sonuc": true
+    }
+  ],
+  "kuyruk": 800,
+  "komut": {
+    "_aciklama": "Aşama 8.3 yerel sözleri (sahibin 2026-11-30 kararı): masa.komut_duzle/komut_eslesir/komut_bul ve konsol.js komutDuzle/komutEslesir/komutBul aynı sonucu vermeli. 'sozler' masa.VARSAYILAN_KOMUT_SOZLERI ile aynı olmalı (tek kaynak masa.py; sayfada varsayılan yok). Eşleşen söz Maestro'ya gitmez; cümlenin içinde geçmesi yetmez. 'el_dur' yalnız kamera açıkken yereldir (sayfa karar verir).",
+    "sozler": {
+      "birak": [
+        "bilgisayarı bırak",
+        "bilgisayarı bana bırak",
+        "bilgisayarı bırakabilirsin",
+        "bilgisayarı bana bırakabilirsin",
+        "bilgisayarı bana ver",
+        "bilgisayarı geri ver",
+        "bilgisayarı bana geri ver",
+        "bilgisayarı teslim et",
+        "bilgisayarı bana teslim et",
+        "bilgisayar bırak",
+        "bilgisayar bana bırak",
+        "bilgisayar bırakabilirsin",
+        "bilgisayar bana bırakabilirsin",
+        "bilgisayar bana ver",
+        "bilgisayar geri ver",
+        "bilgisayar bana geri ver",
+        "bilgisayar teslim et",
+        "bilgisayar bana teslim et",
+        "kontrolü bırak",
+        "kontrolü bana bırak",
+        "kontrolü bırakabilirsin",
+        "kontrolü bana bırakabilirsin",
+        "kontrolü bana ver",
+        "kontrolü geri ver",
+        "kontrolü bana geri ver",
+        "kontrolü teslim et",
+        "kontrolü bana teslim et",
+        "kontrol bırak",
+        "kontrol bana bırak",
+        "kontrol bırakabilirsin",
+        "kontrol bana bırakabilirsin",
+        "kontrol bana ver",
+        "kontrol geri ver",
+        "kontrol bana geri ver",
+        "kontrol teslim et",
+        "kontrol bana teslim et",
+        "ctrl bırak",
+        "ctrl bana bırak",
+        "ctrl bırakabilirsin",
+        "ctrl bana bırakabilirsin",
+        "ctrl bana ver",
+        "ctrl geri ver",
+        "ctrl bana geri ver",
+        "ctrl teslim et",
+        "ctrl bana teslim et",
+        "pc yi bırak",
+        "pc yi bana bırak",
+        "pc yi bırakabilirsin",
+        "pc yi bana bırakabilirsin",
+        "pc yi bana ver",
+        "pc yi geri ver",
+        "pc yi bana geri ver",
+        "pc yi teslim et",
+        "pc yi bana teslim et",
+        "pcyi bırak",
+        "pcyi bana bırak",
+        "pcyi bırakabilirsin",
+        "pcyi bana bırakabilirsin",
+        "pcyi bana ver",
+        "pcyi geri ver",
+        "pcyi bana geri ver",
+        "pcyi teslim et",
+        "pcyi bana teslim et",
+        "pc bırak",
+        "pc bana bırak",
+        "pc bırakabilirsin",
+        "pc bana bırakabilirsin",
+        "pc bana ver",
+        "pc geri ver",
+        "pc bana geri ver",
+        "pc teslim et",
+        "pc bana teslim et",
+        "pisiyi bırak",
+        "pisiyi bana bırak",
+        "pisiyi bırakabilirsin",
+        "pisiyi bana bırakabilirsin",
+        "pisiyi bana ver",
+        "pisiyi geri ver",
+        "pisiyi bana geri ver",
+        "pisiyi teslim et",
+        "pisiyi bana teslim et",
+        "pisi bırak",
+        "pisi bana bırak",
+        "pisi bırakabilirsin",
+        "pisi bana bırakabilirsin",
+        "pisi bana ver",
+        "pisi geri ver",
+        "pisi bana geri ver",
+        "pisi teslim et",
+        "pisi bana teslim et",
+        "makineyi bırak",
+        "makineyi bana bırak",
+        "makineyi bırakabilirsin",
+        "makineyi bana bırakabilirsin",
+        "makineyi bana ver",
+        "makineyi geri ver",
+        "makineyi bana geri ver",
+        "makineyi teslim et",
+        "makineyi bana teslim et",
+        "fareyi bırak",
+        "fareyi bana bırak",
+        "fareyi bırakabilirsin",
+        "fareyi bana bırakabilirsin",
+        "fareyi bana ver",
+        "fareyi geri ver",
+        "fareyi bana geri ver",
+        "fareyi teslim et",
+        "fareyi bana teslim et",
+        "klavyeyi bırak",
+        "klavyeyi bana bırak",
+        "klavyeyi bırakabilirsin",
+        "klavyeyi bana bırakabilirsin",
+        "klavyeyi bana ver",
+        "klavyeyi geri ver",
+        "klavyeyi bana geri ver",
+        "klavyeyi teslim et",
+        "klavyeyi bana teslim et",
+        "bilgisayarın kontrolünü bırak",
+        "bilgisayarın kontrolünü bana bırak",
+        "bilgisayarın kontrolünü bırakabilirsin",
+        "bilgisayarın kontrolünü bana bırakabilirsin",
+        "bilgisayarın kontrolünü bana ver",
+        "bilgisayarın kontrolünü geri ver",
+        "bilgisayarın kontrolünü bana geri ver",
+        "bilgisayarın kontrolünü teslim et",
+        "bilgisayarın kontrolünü bana teslim et",
+        "bilgisayarın kullanımını bırak",
+        "bilgisayarın kullanımını bana bırak",
+        "bilgisayarın kullanımını bırakabilirsin",
+        "bilgisayarın kullanımını bana bırakabilirsin",
+        "bilgisayarın kullanımını bana ver",
+        "bilgisayarın kullanımını geri ver",
+        "bilgisayarın kullanımını bana geri ver",
+        "bilgisayarın kullanımını teslim et",
+        "bilgisayarın kullanımını bana teslim et",
+        "bilgisayardan çık",
+        "bilgisayardan çekil"
+      ],
+      "kamera_ac": [
+        "kamera ile kontrolü aç",
+        "kamera ile kontrolü başlat",
+        "kamera ile kontrolü etkinleştir",
+        "kamera ile kontrolü devreye al",
+        "kamera ile kontrolü çalıştır",
+        "kamerayla kontrolü aç",
+        "kamerayla kontrolü başlat",
+        "kamerayla kontrolü etkinleştir",
+        "kamerayla kontrolü devreye al",
+        "kamerayla kontrolü çalıştır",
+        "kamera ile kontrol aç",
+        "kamera ile kontrol başlat",
+        "kamera ile kontrol etkinleştir",
+        "kamera ile kontrol devreye al",
+        "kamera ile kontrol çalıştır",
+        "kamerayla kontrol aç",
+        "kamerayla kontrol başlat",
+        "kamerayla kontrol etkinleştir",
+        "kamerayla kontrol devreye al",
+        "kamerayla kontrol çalıştır",
+        "kamera kontrolünü aç",
+        "kamera kontrolünü başlat",
+        "kamera kontrolünü etkinleştir",
+        "kamera kontrolünü devreye al",
+        "kamera kontrolünü çalıştır",
+        "kamera kontrolü aç",
+        "kamera kontrolü başlat",
+        "kamera kontrolü etkinleştir",
+        "kamera kontrolü devreye al",
+        "kamera kontrolü çalıştır",
+        "el kontrolünü aç",
+        "el kontrolünü başlat",
+        "el kontrolünü etkinleştir",
+        "el kontrolünü devreye al",
+        "el kontrolünü çalıştır",
+        "el kontrolü aç",
+        "el kontrolü başlat",
+        "el kontrolü etkinleştir",
+        "el kontrolü devreye al",
+        "el kontrolü çalıştır",
+        "el ile kontrolü aç",
+        "el ile kontrolü başlat",
+        "el ile kontrolü etkinleştir",
+        "el ile kontrolü devreye al",
+        "el ile kontrolü çalıştır",
+        "el ile kontrol aç",
+        "el ile kontrol başlat",
+        "el ile kontrol etkinleştir",
+        "el ile kontrol devreye al",
+        "el ile kontrol çalıştır",
+        "elle kontrolü aç",
+        "elle kontrolü başlat",
+        "elle kontrolü etkinleştir",
+        "elle kontrolü devreye al",
+        "elle kontrolü çalıştır",
+        "elle kontrol aç",
+        "elle kontrol başlat",
+        "elle kontrol etkinleştir",
+        "elle kontrol devreye al",
+        "elle kontrol çalıştır",
+        "kamerayı aç",
+        "kamerayı başlat",
+        "kamerayı etkinleştir",
+        "kamerayı devreye al",
+        "kamerayı çalıştır",
+        "kamera aç",
+        "kamera başlat",
+        "kamera etkinleştir",
+        "kamera devreye al",
+        "kamera çalıştır",
+        "el takibini aç",
+        "el takibini başlat",
+        "el takibini etkinleştir",
+        "el takibini devreye al",
+        "el takibini çalıştır",
+        "hareket kontrolünü aç",
+        "hareket kontrolünü başlat",
+        "hareket kontrolünü etkinleştir",
+        "hareket kontrolünü devreye al",
+        "hareket kontrolünü çalıştır",
+        "el kontrolüne geç",
+        "kamera kontrolüne geç",
+        "elle kontrole geç",
+        "el ile kontrole geç",
+        "kamerayla kontrole geç",
+        "kamera ile kontrole geç",
+        "elle kontrol et",
+        "el ile kontrol et",
+        "kamerayla kontrol et",
+        "kamera ile kontrol et"
+      ],
+      "kamera_kapat": [
+        "kamera ile kontrolü kapat",
+        "kamera ile kontrolü bitir",
+        "kamera ile kontrolü sonlandır",
+        "kamera ile kontrolü devreden çıkar",
+        "kamera ile kontrolü iptal et",
+        "kamerayla kontrolü kapat",
+        "kamerayla kontrolü bitir",
+        "kamerayla kontrolü sonlandır",
+        "kamerayla kontrolü devreden çıkar",
+        "kamerayla kontrolü iptal et",
+        "kamera ile kontrol kapat",
+        "kamera ile kontrol bitir",
+        "kamera ile kontrol sonlandır",
+        "kamera ile kontrol devreden çıkar",
+        "kamera ile kontrol iptal et",
+        "kamerayla kontrol kapat",
+        "kamerayla kontrol bitir",
+        "kamerayla kontrol sonlandır",
+        "kamerayla kontrol devreden çıkar",
+        "kamerayla kontrol iptal et",
+        "kamera kontrolünü kapat",
+        "kamera kontrolünü bitir",
+        "kamera kontrolünü sonlandır",
+        "kamera kontrolünü devreden çıkar",
+        "kamera kontrolünü iptal et",
+        "kamera kontrolü kapat",
+        "kamera kontrolü bitir",
+        "kamera kontrolü sonlandır",
+        "kamera kontrolü devreden çıkar",
+        "kamera kontrolü iptal et",
+        "el kontrolünü kapat",
+        "el kontrolünü bitir",
+        "el kontrolünü sonlandır",
+        "el kontrolünü devreden çıkar",
+        "el kontrolünü iptal et",
+        "el kontrolü kapat",
+        "el kontrolü bitir",
+        "el kontrolü sonlandır",
+        "el kontrolü devreden çıkar",
+        "el kontrolü iptal et",
+        "el ile kontrolü kapat",
+        "el ile kontrolü bitir",
+        "el ile kontrolü sonlandır",
+        "el ile kontrolü devreden çıkar",
+        "el ile kontrolü iptal et",
+        "el ile kontrol kapat",
+        "el ile kontrol bitir",
+        "el ile kontrol sonlandır",
+        "el ile kontrol devreden çıkar",
+        "el ile kontrol iptal et",
+        "elle kontrolü kapat",
+        "elle kontrolü bitir",
+        "elle kontrolü sonlandır",
+        "elle kontrolü devreden çıkar",
+        "elle kontrolü iptal et",
+        "elle kontrol kapat",
+        "elle kontrol bitir",
+        "elle kontrol sonlandır",
+        "elle kontrol devreden çıkar",
+        "elle kontrol iptal et",
+        "kamerayı kapat",
+        "kamerayı bitir",
+        "kamerayı sonlandır",
+        "kamerayı devreden çıkar",
+        "kamerayı iptal et",
+        "kamera kapat",
+        "kamera bitir",
+        "kamera sonlandır",
+        "kamera devreden çıkar",
+        "kamera iptal et",
+        "el takibini kapat",
+        "el takibini bitir",
+        "el takibini sonlandır",
+        "el takibini devreden çıkar",
+        "el takibini iptal et",
+        "hareket kontrolünü kapat",
+        "hareket kontrolünü bitir",
+        "hareket kontrolünü sonlandır",
+        "hareket kontrolünü devreden çıkar",
+        "hareket kontrolünü iptal et",
+        "eli bırak",
+        "el kontrolünü bırak",
+        "kamerayı bırak",
+        "kamera kontrolünü bırak",
+        "elle kontrolü bırak",
+        "el kontrolünden çık",
+        "kamera kontrolünden çık"
+      ],
+      "el_dur": [
+        "dur",
+        "durdur",
+        "el kontrolünü durdur",
+        "eli durdur",
+        "dur dur",
+        "bekle"
+      ]
+    },
+    "duzle": [
+      [
+        "Maestro, bilgisayarı bırak.",
+        "bilgisayari birak"
+      ],
+      [
+        "Bilgisayarı bırak, Maestro!",
+        "bilgisayari birak"
+      ],
+      [
+        "Hey Maestro, lütfen kontrolü bırak.",
+        "kontrolu birak"
+      ],
+      [
+        "Lütfen Maestro bilgisayarı bırak",
+        "bilgisayari birak"
+      ],
+      [
+        "maestro el kontrolünü kapat lütfen",
+        "el kontrolunu kapat"
+      ],
+      [
+        "KAMERAYI AÇ",
+        "kamerayi ac"
+      ],
+      [
+        "BİLGİSAYARI BIRAK",
+        "bilgisayari birak"
+      ],
+      [
+        "Mayestro kamera ile kontrolü aç",
+        "kamera ile kontrolu ac"
+      ],
+      [
+        "Maestro",
+        "maestro"
+      ],
+      [
+        "Maestro Maestro",
+        "maestro"
+      ],
+      [
+        "lütfen",
+        "lutfen"
+      ],
+      [
+        "Maestro, lütfen",
+        "lutfen"
+      ],
+      [
+        "",
+        ""
+      ],
+      [
+        "bilgisayarı bırak diye bir şey var mı",
+        "bilgisayari birak diye bir sey var mi"
+      ],
+      [
+        "Kamera ile kontrol açar mısın?",
+        "kamera ile kontrol ac"
+      ],
+      [
+        "Maestro, el ile kontrolü açabilir misin lütfen",
+        "el ile kontrolu ac"
+      ],
+      [
+        "Bilgisayarı bana bırakır mısın",
+        "bilgisayari bana birak"
+      ],
+      [
+        "açar mısın",
+        "acar misin"
+      ],
+      [
+        "ışığı açar mısın",
+        "isigi ac"
+      ],
+      [
+        "Ana PC'de kamerayı aç",
+        "kamerayi ac"
+      ],
+      [
+        "Tamam, bilgisayarı bırak artık",
+        "bilgisayari birak"
+      ],
+      [
+        "Hadi kamerayı açar mısınız",
+        "kamerayi ac"
+      ],
+      [
+        "tamam",
+        "tamam"
+      ]
+    ],
+    "kabul": [
+      [
+        "Bilgisayarı bırak.",
+        "birak"
+      ],
+      [
+        "bilgisayari birak",
+        "birak"
+      ],
+      [
+        "BİLGİSAYARI BIRAK",
+        "birak"
+      ],
+      [
+        "Maestro, bilgisayarı bırak!",
+        "birak"
+      ],
+      [
+        "Kontrolü bırak, Maestro.",
+        "birak"
+      ],
+      [
+        "Lütfen bilgisayarı bırakabilirsin.",
+        "birak"
+      ],
+      [
+        "Hey Maestro kontrolü bırakabilirsin",
+        "birak"
+      ],
+      [
+        "bilgisayarı bırak lütfen",
+        "birak"
+      ],
+      [
+        "  KONTROLÜ   BIRAK  ",
+        "birak"
+      ],
+      [
+        "Kamera ile kontrolü aç",
+        "kamera_ac"
+      ],
+      [
+        "kamerayla kontrolü aç",
+        "kamera_ac"
+      ],
+      [
+        "El kontrolünü aç lütfen",
+        "kamera_ac"
+      ],
+      [
+        "KAMERAYI AÇ",
+        "kamera_ac"
+      ],
+      [
+        "Maestro, kamerayı aç.",
+        "kamera_ac"
+      ],
+      [
+        "Kamera ile kontrolü kapat.",
+        "kamera_kapat"
+      ],
+      [
+        "maestro el kontrolünü kapat",
+        "kamera_kapat"
+      ],
+      [
+        "Kamerayı kapat",
+        "kamera_kapat"
+      ],
+      [
+        "KAMERAYLA KONTROLÜ KAPAT",
+        "kamera_kapat"
+      ],
+      [
+        "Dur.",
+        "el_dur"
+      ],
+      [
+        "Maestro, dur!",
+        "el_dur"
+      ],
+      [
+        "DUR",
+        "el_dur"
+      ],
+      [
+        "durdur",
+        "el_dur"
+      ],
+      [
+        "El kontrolünü durdur lütfen",
+        "el_dur"
+      ],
+      [
+        "eli durdur",
+        "el_dur"
+      ],
+      [
+        "Kamera ile kontrol açar mısın?",
+        "kamera_ac"
+      ],
+      [
+        "El ile kontrolü açar mısın?",
+        "kamera_ac"
+      ],
+      [
+        "El ile kontrolü aç",
+        "kamera_ac"
+      ],
+      [
+        "Kamera ile kontrolü kapatır mısın",
+        "kamera_kapat"
+      ],
+      [
+        "Bilgisayarın kullanımını bana bırak.",
+        "birak"
+      ],
+      [
+        "Bilgisayarı bana ver.",
+        "birak"
+      ],
+      [
+        "Maestro, bilgisayarı bırakır mısın?",
+        "birak"
+      ],
+      [
+        "kamerayı açar mısın",
+        "kamera_ac"
+      ],
+      [
+        "Ana PC'de el ile kontrolü açar mısın?",
+        "kamera_ac"
+      ],
+      [
+        "Tamam bilgisayarı bırak",
+        "birak"
+      ],
+      [
+        "Kamerayı aç bakalım",
+        "kamera_ac"
+      ],
+      [
+        "Kamerayı kapatır mısınız",
+        "kamera_kapat"
+      ],
+      [
+        "Bilgisayarı bırakın",
+        "birak"
+      ],
+      [
+        "Kamerayı başlat",
+        "kamera_ac"
+      ],
+      [
+        "Tamam dur",
+        "el_dur"
+      ],
+      [
+        "Dur artık",
+        "el_dur"
+      ],
+      [
+        "dur bakalım",
+        "el_dur"
+      ],
+      [
+        "dur dur",
+        "el_dur"
+      ],
+      [
+        "Ctrl bana bırak.",
+        "birak"
+      ],
+      [
+        "PC'yi bırak.",
+        "birak"
+      ],
+      [
+        "Kontrol bırak",
+        "birak"
+      ],
+      [
+        "pisiyi bırak",
+        "birak"
+      ],
+      [
+        "Maestro, bilgisayarı bana geri ver lütfen",
+        "birak"
+      ],
+      [
+        "şimdi kontrolü bırakır mısın",
+        "birak"
+      ],
+      [
+        "makineyi bana bırak",
+        "birak"
+      ],
+      [
+        "kamerayla kontrolü başlat",
+        "kamera_ac"
+      ],
+      [
+        "el kontrolüne geç",
+        "kamera_ac"
+      ],
+      [
+        "elle kontrol et",
+        "kamera_ac"
+      ],
+      [
+        "kamerayı çalıştır",
+        "kamera_ac"
+      ],
+      [
+        "eli bırak",
+        "kamera_kapat"
+      ],
+      [
+        "kamera kontrolünü bitir",
+        "kamera_kapat"
+      ],
+      [
+        "el kontrolünden çık",
+        "kamera_kapat"
+      ]
+    ],
+    "ret": [
+      "bilgisayarı bırak diye bir şey var mı",
+      "bilgisayarı bırakma",
+      "bilgisayarı bıraktın mı",
+      "kontrolü bırakmak istemiyorum",
+      "bilgisayarı",
+      "bırak",
+      "kontrolü bırak ama önce şunu yap",
+      "maestro bilgisayarı bırak mı",
+      "bilgisayarı bırak bilgisayarı bırak",
+      "kamera",
+      "kamerayı açma",
+      "kamera ile kontrolü açık tut",
+      "el kontrolünü açtım",
+      "kamerayı aç ve kapat",
+      "Maestro",
+      "",
+      "   ",
+      "lütfen",
+      "kapat",
+      "masayı kapat",
+      "onaylıyorum",
+      "bilgisayarı kapat",
+      "bırak bilgisayarı",
+      "durma",
+      "durum ne",
+      "dursun",
+      "bir dur",
+      "el kontrolünü durdurma",
+      "PC'yi bırakma",
+      "kontrolü bırakmasan mı",
+      "bilgisayarı bıraksam mı",
+      "kamera ne durumda",
+      "ctrl c yap",
+      "kontrolü bırakınca haber ver"
+    ],
+    "kapat_sozluk": [
+      "kapat",
+      "kapan",
+      "masayı kapat"
+    ],
+    "kapat_kabul": [
+      "Kapat.",
+      "Maestro, kapat",
+      "kapat lütfen",
+      "MASAYI KAPAT",
+      "Masayı kapat, Maestro."
+    ],
+    "kapat_ret": [
+      "kapatma",
+      "kapat şunu",
+      "bunu kapat",
+      "kapatır mısın",
+      "kamerayı kapat",
+      "pencereyi kapat"
+    ]
+  },
+  "posta": {
+    "_aciklama": "Ayrı posta sözlüğü örneği (MAESTRO_MASA_POSTA_SOZLERI=\"gönder|evet gönder|onaylıyorum\"; varsayılan: onay sözlüğü). Posta kartı yalnız bu sözlükle, öbür kartlar yalnız onay sözlüğüyle sesle onaylanır.",
+    "sozluk": [
+      "gönder",
+      "evet gönder",
+      "onaylıyorum"
+    ],
+    "kabul": [
+      "Gönder.",
+      "GÖNDER",
+      "gonder",
+      "Evet, gönder!",
+      "evet gönder",
+      "Onaylıyorum.",
+      "  gönder  "
+    ],
+    "ret": [
+      "gönderme",
+      "gönder lütfen",
+      "hemen gönder",
+      "gönderilsin",
+      "evet",
+      "onayla",
+      "evet onayla",
+      "gönder ama dur",
+      "",
+      "göndermiyorum"
+    ]
+  }
+}

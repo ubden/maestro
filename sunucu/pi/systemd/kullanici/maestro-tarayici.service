@@ -1,0 +1,14 @@
+[Unit]
+Description=Maestro tarayicisi (bassiz Chromium, istege bagli; bosta 10 dk, 3B kipinde 3 dk sonra kapanir)
+
+[Service]
+ExecStart=/usr/local/lib/maestro/tarayici-servis.sh
+# Konsolu ve ses hattini etkilemesin: bellek ve islemci siniri, dusuk oncelik
+MemoryHigh=1200M
+MemoryMax=1600M
+MemorySwapMax=0
+CPUQuota=200%
+Nice=10
+IOSchedulingClass=idle
+Restart=no
+TimeoutStopSec=10

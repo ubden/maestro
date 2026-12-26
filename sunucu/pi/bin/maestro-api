@@ -1,0 +1,18 @@
+#!/bin/sh
+# Maestro REST yardimcisi: servisler ~/.claude/credentials/services.json icinde, anahtarlar cagri aninda Infisical'den cozulur.
+# Kullanim: maestro-api <METOD> <servis> <yol> [secenekler]   |   maestro-api list   |   maestro-api test [servis]
+# (Metot basta: izin kurallari "maestro-api GET" onekiyle okumayi serbest birakir.)
+# Yardim: TEK arguman -h ya da --help asagidaki "#>" satirlarini basar, 0 ile cikar (kimlik, ag, alt surec yok; api.mjs'e gidilmez).
+#> Kullanim: maestro-api <METOD> <servis> <yol> [secenekler]     METOD: GET, HEAD, POST, PUT, PATCH, DELETE
+#>           maestro-api list                tanimli servisler
+#>           maestro-api test [servis]       servis baglantisini sinar
+#> Secenekler: --query k=v (yinelenebilir) | --data '<JSON>' | --data-dosya <dosya|-> | --select a,b | --limit N | --raw | --status
+#> Ornek: maestro-api GET portainer /api/endpoints --select Id,Name
+#> Anahtarlar cagri aninda Infisical'den cozulur; hicbir ciktiya yazilmaz.
+case "$#:${1-}" in 1:-h|1:--help) while IFS= read -r s; do case "$s" in '#>'*) s=${s#??}; printf '%s\n' "${s# }" ;; esac; done < "$0"; exit 0 ;; esac
+case "${1:-}" in
+  list|test|-h|--help|"") exec /usr/bin/sudo -n /usr/local/sbin/maestro-kimlikli api "$@" ;;
+esac
+[ $# -ge 3 ] || { echo "Kullanim: maestro-api <METOD> <servis> <yol> [secenekler]" >&2; exit 2; }
+metot="$1"; servis="$2"; shift 2
+exec /usr/bin/sudo -n /usr/local/sbin/maestro-kimlikli api "$servis" "$metot" "$@"

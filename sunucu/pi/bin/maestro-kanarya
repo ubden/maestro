@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""maestro-kanarya [calistir] [--json] [--yalniz AD] | durum [--json]: yan etkisiz sentetik denetimler (merkez, ajanlar, panel,
+hafıza, S3, SENSEI köprüleri, Slack dinleyicisi, hızlı yol eşleyicisi, Ortak bağlantısı ve Engine olay çekimi, Ortak üzerinden
+Engine). Asıl kod /usr/local/lib/maestro/kanarya.py (depoda
+sunucu/pi/lib). systemd --user: maestro-kanarya.timer (5 dk; kurulumda KAPALI)."""
+import os
+import sys
+
+for _d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "kanarya.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+
+import kanarya  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(kanarya.ana())

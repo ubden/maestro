@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""maestro-sensei-duyur: SENSEI'nin ekranına kartsız, dar yoldan duyuru (SENSEI'deki sensei-duyur'a gider).
+
+  maestro-sensei-duyur "srv1 disk yüzde 92" --siddet uyari --kaynak zabbix
+  maestro-sensei-duyur "srv1 erişilemiyor" --siddet kritik --kaynak zabbix
+  maestro-sensei-duyur "Yedek bitti" --siddet bilgi --sure 8
+  maestro-sensei-duyur --kuru "Metin" --siddet bilgi                  # SENSEI'ye gitmez: gidecek komutu yazar
+
+Ekranda: bilgi camgöbeği, uyari kehribar (--sure sn görünür; varsayılan 10/20), kritik kırmızı (dokunulana kadar, en çok 10
+dk). Gece sessiz saatini (varsayılan 23-08) ve sessiz kipi SENSEI uygular: bilgi/uyari o saatte yalnız listeye düşer, kritik
+her zaman görünür. Hoparlör yok: şimdilik yalnız ekran.
+
+Yalnız SENSEI ajanına ve yalnız `sensei-duyur` ikilisine gider. Metin 1..400 karakter, tek satır (satır sonu, sekme, yön
+işareti ve basılamayan karakter reddedilir); SENSEI'nin kabuğuna base64 olarak girer (yorumlanmaz). --kaynak
+[a-z0-9][a-z0-9_.-]{0,23}, --sure 3..600 tam sayı (kritikte SENSEI yok sayar). Çıktı SENSEI'nin JSON satırıdır:
+{"tamam": true, "durum": "gosteriliyor" | "sirada" | "sessiz_saat" | "sessiz_kip", "kimlik": N, "siddet": …, "kod": 0}.
+
+Çıkış kodları: sensei-duyur'unkiler (0 kabul edildi, 1 hata, 2 geçersiz girdi, 3 ekran servisi çalışmıyor) ve
+maestro-ajan'ınkiler (72 SENSEI ajanı yok ya da belirsiz, 74 çevrimdışı, 76 zaman aşımı); 2 kullanım hatası (hiçbir şey
+gönderilmez); 127 SENSEI'de sensei-duyur yok (cihaz tarafı kurulmamış).
+"""
+import argparse
+import os
+import re
+import sys
+
+_BURA = os.path.dirname(os.path.realpath(__file__))
+for _d in (os.path.join(_BURA, "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "sensei_kopru.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+import sensei_kopru as sk  # noqa: E402
+
+SIDDETLER = ("bilgi", "uyari", "kritik")
+METIN_EN_COK = 400
+KAYNAK_RE = re.compile(r"[a-z0-9][a-z0-9_.-]{0,23}")
+ZAMAN_ASIMI = 30
+
+
+def metin_denetle(metin):
+    m = sk.metin_denetle(metin, METIN_EN_COK, "metin")
+    if not all(c.isprintable() for c in m):             # SENSEI'deki dogrula ile aynı: basılamayan (ör. U+00A0) reddedilir
+        raise sk.Hata(sk.CIKIS_KULLANIM, "metinde basılamayan karakter var")
+    return m
+
+
+def uzak_komut(a):
+    if a.siddet not in SIDDETLER:
+        raise sk.Hata(sk.CIKIS_KULLANIM, "--siddet şunlardan biri olmalı: " + ", ".join(SIDDETLER))
+    m = metin_denetle(a.metin)
+    p = ["sensei-duyur", "--siddet", a.siddet]
+    if a.sure is not None:
+        p += ["--sure", sk.tam_sayi(a.sure, "--sure", 3, 600)]
+    if a.kaynak:
+        if not KAYNAK_RE.fullmatch(a.kaynak):
+            raise sk.Hata(sk.CIKIS_KULLANIM, "--kaynak küçük harf/rakam/._- ve en çok 24 karakter olmalı (ör. zabbix)")
+        p += ["--kaynak", a.kaynak]
+    p += ["--json", "--", sk.b64_arg(m)]
+    return " ".join(p), ZAMAN_ASIMI
+
+
+def ayristirici():
+    p = argparse.ArgumentParser(prog="maestro-sensei-duyur", description=__doc__.split("\n\n")[0],
+                                epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("metin", help="duyuru metni (1..400 karakter, tek satır; tire ile başlıyorsa önüne -- koyun)")
+    p.add_argument("--siddet", required=True, choices=SIDDETLER)
+    p.add_argument("--sure", help="bilgi/uyari görünme süresi, sn (3..600)")
+    p.add_argument("--kaynak", default="", help="kaynak adı (ör. zabbix); ekranın üst şeridinde görünür")
+    p.add_argument("--kuru", action="store_true", help="SENSEI'ye gönderme; gidecek komutu yaz")
+    return p
+
+
+def ana(argv=None, calistir=None, cikis=None, hata_cikis=None):
+    import subprocess
+    return sk.ana_calistir("maestro-sensei-duyur", "sensei-duyur", uzak_komut, argv, ayristirici(),
+                           calistir=calistir or subprocess.run, cikis=cikis or sys.stdout, hata_cikis=hata_cikis or sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.exit(ana())

@@ -1,0 +1,321 @@
+{
+  "gecmis": 64,
+  "olculer": {
+    "cpu": 24,
+    "konsol": true,
+    "yuk": 0.24,
+    "sicaklik": 48,
+    "bellek": {
+      "bos": 4096,
+      "toplam": 8192
+    },
+    "disk": {
+      "bos": 80,
+      "toplam": 120
+    },
+    "servis": {
+      "maestro-panel": "active"
+    },
+    "yedek": {},
+    "zaman": "12:00",
+    "tarih": "15 Aralık",
+    "calisma_sn": 7200
+  },
+  "olaylar": [
+    {
+      "t": "kullanici",
+      "metin": "Durumu özetler misin?"
+    },
+    {
+      "t": "delta",
+      "metin": "Ölçüleri aldım."
+    },
+    {
+      "t": "delta",
+      "metin": " İşler tamamlandı."
+    },
+    {
+      "t": "arac",
+      "id": "a",
+      "ad": "Oku",
+      "ozet": "Örnek rapor"
+    },
+    {
+      "t": "arac",
+      "id": "b",
+      "ajan": true,
+      "tur": "kesif",
+      "ozet": "Örnek keşif"
+    },
+    {
+      "t": "orkestra",
+      "uyeler": [
+        {
+          "ad": "sensei",
+          "etiket": "SENSEI"
+        }
+      ],
+      "suren": []
+    },
+    {
+      "t": "sifirlandi"
+    },
+    {
+      "t": "orkestra",
+      "uyeler": [
+        {
+          "ad": "sensei",
+          "etiket": "SENSEI"
+        }
+      ],
+      "suren": [
+        {
+          "id": "0",
+          "tur": "kesif",
+          "ozet": "Durum"
+        }
+      ]
+    },
+    {
+      "t": "orkestra",
+      "uyeler": [
+        {
+          "ad": "sensei",
+          "etiket": "SENSEI"
+        }
+      ],
+      "suren": [
+        {
+          "id": "0",
+          "tur": "kesif",
+          "ozet": "Durum"
+        },
+        {
+          "id": "1",
+          "tur": "kesif",
+          "ozet": "Durum"
+        },
+        {
+          "id": "2",
+          "tur": "kesif",
+          "ozet": "Durum"
+        }
+      ]
+    },
+    {
+      "t": "arac_sonuc",
+      "id": "a"
+    },
+    {
+      "t": "bitti",
+      "sure": 2
+    },
+    {
+      "t": "erisim",
+      "dogrulandi": false,
+      "neden": "önizleme"
+    },
+    {
+      "t": "onay",
+      "id": "0",
+      "arac": "Örnek işlem",
+      "komut": "örnek",
+      "oto": false
+    },
+    {
+      "t": "onay_sonuc",
+      "id": "0",
+      "karar": "izin"
+    },
+    {
+      "t": "onay",
+      "id": "1",
+      "arac": "Örnek işlem",
+      "komut": "örnek",
+      "oto": true
+    },
+    {
+      "t": "onay_sonuc",
+      "id": "1",
+      "karar": "oto"
+    },
+    {
+      "t": "oto",
+      "acik": true,
+      "kalan": 7200
+    },
+    {
+      "t": "ekart",
+      "k": {
+        "id": "K-1",
+        "an": "2026-12-01",
+        "tur": "secim",
+        "baslik": "Secim",
+        "durum": "acik",
+        "icerik": {
+          "soru": "Hangi özeti açayım?",
+          "secenekler": [
+            {
+              "e": "Bugün"
+            },
+            {
+              "e": "Bu hafta"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "t": "ekart",
+      "k": {
+        "id": "K-2",
+        "an": "2026-12-01",
+        "tur": "oneri",
+        "baslik": "Oneri",
+        "durum": "acik",
+        "icerik": {
+          "cipler": [
+            "Kısalt",
+            "Ayrıntıları göster"
+          ]
+        }
+      }
+    },
+    {
+      "t": "ekart",
+      "k": {
+        "id": "K-3",
+        "an": "2026-12-01",
+        "tur": "bekle",
+        "baslik": "Bekle",
+        "durum": "acik",
+        "icerik": {
+          "baslik": "Önizlemeyi kontrol et",
+          "tamam": "Kontrol ettim"
+        }
+      }
+    },
+    {
+      "t": "ekart",
+      "k": {
+        "id": "K-4",
+        "an": "2026-12-01",
+        "tur": "taslak",
+        "baslik": "Taslak",
+        "durum": "acik",
+        "icerik": {
+          "tid": "t_0000000001",
+          "konu": "Örnek taslak",
+          "govde_kisa": "Haftalık özet hazır.",
+          "cipler": [
+            "Kısalt"
+          ]
+        }
+      }
+    },
+    {
+      "t": "gorev_liste",
+      "gorevler": [
+        {
+          "id": "G-1",
+          "baslik": "Örnek görev",
+          "durum": "suruyor"
+        }
+      ]
+    },
+    {
+      "t": "bekleyenler",
+      "toplam": 1,
+      "metin": "Bir onay bekliyor",
+      "yayin": true
+    },
+    {
+      "t": "kullanim",
+      "pencereler": {
+        "5h": {
+          "oran": 0.34
+        }
+      }
+    },
+    {
+      "t": "yedek",
+      "mod": "api",
+      "bugun": 0.1,
+      "ay": 1.2
+    },
+    {
+      "t": "sirada",
+      "cid": "ornek"
+    },
+    {
+      "t": "sira_iptal",
+      "cid": "ornek",
+      "durum": "iptal"
+    },
+    {
+      "t": "dur",
+      "cid": "ornek",
+      "durum": "bos"
+    },
+    {
+      "t": "hata",
+      "metin": "Örnek bağlantı hatası"
+    },
+    {
+      "t": "masa_ses_ucu",
+      "kip": "konsol",
+      "hedef": "televizyon",
+      "ad": "Salon"
+    },
+    {
+      "t": "masa_kapi",
+      "kip": "konsol",
+      "kapali": true,
+      "kalan_ms": 2000
+    },
+    {
+      "t": "masa_etkin_uc",
+      "kip": "konsol",
+      "acik": true,
+      "ben": false,
+      "ad": "Salon"
+    },
+    {
+      "t": "parti",
+      "acik": true,
+      "parcalar": [
+        {
+          "ad": "Örnek",
+          "kaynak": "muzik/parti/ornek.wav"
+        }
+      ]
+    },
+    {
+      "t": "parti",
+      "acik": false
+    },
+    {
+      "t": "pencere_ac",
+      "p": {
+        "id": "p1",
+        "tur": "metin",
+        "baslik": "Örnek gösterim",
+        "metin": "Örnek içerik"
+      }
+    },
+    {
+      "t": "posta_ac",
+      "p": {
+        "tid": "t_0000000001",
+        "konu": "Örnek taslak",
+        "durum": "bekliyor",
+        "ozet": "Önizleme"
+      }
+    },
+    {
+      "t": "posta_durum",
+      "tid": "t_0000000001",
+      "durum": "gonderildi"
+    }
+  ]
+}

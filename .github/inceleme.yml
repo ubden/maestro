@@ -1,0 +1,28 @@
+# PR inceleme botunun ayarı. Ana daldan okunur: PR bu dosyayı kendi lehine değiştiremez.
+# Biçim: üst düzey anahtar → tek satırlık liste ya da bir düzey eşlem (küçük ayrıştırıcı: .github/ubden-inceleme/ortak.mjs, ymlOku).
+
+yoksay: ["cikti/**"]
+
+# Derin inceleme: panelin sunucu kodu, güncelleyici ve kurulum haritası, sistem birimleri, yönetici araçları, Go kodu,
+# sürüm imzası, televizyon uygulaması, cihaz yazılımı, posta köprüsü, iş akışları ve bu kuralların kendisi.
+derin_yollar: ["sunucu/pi/panel/*.py", "sunucu/pi/lib/**", "sunucu/pi/kurulum-haritasi.json", "sunucu/pi/sbin/**", "sunucu/pi/systemd/**", "sunucu/pi/bin/**", "sunucu/pi/slack/**", "sunucu/kurulum/**", "sunucu/posta/**", "sunucu/merkez/**", "sunucu/cmd/**", "ajan/**", "masatunel/**", "protokol/**", "surum/**", "araclar/**", "tv/**", "sensei/**", ".github/**"]
+
+birlestir:
+  # Kusursuz inceleme (onay, güven 5/5, açık bulgu yok, bütün denetimler yeşil) kendiliğinden birleşir; derin seviyede de.
+  etkin: true
+  derin: true
+  # Yalnız bu yazarların PR'ı kendiliğinden birleşir ve dalı güncellenir. Alan silinirse hiç kimseninki birleşmez.
+  yazarlar: ["ubden", "ubden-ekip[bot]"]
+  # Görev numarası (ön ek-numara) taşıyan PR, `ubden/engine-onay` commit durumu yeşil olmadan birleşmez; durum hiç yoksa bot bekler.
+  # Değer numaranın ön ekidir; ön ek yazılmazsa numara aranamaz ve hiçbir PR kendiliğinden birleşmez.
+  engine_onay: UBD
+  # Uygulama botunun açtığı PR'da görev numarası yoksa birleşmez (numara yazılmayarak onay atlanamasın).
+  engine_onay_zorunlu: true
+  # Bu yolları değiştiren PR'ı her zaman bir insan birleştirir: güncellemenin güven kökü ve iş akışları. Etiket bunu aşmaz.
+  elle_yollar: ["surum/etiket-imzacilar", "surum/anahtarlar.go", ".github/**"]
+
+# Bir PR'da kendiliğinden yapılan en çok inceleme turu (varsayılan 3, tavan 12); sonrası depo sahibinin `/incele` yorumunu ister.
+sinirlar: {tur: 8}
+
+# Ana dal ilerlediğinde yalnız kesin birleşme çakışmasını PR üzerinde bildir.
+dal_guncelleme: cakisma_uyarisi

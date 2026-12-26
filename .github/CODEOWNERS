@@ -1,0 +1,15 @@
+# Güven sınırına dokunan yollar: bu dosyalar değişince sahibinden inceleme istenir.
+# Birleşmeyi bu dosya durdurmaz; elle birleşen yollar .github/inceleme.yml `birlestir.elle_yollar` içindedir.
+/.github/                                       @ubden
+/surum/etiket-imzacilar                         @ubden
+/surum/anahtarlar.go                            @ubden
+/sunucu/pi/kur.sh                               @ubden
+/sunucu/pi/kurulum-haritasi.json                @ubden
+/sunucu/pi/lib/guncelle.py                      @ubden
+/sunucu/pi/sbin/                                @ubden
+/sunucu/pi/panel/panel.py                       @ubden
+/sunucu/pi/calisma-alani/.claude/settings.json  @ubden
+/LICENSE                                        @ubden
+/NOTICE                                         @ubden
+/TRADEMARKS.md                                  @ubden
+/SECURITY.md                                    @ubden

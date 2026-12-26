@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""maestro-etiket goster [pi | vX.Y.Z]
+| at <ad> --commit <depo>=<40 hane> [--commit ...] [--not DOSYA]:
+Cihaza kurulabilecek sürümü işaretler: verilen commit'e SSH imzalı, açıklamalı etiket koyar ve GitHub'a gönderir. maestro-guncelle
+(imza denetimi açıkken) yalnız böyle etiketli commit'leri kurar; yeni birleşen commit'ler etiketlenene dek "imza bekleyen" kalır.
+
+goster  Hiçbir şey yazmaz. Depo başına son imzalı etiketten beri gelen commit'leri (* işaretli: kurulum haritasını ya da kaynaklarını
+        değiştirir) ve kurulacak dosyaları listeler; çalıştırılacak "at" komutunu commit'leriyle birlikte tam yazar.
+        pi (varsayılan): yalnız kurulum için işaret, pi-YYYYAAGG-N. vX.Y.Z: sürüm.
+at      Etiketi listede görülen TAM commit'e koyar (kısa özet ve "en son" kabul edilmez: arada birleşen iş işaretlenmesin). Commit ana
+        dalın ilk ebeveyn zincirinde ve son imzalı etiketin ilerisinde olmalı, haritası geçerli olmalı. vX.Y.Z ayrıca not dosyası
+        ister (--not) ve en büyük sürümden büyük olmalı. Bütün depoların etiketi önce imzalanır ve doğrulanır, sonra gönderilir; biri
+        doğrulanmazsa hiçbiri gönderilmez. Yeniden çalıştırmak güvenlidir: aynı commit'teki geçerli etiket atlanır.
+        Her çağrısı sahibinin onayını ister.
+
+Etiketler geçici bir kopyada hazırlanır; ~/depolar ve cihazdaki dosyalar değişmez. Depolar ve imza anahtarının adı cihazın ayarından okunur.
+Çıkış: 0 tamam, 2 hata."""
+import argparse
+import os
+import re
+import shutil
+import sys
+import tempfile
+import time
+
+for _d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "guncelle.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+
+import ayar  # noqa: E402
+import guncelle as g  # noqa: E402
+
+ANAHTAR_AYARI = "MAESTRO_ETIKET_ANAHTARI"                # yalnız ops.env'den (ortamdan değil): imza anahtarının kasadaki kaydı
+ANAHTAR_RE = re.compile(r"[a-z0-9][a-z0-9-]*(?:@[a-z0-9-]+)?/[A-Za-z0-9][A-Za-z0-9._-]*")
+COMMIT_RE = re.compile(r"([a-z0-9][a-z0-9-]{0,39})=([0-9a-f]{40})")
+SURUM_RE = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
+LISTE_EN_COK = 60
+SECRET = "/usr/local/bin/maestro-secret"                 # adıyla değil mutlak yolla: PATH'teki başka bir dosya anahtarı almasın
+GECICI_KOK = "/tmp"                                      # maestro-git'in kabul ettiği klon köklerinden
+
+
+class EtiketHatasi(g.GuncelleHatasi):
+    pass
+
+
+def temiz(s):
+    """Commit iletisi ve dosya adı başkasının metnidir: uçbirim denetim karakterleri atılır."""
+    return "".join(c if c.isprintable() else "?" for c in s)
+
+
+class Depo:
+    """Bir deponun geçici kopyası ve etiket durumu."""
+
+    def __init__(self, o, ad, kok):
+        self.o, self.ad, self.yol = o, ad, os.path.join(kok, ad)
+        g.ag_calistir(o, ad, list(g.KLON_IMZALI) + [o.depolar[ad]["url"], self.yol], 1800, "klonlanamadı", ":klon")
+        g.ag_calistir(o, ad, ["-C", self.yol] + list(g.CEK_IMZALI), 900, "etiketleri çekilemedi", ":cekim")
+        self.zincir = self.git("rev-list", "--first-parent", "--max-count=%d" % g.ZINCIR_EN_COK, g.UZAK_UC, "--").split()
+        self.etiketler = self.git("tag", "--list").split()
+        self.son = g.imzali_uc(o, ad, self.yol)          # (etiket, commit) ya da None
+
+    def git(self, *args):
+        return self.o.komut(g.yerel_git(self.o, self.yol) + list(args), 120, "%s: git %s başarısız" % (self.ad, args[0]))[1]
+
+    def en_buyuk_surum(self):
+        return max((tuple(map(int, m.groups())) for m in map(SURUM_RE.fullmatch, self.etiketler) if m), default=(0, 0, 0))
+
+    def nesne(self, etiket):
+        return self.git("rev-parse", "refs/tags/" + etiket).strip()
+
+    def gecerli(self, etiket, commit):
+        """Etiket tam bu commit'i mi gösteriyor ve cihazın güvendiği bir anahtarla mı imzalı (güncelleyicinin kendi denetimiyle)."""
+        ham = self.git("cat-file", "-p", self.nesne(etiket)).split("\n")
+        return (self.git("cat-file", "-t", self.nesne(etiket)).strip() == "tag" and ham[0] == "object " + commit and ham[1] == "type commit"
+                and ham[2] == "tag " + etiket and g.imza_gecerli(self.o, self.yol, self.nesne(etiket)))
+
+
+def goster(o, depolar, tur):
+    bugun = time.strftime("%Y%m%d", time.localtime(o.simdi()))
+    surum = None if tur == "pi" else tur
+    secilen = []
+    for d in depolar:
+        uc = d.zincir[0]
+        o.yaz("%s · son imzalı etiket: %s" % (d.ad, "%s (%s)" % (d.son[0], d.son[1][:7]) if d.son else "yok"))
+        yollar = g.seyrek_klasorler(g.harita_commitden(o, d.ad, d.yol, uc), d.ad) + [g.harita_yolu(d.ad)]
+        aralik = "%s..%s" % (d.son[1], uc) if d.son else uc
+        yeni = [s for s in d.git("log", "--first-parent", "--format=%H %s", aralik, "--").split("\n") if s]
+        ilgili = set(d.git("log", "--first-parent", "--format=%H", aralik, "--", *yollar).split())
+        if not yeni:
+            o.yaz("  yeni commit yok")
+        else:
+            o.yaz("  yeni commit: %d (kurulumu değiştiren: %d)" % (len(yeni), len(ilgili)))
+            for s in yeni[:LISTE_EN_COK]:
+                o.yaz("  %s %s %s" % ("*" if s[:40] in ilgili else " ", s[:7], temiz(s[41:])[:140]))
+            if len(yeni) > LISTE_EN_COK:
+                o.yaz("    ... %d commit daha" % (len(yeni) - LISTE_EN_COK))
+        if d.son and ilgili:
+            dosyalar = [x for x in d.git("diff", "--name-only", "-z", d.son[1], uc, "--", *yollar).split("\0") if x]
+            o.yaz("  kurulumu ilgilendiren dosya: %d" % len(dosyalar))
+            for x in dosyalar[:LISTE_EN_COK]:
+                o.yaz("    %s" % temiz(x))
+            if len(dosyalar) > LISTE_EN_COK:
+                o.yaz("    ... %d dosya daha" % (len(dosyalar) - LISTE_EN_COK))
+            o.yaz("  %s/compare/%s...%s" % (o.depolar[d.ad]["url"], d.son[1][:12], uc[:12]))
+        if (d.ad == g.ACIK_DEPO) if surum else (ilgili or not d.son):
+            secilen.append(d)
+    if not secilen:
+        o.yaz("Etiketlenecek bir şey yok: cihaza kurulacak yeni commit yok.")
+        return g.TAMAM
+    ad = surum
+    if not ad:
+        n = [int(m.group(1)) for d in depolar for m in (re.fullmatch("pi-%s-(\\d{1,3})" % bugun, e) for e in d.etiketler) if m]
+        ad = "pi-%s-%d" % (bugun, max(n, default=0) + 1)
+    o.yaz("Bu listeyi etiketlemek için (tek onay kartı):\n  maestro-etiket at %s %s%s"
+          % (ad, " ".join("--commit %s=%s" % (d.ad, d.zincir[0]) for d in secilen), " --not <sürüm notu dosyası>" if surum else ""))
+    return g.TAMAM
+
+
+def denetle(o, d, ad, commit):
+    """Etiketlenebilir mi. Döner: True (imzalanacak) ya da False (aynı commit'te geçerli etiket zaten var)."""
+    if ad in d.etiketler:
+        if d.gecerli(ad, commit):
+            return False
+        raise EtiketHatasi("%s: %s etiketi zaten var ve bu commit'i gösteren geçerli bir imzalı etiket değil; hiçbir şey gönderilmedi. Yeni bir ad "
+                           "seçin (gönderilmiş etiketin yeri değiştirilmez)" % (d.ad, ad))
+    if commit not in d.zincir:
+        raise EtiketHatasi("%s: %s ana dalın ilk ebeveyn zincirinde değil; hiçbir şey imzalanmadı" % (d.ad, commit[:12]))
+    if d.son:
+        yeni, eski = d.zincir.index(commit), d.zincir.index(d.son[1])
+        # Aynı commit'e yalnız pi etiketinden sonra sürüm etiketi konabilir (denenmiş hâl sürüm oluyor)
+        if yeni > eski or (yeni == eski and not (SURUM_RE.fullmatch(ad) and d.son[0].startswith("pi-"))):
+            raise EtiketHatasi("%s: %s son imzalı etiketin (%s, %s) ilerisinde değil; hiçbir şey imzalanmadı" % (d.ad, commit[:12], d.son[0], d.son[1][:7]))
+    m = SURUM_RE.fullmatch(ad)
+    if m and tuple(map(int, m.groups())) <= d.en_buyuk_surum():
+        raise EtiketHatasi("%s: %s var olan en büyük sürümden (v%d.%d.%d) büyük değil" % ((d.ad, ad) + d.en_buyuk_surum()))
+    g.harita_commitden(o, d.ad, d.yol, commit)           # haritası geçersiz sürüm kurulamaz: işaretlenmesin
+    return True
+
+
+def at(o, depolar, ad, commitler, not_metni, kok):
+    ref = ayar.ops_oku(o.fs(ayar.OPS)).get(ANAHTAR_AYARI, "")
+    if not ANAHTAR_RE.fullmatch(ref):
+        raise EtiketHatasi("imza anahtarının kaydı tanımlı değil (%s: %s=<proje>/<anahtar adı>)" % (ayar.OPS, ANAHTAR_AYARI))
+    ileti = os.path.join(kok, "ileti")
+    with open(ileti, "w", encoding="utf-8", newline="\n") as f:
+        f.write(not_metni or ad + "\n")
+    imzalanacak = []
+    for d in depolar:
+        if denetle(o, d, ad, commitler[d.ad]):
+            imzalanacak.append(d)
+        else:
+            o.yaz("%s: %s zaten %s üzerinde ve geçerli; atlandı" % (d.ad, ad, commitler[d.ad][:7]))
+    for d in imzalanacak:
+        kod, cikti, err = o.komut([SECRET, "with-key", ref, "--"] + o.git_yerel + list(g.YEREL_ONEK)
+                                  + ["-c", "gpg.format=ssh", "-c", "gpg.ssh.program=ssh-keygen", "-c", "user.signingkey={key}",
+                                     "-c", "user.name=maestro", "-c", "user.email=maestro@localhost", "-C", d.yol,
+                                     "tag", "-s", "--cleanup=whitespace", "-F", ileti, ad, commitler[d.ad]], 180)
+        if kod != 0:
+            raise EtiketHatasi("%s: etiket imzalanamadı; hiçbir şey gönderilmedi: %s" % (d.ad, (err + cikti).strip()[-300:] or "çıkış %s" % kod))
+        if not d.gecerli(ad, commitler[d.ad]):
+            d.git("tag", "-d", ad)
+            raise EtiketHatasi("%s: yeni etiket cihazın imzacılar listesiyle (%s) doğrulanmadı; hiçbir şey gönderilmedi. Anahtar (%s) ile liste "
+                               "birbirini tutmuyor" % (d.ad, g.IMZACILAR, ANAHTAR_AYARI))
+    for i, d in enumerate(imzalanacak):
+        kod, cikti, err = o.komut(list(o.git) + ["-C", d.yol, "push", "origin", "refs/tags/" + ad], 300)
+        if kod != 0:
+            raise EtiketHatasi("%s: %s gönderilemedi: %s. Gönderilen depolar: %s. Aynı komutu yeniden çalıştırmak güvenlidir"
+                               % (d.ad, ad, (err + cikti).strip()[-300:] or "çıkış %s" % kod, ", ".join(x.ad for x in imzalanacak[:i]) or "yok"))
+        o.yaz("%s: %s → %s imzalandı, doğrulandı, gönderildi" % (d.ad, ad, commitler[d.ad][:7]))
+    o.yaz("Tamam. Kurmak için: maestro-guncelle uygula")
+    return g.TAMAM
+
+
+def argumanlar(argv):
+    a = argparse.ArgumentParser(prog="maestro-etiket", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    alt = a.add_subparsers(dest="komut", required=True)
+    p = alt.add_parser("goster", help="yazmaz: etiketlenmemiş commit'ler, dosyalar ve çalıştırılacak tam komut")
+    p.add_argument("tur", nargs="?", default="pi", metavar="pi|vX.Y.Z")
+    p = alt.add_parser("at", help="imzalı etiketi koyar ve gönderir (sahibinin onayıyla)")
+    p.add_argument("ad")
+    p.add_argument("--commit", action="append", required=True, metavar="DEPO=SHA", help="tam 40 haneli commit; depo başına bir kez")
+    p.add_argument("--not", dest="not_dosyasi", metavar="DOSYA", help="sürüm notu (vX.Y.Z için zorunlu)")
+    s = a.parse_args(argv)
+    if s.komut == "goster":
+        if s.tur != "pi" and not SURUM_RE.fullmatch(s.tur):
+            a.error("goster pi ya da vX.Y.Z ister")
+        return s
+    if not g.ETIKET_RE.fullmatch(s.ad):
+        a.error("etiket adı vX.Y.Z ya da pi-YYYYAAGG-N olmalı")
+    eslesme = [COMMIT_RE.fullmatch(c) for c in s.commit]
+    s.commitler = dict(m.groups() for m in eslesme if m)
+    if not all(eslesme) or len(s.commitler) != len(s.commit):
+        a.error("--commit <depo>=<40 hane> biçiminde ve depo başına bir kez verilir (tam komut: maestro-etiket goster)")
+    if s.ad.startswith("v") and not s.not_dosyasi:
+        a.error("sürüm etiketi --not DOSYA ister")
+    return s
+
+
+def ana(argv=None, ortam=None):
+    s = argumanlar(sys.argv[1:] if argv is None else argv)
+    if ortam is None and os.name == "posix":
+        g.ortami_sabitle()
+    o = ortam or g.Ortam()
+    kok = None
+    try:
+        not_metni = None
+        if s.komut == "at" and s.not_dosyasi:
+            try:
+                with open(s.not_dosyasi, encoding="utf-8") as f:
+                    not_metni = f.read()
+            except (OSError, ValueError) as e:
+                raise EtiketHatasi("sürüm notu okunamadı (%s)" % e)
+            if not not_metni.strip():
+                raise EtiketHatasi("sürüm notu boş")
+        g.imzacilar_oku(o)                               # imzacılar listesi olmadan etiketin geçerliliği söylenemez
+        adlar = list(o.depolar)
+        if s.komut == "at":
+            yabanci = sorted(set(s.commitler) - set(adlar))
+            if yabanci:
+                raise EtiketHatasi("tanımlı olmayan depo: %s (tanımlı: %s)" % (", ".join(yabanci), ", ".join(adlar)))
+            adlar = [a for a in adlar if a in s.commitler]
+        kok = tempfile.mkdtemp(prefix="maestro-etiket-", dir=o.fs(GECICI_KOK))
+        depolar = [Depo(o, ad, kok) for ad in adlar]
+        return goster(o, depolar, s.tur) if s.komut == "goster" else at(o, depolar, s.ad, s.commitler, not_metni, kok)
+    except g.GuncelleHatasi as e:
+        o.yaz("HATA: %s" % e)
+        return g.HATA
+    finally:
+        if kok:
+            shutil.rmtree(kok, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(ana())

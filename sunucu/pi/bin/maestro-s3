@@ -1,0 +1,85 @@
+#!/usr/bin/python3 -I
+# -*- coding: utf-8 -*-
+"""maestro-s3: nesne depolama (S3) kovalarına erişim; kimlikler çalışma anında çözülür, diske yazılmaz.
+
+Kullanım: maestro-s3 <profil> <aws komutu>      profiller: maestro-s3 liste
+  maestro-s3 varsayilan s3 ls s3://kova/ --human-readable
+  maestro-s3 varsayilan s3 cp s3://kova/yol/dosya /tmp/dosya
+  maestro-s3 varsayilan s3api list-buckets
+`varsayilan` cihazın kendi deposudur (`s3` kümesi). Öteki profiller /usr/local/lib/maestro/s3-profiller.json dosyasındadır:
+  {"profiller": {"<ad>": {"erisim": "<başvuru>", "gizli": "<başvuru>", "uc" ya da "uc_basvuru", "bolge" ya da "bolge_basvuru", "not"}}}
+Okuma (ls, cp kovadan yerele, head-object) serbest; yükleme, silme (rm, rb), sync ve taşıma değişikliktir: önce patrona göster.
+`liste` ve yardım (TEK argüman -h ya da --help) kimlik çözmez, aws çalıştırmaz.
+aws yalnız root'un yazdığı yerden çalışır (/usr/local/bin, /usr/bin; Debian: sudo apt install awscli): anahtarı gören program ev
+dizininden seçilmez. Ev dizini de gösterilmez (HOME=/nonexistent): oradaki aws ayarı, takma adlar (~/.aws/cli/alias) ve Python
+paketleri okunmaz.
+"""
+import json
+import os
+import sys
+
+for d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(d, "ayar.py")):
+        sys.path.insert(0, os.path.abspath(d))
+        break
+import ayar  # noqa: E402
+
+PROFILLER = "/usr/local/lib/maestro/s3-profiller.json"
+KABUK = """U="${S3_UC:-$1}"; [ -n "${AWS_DEFAULT_REGION:-}" ] || export AWS_DEFAULT_REGION="$2"; shift 2
+case "$U" in http*) ;; *) U="https://$U" ;; esac
+export AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required AWS_EC2_METADATA_DISABLED=true
+unset PYTHONPATH PYTHONHOME PYTHONSTARTUP
+export HOME=/nonexistent PYTHONNOUSERSITE=1 AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null
+[ ! -x /usr/local/bin/aws ] || exec /usr/local/bin/aws --endpoint-url "$U" "$@"
+[ -x /usr/bin/aws ] || { echo "aws yok: sudo apt install awscli" >&2; exit 127; }
+exec /usr/bin/aws --endpoint-url "$U" "$@\""""
+
+
+def profiller():
+    """{ad: tanım} s3-profiller.json'dan; dosya yoksa boş."""
+    try:
+        with open(PROFILLER, encoding="utf-8") as f:
+            return dict(json.load(f)["profiller"])
+    except FileNotFoundError:
+        return {}
+
+
+def komut(ad, tanim, argv):
+    """Profilin argv listesi. tanim None: cihazın kendi deposu (s3 kümesi; kapalıysa ayar.KumeKapali)."""
+    kabuk = lambda uc, bolge: ["/bin/sh", "-c", KABUK, "sh", uc, bolge] + argv   # noqa: E731
+    if tanim is None:
+        return ayar.sir_komutu("s3", kabuk(ayar.al("MAESTRO_S3_ENDPOINT", ""), ayar.al("MAESTRO_S3_REGION", "") or "us-east-1"))
+    sir = [("AWS_ACCESS_KEY_ID", tanim["erisim"]), ("AWS_SECRET_ACCESS_KEY", tanim["gizli"])]
+    sir += [(a, tanim[k]) for a, k in (("S3_UC", "uc_basvuru"), ("AWS_DEFAULT_REGION", "bolge_basvuru")) if tanim.get(k)]
+    return [ayar.SECRET, "run"] + [x for a, r in sir for x in ("--env", "%s=%s" % (a, r))] + ["--"] + kabuk(tanim.get("uc") or "", tanim.get("bolge") or "")
+
+
+def ana(argv):
+    ad, argv = (argv[0], argv[1:]) if argv else ("liste", [])
+    if ad in ("-h", "--help") and not argv:
+        print(__doc__)
+        return 0
+    if ad in ("", "liste"):
+        adlar = ["%s (%s)" % (k, v.get("not") or "s3-profiller.json") for k, v in profiller().items()]
+        if not ayar.kume_neden("s3"):
+            adlar.append("varsayilan (bu cihazın deposu: %s)" % ayar.al("MAESTRO_S3_BUCKET", ""))
+        print("profiller: " + (" | ".join(adlar) or "yok (%s)" % ayar.kume_neden("s3")))
+        print("kullanim: maestro-s3 <profil> s3 ls | s3 cp ... | s3api ...")
+        return 0
+    tanim = None if ad == "varsayilan" else profiller().get(ad)
+    if tanim is None and ad != "varsayilan":
+        print("Bilinmeyen profil: %s (maestro-s3 liste)" % ad, file=sys.stderr)
+        return 1
+    if not argv:
+        print("aws komutu gerekli, ornek: maestro-s3 %s s3 ls" % ad, file=sys.stderr)
+        return 1
+    try:
+        tam = komut(ad, tanim, argv)
+    except ayar.KumeKapali as h:
+        print(h, file=sys.stderr)
+        return ayar.KAPALI_KOD
+    os.execv(tam[0], tam)
+
+
+if __name__ == "__main__":
+    sys.exit(ana(sys.argv[1:]))

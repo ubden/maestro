@@ -1,0 +1,9 @@
+[Unit]
+Description=Maestro: Claude abonelik anahtarini kasadan yenile
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/maestro-claude-anahtar
+# 78: anahtarin yeri ayarli degil (claude.env elle yazilir ya da hic yoktur)
+SuccessExitStatus=78

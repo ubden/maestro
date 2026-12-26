@@ -1,0 +1,366 @@
+#!/bin/sh
+# Root olarak calisir (sudoers ile yalniz bu betik parolasiz): kimligi root'a ozel dosyadan okur, sonra yetkiyi birakip yardimciyi
+# Maestro'nun kullanicisi olarak calistirir. Boylece kimlik dosyalari o kullanici tarafindan okunamaz.
+#   api | secret       kasa yardimcilari (~/.claude/bin/api.mjs, infisical.mjs)
+#   gh | git           GitHub App kimligi (asagida)
+#   hafiza | zabbix    sirlari kumelerinden (s3, zabbix) alan iki komut
+# Dosyalar: ops.env (cihaz ayarlari, herkes okur), infisical.env (kasanin kimligi) ve gizli.env (kasasiz kurulumun sirlari); son
+# ikisi root:root 0600. Kapali ya da eksik ayarda tek satir neden ve cikis 78.
+set -eu
+[ "$(id -u)" = 0 ] || { echo "maestro-kimlikli root olarak calismali" >&2; exit 1; }
+arac="${1:-}"; shift || true
+case "$arac" in
+  api|secret|gh|git|hafiza|zabbix) ;;
+  *) echo "kullanim: maestro-kimlikli api|secret|gh|git|hafiza|zabbix ..." >&2; exit 2 ;;
+esac
+OPS=/etc/maestro/ops.env
+SIRLAR=/etc/maestro/gizli.env
+KIMLIK=/etc/maestro/infisical.env
+BUYUK=ABCDEFGHIJKLMNOPQRSTUVWXYZ
+KUCUK=abcdefghijklmnopqrstuvwxyz
+RAKAM=0123456789
+BOSLUK=$(printf ' \t\r\v\f')
+BOM=$(printf '\357\273\277')
+nl='
+'
+red() { echo "maestro-kimlikli: $2" >&2; exit "$1"; }
+
+# AD=deger dosyasi `source` EDILMEZ (kabuk kodu calismaz); kurallar ayar.py ops_oku ile AYNI (test_kimlikli_ortam iki okuyucuyu
+# karsilastirir): bos ve # satiri atlanir, ilk = boler, bastaki `export ` atilir, eslesen dis tirnak soyulur, son yazilan gecerli.
+# dosya_oku <dosya> <AD>...: her ad icin d_<AD> (yoksa bos). Yeni surec acmaz.
+dosya_oku() {
+  o_dosya=$1; shift
+  for o_k in "$@"; do eval "d_$o_k="; done
+  [ -r "$o_dosya" ] || return 0
+  o_ilk=1
+  while IFS= read -r o_s || [ -n "$o_s" ]; do
+    [ -z "$o_ilk" ] || { o_s=${o_s#"$BOM"}; o_ilk=; }
+    kirp "$o_s"; o_s=$kirpik
+    case "$o_s" in ''|'#'*) continue ;; *=*) ;; *) continue ;; esac
+    kirp "${o_s%%=*}"; o_k=$kirpik
+    kirp "${o_s#*=}"; o_v=$kirpik
+    case "$o_k" in 'export '*) kirp "${o_k#export }"; o_k=$kirpik ;; esac
+    case "$o_k" in ''|*[!$BUYUK${RAKAM}_]*) continue ;; esac
+    case " $* " in *" $o_k "*) ;; *) continue ;; esac
+    case "$o_v" in \"*\"|\'*\') o_v=${o_v#?}; o_v=${o_v%?} ;; esac
+    eval "d_$o_k=\$o_v"
+  done < "$o_dosya"
+}
+kirp() { kirpik=${1#"${1%%[!$BOSLUK]*}"}; kirpik=${kirpik%"${kirpik##*[!$BOSLUK]}"}; }
+# kume_acik <kalip>: MAESTRO_KUMELER'de var mi (buyuk / kucuk harf ayrimi yok, kalip ikisini de yazar)
+kume_acik() {
+  o_kalan=$d_MAESTRO_KUMELER,
+  while [ -n "$o_kalan" ]; do
+    kirp "${o_kalan%%,*}"; o_kalan=${o_kalan#*,}
+    case "$kirpik" in $1) return 0 ;; esac
+  done
+  return 1
+}
+
+dosya_oku "$OPS" MAESTRO_KULLANICI MAESTRO_KUMELER MAESTRO_SIR_AWS_ACCESS_KEY_ID MAESTRO_SIR_AWS_SECRET_ACCESS_KEY MAESTRO_SIR_ZBX_TOKEN \
+  MAESTRO_GITHUB_HESAPLAR MAESTRO_GITHUB_BOT MAESTRO_SIR_GITHUB_APP_ID MAESTRO_SIR_GITHUB_PRIVATE_KEY MAESTRO_ITME_DENETIMI
+
+# Maestro'nun kullanicisi: ops.env MAESTRO_KULLANICI, yoksa sudo'yu cagiran. Ikisi de doluysa ayni olmalidir: kimlik baska bir
+# kullanicinin surecine verilmez. Ev ve birincil grup hesap kaydindan gelir; root'a dusulmez.
+kul=${d_MAESTRO_KULLANICI:-${SUDO_USER:-}}
+[ -z "${SUDO_USER:-}" ] || [ "$kul" = "$SUDO_USER" ] || red 1 "sudo'yu çağıran ($SUDO_USER) Maestro'nun kullanıcısı değil ($OPS MAESTRO_KULLANICI)"
+case "$kul" in
+  '') red 78 "kullanıcı belli değil: $OPS içinde MAESTRO_KULLANICI yazılmalı" ;;
+  root|[!${KUCUK}_]*|*[!${KUCUK}${RAKAM}_-]*) red 1 "geçersiz kullanıcı adı" ;;
+esac
+[ "${#kul}" -le 32 ] || red 1 "geçersiz kullanıcı adı"
+kayit=$(/usr/bin/env -i /usr/bin/getent passwd "$kul") || red 1 "hesap bulunamadı: $kul"
+IFS=: read -r k_ad k_x k_uid gid k_not ev k_kabuk <<EOF
+$kayit
+EOF
+[ "$k_ad" = "$kul" ] || red 1 "hesap bulunamadı: $kul"
+case "$k_uid:$gid" in :*|*:|*[!$RAKAM:]*|0:*|0[!:]*|*:0*) red 1 "hesap kullanılamaz: $kul" ;; esac
+case "$ev" in /?*) ;; *) red 1 "hesabın ev dizini yok: $kul" ;; esac
+
+# gh ve git: ekibin GitHub App kimligi (ayrinti lib/github-ekip.mjs basligi). Hesaplar, botun adi ve iki sirrin basvurusu ops.env'den
+# okunur, surece EKIP_* ile verilir (cagiranin ortamindan degil). Kasanin kimligi ve App'in ozel anahtari kullanicinin hicbir
+# surecine (ortam, arguman, dosya) girmez. Adimlar:
+#  1) karar: kullanici olarak, kimlik dosyasi okunmadan ve bos ortamla; argumanlari ve depo ayarini denetler, tek satir yazar.
+#     Bu kabuk satirdan yalniz siki kaliba uyan dort degeri alir; kullanicinin baska hicbir girdisi root surece gecmez.
+#     denetle: MAESTRO_ITME_DENETIMI doluysa git'in yazma yetkili belirteci (yalniz push alir) ancak o program 0 ile biterse uretilir.
+#     Program kullanici olarak, belirtecsiz calisir. Takma ad ve bilinmeyen komut 1. adimda reddedilir; oteki komutlarin belirteci okumadir.
+#  2) belirtec: root olarak, / dizininde, bos ortamla (NODE_OPTIONS/NODE_PATH yok) yalniz root'un github-ekip.mjs'i calisir. Sirlar
+#     kasadaysa kasanin kimligi stdin'den gelir, App'in kimligini ve anahtarini kendisi okur; gizli.env'deyse ikisi stdin'den gelir.
+#     Yalniz belirteci yazar; hesabin ops.env'de yazili olmasi burada, root'ta denetlenir. Kapsam okuma, yazma ya da yonetim.
+#     Belirtec gerekmeyen komutta hic calismaz.
+#  3) calistir: kullanici olarak, bos ortamla, bu kabugun COCUGU; belirtec fd 3'ten gecer (arguman ya da ortamla degil).
+#  4) iptal: cocuk nasil biterse bitsin (olagan cikis, sinyal, SIGKILL) ve bu kabuk TERM/INT/HUP/QUIT/USR1/USR2 alsa da
+#     belirteci root iptal eder: yalniz root'un github-ekip.mjs'i, / dizininde, bos ortamla, belirtec stdin'den. Iptal hatasi
+#     yalniz uyaridir. Cocugun cikis kodu ya da sinyali (sudo uzerinden) cagirana oldugu gibi doner; kabuk sinyal aldiysa o sinyalle.
+#     Sinyaller yok sayilmaz (trap ''): yok sayilan sinyal exec edilen cocuklara miras kalirdi.
+EKIP=/usr/local/lib/maestro/github-ekip.mjs
+EKIP_YOL=/usr/local/bin:/usr/bin:/bin
+ekip_red() { red 1 "$1"; }
+ekip_iptal() {
+  # printf kabugun ic komutudur: belirtec hicbir surecin argumaninda ya da ortaminda gorunmez
+  printf '%s\n' "$belirtec" | (cd / && exec env -i PATH="$EKIP_YOL" HOME=/root node "$EKIP" iptal) || :
+}
+ekip_not() { [ -n "$gelen" ] || gelen=$1; }
+# Belirtec opaktir (GitHub 2026: ghs_<APPID>_<JWT>, ~390 karakter, '.' ve '-' icerir). Kural bicimi degil gommeyi korur
+# (heredoc ve printf satiri): github-ekip.mjs BELIRTEC_KALIBI ile AYNI: [A-Za-z0-9._-], ilk karakter harf ya da rakam, 8..2048.
+ekip_belirtec_gecerli() {
+  case "$1" in
+    ''|[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]*) return 1 ;;
+    *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) return 1 ;;
+  esac
+  [ "${#1}" -ge 8 ] && [ "${#1}" -le 2048 ]
+}
+ekip_cik() {
+  # $1: cocugun durumu. Bu kabuk sinyal aldiysa o sinyalle, yoksa cocuk sinyalle bittiyse (128+n) ayni sinyalle cikilir.
+  # Yalniz sonlandiran sinyaller yeniden uretilir (128+n bir cikis kodu da olabilir; STOP/TSTP/TTIN/TTOU kabugu durdururdu).
+  ekip_s=$gelen
+  if [ -z "$ekip_s" ] && [ "$1" -gt 128 ]; then ekip_s=$(kill -l "$1" 2>/dev/null) || ekip_s=; fi
+  case "$ekip_s" in HUP|INT|QUIT|ILL|TRAP|ABRT|BUS|FPE|KILL|USR1|SEGV|USR2|PIPE|ALRM|TERM|XCPU|XFSZ|SYS) ;; *) ekip_s= ;; esac
+  if [ -n "$ekip_s" ]; then
+    trap - "$ekip_s" 2>/dev/null || :
+    kill -s "$ekip_s" $$ 2>/dev/null || :
+  fi
+  exit "$1"
+}
+# App'in kimligi ve ozel anahtari icin belirtec adiminin girdisi (iki satir)
+ekip_girdi() {
+  if [ -n "$ekip_yerel" ]; then
+    dosya_oku "$SIRLAR" "${ekip_app#yerel:}" "${ekip_anahtar#yerel:}"
+    eval "printf '%s\\n%s\\n' \"\$d_${ekip_app#yerel:}\" \"\$d_${ekip_anahtar#yerel:}\""
+  else
+    . "$KIMLIK"
+    printf '%s\n%s\n' "$INFISICAL_UNIVERSAL_AUTH_CLIENT_ID" "$INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET"
+  fi
+}
+ekip() {
+  { kume_acik '[gG][iI][tT][hH][uU][bB]' && [ -n "$d_MAESTRO_GITHUB_HESAPLAR" ]; } ||
+    red 78 "GitHub kimliği ayarlanmamış: $OPS içinde MAESTRO_KUMELER'e 'github' eklenmeli, MAESTRO_GITHUB_HESAPLAR yazılmalı"
+  ekip_app=${d_MAESTRO_SIR_GITHUB_APP_ID:-yerel:GITHUB_APP_ID}
+  ekip_anahtar=${d_MAESTRO_SIR_GITHUB_PRIVATE_KEY:-yerel:GITHUB_PRIVATE_KEY}
+  basvuru_gecerli "$ekip_app" && basvuru_gecerli "$ekip_anahtar" || red 78 "GitHub sırlarının başvurusu geçersiz ($OPS MAESTRO_SIR_GITHUB_*)"
+  ekip_yerel=
+  case "$ekip_app $ekip_anahtar" in
+    yerel:*' 'yerel:*) ekip_yerel=1; ekip_dosya=$SIRLAR ;;
+    yerel:*|*' 'yerel:*) red 78 "GitHub sırlarının ikisi de aynı yerde durmalı (gizli.env ya da kasa)" ;;
+    *) ekip_dosya=$KIMLIK ;;
+  esac
+  karar=$(env -i PATH="$EKIP_YOL" HOME="$ev" USER="$kul" LOGNAME="$kul" EKIP_HESAPLAR="$d_MAESTRO_GITHUB_HESAPLAR" EKIP_BOT="$d_MAESTRO_GITHUB_BOT" \
+    setpriv --reuid="$kul" --regid="$gid" --init-groups -- node "$EKIP" karar "$@")
+  case "$karar" in *"$nl"*) ekip_red "karar satiri gecersiz" ;; esac
+  read -r k_hesap k_belirtec k_kapsam k_depo k_fazla <<EOF
+$karar
+EOF
+  case "$k_hesap" in
+    hesap=|hesap=-*|hesap=*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) ekip_red "karar satiri gecersiz" ;;
+    hesap=*) [ "${#k_hesap}" -le 45 ] || ekip_red "karar satiri gecersiz" ;;
+    *) ekip_red "karar satiri gecersiz" ;;
+  esac
+  case "$k_belirtec" in belirtec=evet|belirtec=hayir) ;; *) ekip_red "karar satiri gecersiz" ;; esac
+  case "$k_kapsam" in kapsam=okuma|kapsam=yazma|kapsam=yonetim) ;; *) ekip_red "karar satiri gecersiz" ;; esac
+  case "$k_depo" in
+    depo=|depo=*[!abcdefghijklmnopqrstuvwxyz0123456789._-]*) ekip_red "karar satiri gecersiz" ;;
+    depo=*) ;;
+    *) ekip_red "karar satiri gecersiz" ;;
+  esac
+  [ -z "$k_fazla" ] || ekip_red "karar satiri gecersiz"
+  # calistir karar satirinin TAMAMINI (kalipla dogrulanmis dort deger) yeniden verdigi kararla karsilastirir
+  if [ "$k_belirtec" = belirtec=hayir ]; then
+    exec env -i PATH="$EKIP_YOL" HOME="$ev" USER="$kul" LOGNAME="$kul" TERM="${TERM:-dumb}" LANG="${LANG:-C.UTF-8}" \
+      EKIP_HESAPLAR="$d_MAESTRO_GITHUB_HESAPLAR" EKIP_BOT="$d_MAESTRO_GITHUB_BOT" \
+      setpriv --reuid="$kul" --regid="$gid" --init-groups -- node "$EKIP" calistir belirtecsiz "$karar" "$@"
+  fi
+  [ -r "$ekip_dosya" ] || red 78 "GitHub sırları okunamadı: $ekip_dosya yok"
+  if [ "$1" = git ] && [ "$k_kapsam" != kapsam=okuma ] && [ -n "$d_MAESTRO_ITME_DENETIMI" ]; then
+    dd=0
+    env -i PATH="$EKIP_YOL" HOME="$ev" USER="$kul" LOGNAME="$kul" LANG="${LANG:-C.UTF-8}" \
+      EKIP_HESAPLAR="$d_MAESTRO_GITHUB_HESAPLAR" EKIP_BOT="$d_MAESTRO_GITHUB_BOT" EKIP_ITME_DENETIMI="$d_MAESTRO_ITME_DENETIMI" \
+      setpriv --reuid="$kul" --regid="$gid" --init-groups -- node "$EKIP" denetle "$@" </dev/null || dd=$?
+    case "$dd" in 0) ;; 1) exit 1 ;; *) ekip_red "itme denetimi tamamlanmadı; itme yapılmadı" ;; esac
+  fi
+  # Belirtec alinirken gelen sinyal not edilir (kabuk o an beklemededir); belirtec alindiysa iptal edilir, ayni sinyalle cikilir.
+  gelen=
+  trap 'gelen=TERM' TERM; trap 'gelen=INT' INT; trap 'gelen=HUP' HUP
+  trap 'gelen=QUIT' QUIT; trap 'gelen=USR1' USR1; trap 'gelen=USR2' USR2
+  bd=0
+  belirtec=$(cd / && ekip_girdi | \
+    env -i PATH="$EKIP_YOL" HOME=/root EKIP_HESAPLAR="$d_MAESTRO_GITHUB_HESAPLAR" EKIP_SIR_APP_ID="$ekip_app" EKIP_SIR_PRIVATE_KEY="$ekip_anahtar" \
+    node "$EKIP" belirtec "${k_hesap#hesap=}" "${k_kapsam#kapsam=}" "${k_depo#depo=}") || bd=$?
+  ekip_belirtec_gecerli "$belirtec" || belirtec=
+  if [ "$bd" -ne 0 ] || [ -z "$belirtec" ]; then
+    [ -z "$gelen" ] || ekip_cik 1
+    ekip_red "GitHub belirteci alinamadi"
+  fi
+  [ -z "$gelen" ] || { ekip_iptal; ekip_cik 1; }
+  # 3. adim arka planda: kabuk sinyali alinca cocuga iletebilsin ve cocuk nasil biterse bitsin iptal edebilsin. Arka plan
+  # komutunun girdisi kendiliginden /dev/null olur; asil girdi fd 4 uzerinden verilir (girdi kapaliysa /dev/null).
+  { command exec 4<&0; } 2>/dev/null || exec 4</dev/null
+  env -i PATH="$EKIP_YOL" HOME="$ev" USER="$kul" LOGNAME="$kul" TERM="${TERM:-dumb}" LANG="${LANG:-C.UTF-8}" \
+    EKIP_HESAPLAR="$d_MAESTRO_GITHUB_HESAPLAR" EKIP_BOT="$d_MAESTRO_GITHUB_BOT" \
+    setpriv --reuid="$kul" --regid="$gid" --init-groups -- node "$EKIP" calistir belirtecli "$karar" "$@" 0<&4 4<&- 3<<EOF &
+$belirtec
+EOF
+  cocuk=$!
+  exec 4<&-
+  kesildi=
+  # TERM/INT/HUP cocuga oldugu gibi; QUIT/USR1/USR2 TERM olarak iletilir: node USR1'de hata ayiklayiciyi acar (127.0.0.1:9229,
+  # Node 20'de kapatma secenegi yok), gh (Go) USR1/USR2'yi yok sayar. Kabuk iptalden sonra yine ALDIGI sinyalle cikar.
+  ekip_ilet() {
+    gelen=$1; kesildi=1
+    case "$1" in TERM|INT|HUP) ekip_c=$1 ;; *) ekip_c=TERM ;; esac
+    kill -s "$ekip_c" "$cocuk" 2>/dev/null || :
+  }
+  trap 'ekip_ilet TERM' TERM; trap 'ekip_ilet INT' INT; trap 'ekip_ilet HUP' HUP
+  trap 'ekip_ilet QUIT' QUIT; trap 'ekip_ilet USR1' USR1; trap 'ekip_ilet USR2' USR2
+  [ -z "$gelen" ] || ekip_ilet "$gelen"
+  while :; do
+    kesildi=
+    wait "$cocuk" && d=0 || d=$?
+    [ -n "$kesildi" ] || break                  # bekleme sinyalle kesilmedi: d cocugun durumudur
+    kill -0 "$cocuk" 2>/dev/null && continue    # cocuk suruyor (ya da henuz toplanmadi): yeniden bekle
+    wait "$cocuk" && d2=0 || d2=$?
+    [ "$d2" -eq 127 ] || d=$d2
+    break
+  done
+  # iptal yarida kesilmesin: sinyal yalniz not edilir (yok sayilmaz; kabuk iptal bitince isler, ilk sinyalle cikar)
+  trap 'ekip_not TERM' TERM; trap 'ekip_not INT' INT; trap 'ekip_not HUP' HUP
+  trap 'ekip_not QUIT' QUIT; trap 'ekip_not USR1' USR1; trap 'ekip_not USR2' USR2
+  ekip_iptal
+  ekip_cik "$d"
+}
+# Basvuru: `yerel:<AD>` (gizli.env satiri) ya da kasa yolu
+basvuru_gecerli() {
+  case "$1" in
+    yerel:[!$BUYUK]*|yerel:|yerel:*[!$BUYUK${RAKAM}_]*) return 1 ;;
+    yerel:*) ;;
+    [!$KUCUK$RAKAM]*|''|*[!$BUYUK$KUCUK${RAKAM}_.@/-]*) return 1 ;;
+  esac
+}
+# secret run seceneklerini ayirir: kac tane yerel ve kasa basvurusu var, --with-identity verildi mi. Kasa yardimcisinin tanimadigi
+# ya da eksik secenegi o reddeder (kasa sayilir).
+ayir() {
+  yerel=; kasa=; kimlikle=
+  while [ "$#" -gt 0 ] && [ "$1" != -- ]; do
+    case "$1" in
+      --env|-e)
+        case "${2-}" in
+          *=yerel:*)
+            case "${2%%=*}" in [!$BUYUK]*|''|*[!$BUYUK${RAKAM}_]*) red 2 "geçersiz ad: --env ${2%%=*}" ;; esac
+            basvuru_gecerli "${2#*=}" || red 2 "geçersiz başvuru: --env $2"
+            yerel="$yerel ${2%%=*}=${2#*=yerel:}" ;;
+          *) kasa=1 ;;
+        esac
+        shift ;;
+      --folder|-f) kasa=1; shift ;;
+      --with-identity) kimlikle=1 ;;
+      *) kasa=1 ;;
+    esac
+    [ "$#" -eq 0 ] || shift
+  done
+  [ "$#" -ge 2 ] || { [ -z "$yerel" ] || red 2 "kullanım: run --env AD=yerel:AD ... -- <komut> [arg...]"; }
+}
+
+kapali() { red 78 "$1 kapalı: $OPS içinde MAESTRO_KUMELER'e '$2' eklenince açılır"; }
+yol=kasa
+betik=$ev/.claude/bin/infisical.mjs
+case "$arac" in
+  gh|git) ekip "$arac" "$@"; exit 1 ;;
+  api) betik=$ev/.claude/bin/api.mjs ;;
+  hafiza)
+    # Basvuru yazili ama kume kapaliysa anahtar yine verilir: hafiza.py durur ve nedenini soyler (kayitlar iki yere bolunmesin)
+    if kume_acik '[sS]3' || [ -n "$d_MAESTRO_SIR_AWS_ACCESS_KEY_ID" ]; then
+      set -- run --env "AWS_ACCESS_KEY_ID=${d_MAESTRO_SIR_AWS_ACCESS_KEY_ID:-yerel:AWS_ACCESS_KEY_ID}" \
+        --env "AWS_SECRET_ACCESS_KEY=${d_MAESTRO_SIR_AWS_SECRET_ACCESS_KEY:-yerel:AWS_SECRET_ACCESS_KEY}" \
+        -- python3 /usr/local/lib/maestro/hafiza.py "$@"
+    else
+      yol=sirsiz; set -- python3 /usr/local/lib/maestro/hafiza.py "$@"
+    fi ;;
+  zabbix)
+    kume_acik '[zZ][aA][bB][bB][iI][xX]' || kapali Zabbix zabbix
+    set -- run --env "ZBX_TOKEN=${d_MAESTRO_SIR_ZBX_TOKEN:-yerel:ZBX_TOKEN}" -- python3 /usr/local/lib/maestro/zabbix.py "$@" ;;
+esac
+
+if [ "$arac" != api ] && [ "$yol" = kasa ] && [ "${1-}" = run ]; then
+  shift; ayir "$@"
+  if [ -n "$yerel" ]; then
+    # Butun basvurular yerelse kasa yardimcisi hic calismaz; yalniz istenen adlar okunur.
+    [ -z "$kasa" ] || red 2 "yerel ve kasa başvuruları birlikte verilemez: sırların hepsi aynı yerde durmalı"
+    [ -z "$kimlikle" ] || red 2 "--with-identity yerel başvuruyla verilemez"
+    [ -r "$SIRLAR" ] || red 78 "yerel sır dosyası yok: $SIRLAR (root:root 0600, her satırda AD=değer)"
+    adlar=; for e in $yerel; do adlar="$adlar ${e#*=}"; done
+    dosya_oku "$SIRLAR" $adlar
+    satirlar=
+    for e in $yerel; do
+      eval "deger=\$d_${e#*=}"
+      [ -n "$deger" ] || red 78 "$SIRLAR içinde ${e#*=} yok"
+      satirlar=$satirlar${e%%=*}=$deger$nl
+    done
+    while [ "$1" != -- ]; do shift; done
+    shift; yol=yerel
+  else
+    set -- run "$@"
+  fi
+fi
+
+# Genel yol (api, secret, hafiza, zabbix): cagiranin ortami TASINMAZ. sudo env_reset'e karsin vekil degiskenlerini birakir (Raspberry
+# Pi OS sudoers env_keep: http_proxy, https_proxy, ftp_proxy, RSYNC_PROXY, no_proxy ve buyuk harflileri); vekil belirtecli istegi
+# (infisical.mjs ve onun calistirdigi komut) baska adrese goturmesin. Kimlik dosyasi okunmadan ONCE ortam /usr/bin/env -i ile
+# bosaltilir; root asamasinda (env -i, sh, setpriv) yalniz sabitler vardir: PATH (sudo secure_path ile ayni), HOME/USER/LOGNAME.
+# Cagirandan gelen zararsiz yerel ayarlar (TERM, COLORTERM, TZ, LANG, LANGUAGE, LC_*) root sureclerine GIRMEZ: "AD=deger" argumani
+# olarak tasinir (bu kabukta unset edilir, env -i de onlarsiz baslar), setpriv'ten SONRA kullanici olarak calisan /usr/bin/env komuta
+# ekler. Root asamasindaki her ikili mutlak yolla (PATH'ten aranmaz). Zincirin her adimi exec'tir: calisma dizini, standart
+# girdi/cikti, cikis kodu ve sinyaller degismez. Kimlik ve yerel sirlar hicbir surecin argumaninda gorunmez.
+#
+# Kasanin kimligi yalniz yardimciya, dosya taniticisiyla (fd 3, iki satir; INFISICAL_KIMLIK_FD=3) verilir: calistirdigi komutun
+# ortaminda da /proc'unda da yoktur (`run --with-identity` disinda). Eski yardimci fd'yi bilmez: kimligi ortamdan alir, komutun
+# onune eklenen `env -u` iki adi siler. Hangisi oldugu yardimcinin metninden anlasilir; ikisi birden verilmez.
+# Yerel sir da fd 3'ten gecer: setpriv'ten SONRA, kullanici olarak calisan kabuk okur, ortama koyar, fd'yi kapatip komuta gecer.
+GENEL_YOL=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+kimlik_fd=
+if [ "$yol" = kasa ]; then
+  [ -r "$KIMLIK" ] || red 78 "kasa kimliği yok: $KIMLIK (sırlar bu cihazdaysa başvuruları yerel:<AD> olmalı)"
+  [ -r "$betik" ] || red 78 "kasa yardımcısı kurulu değil: $betik"
+  if /usr/bin/grep -qs INFISICAL_KIMLIK_FD "$ev/.claude/bin/infisical.mjs"; then
+    kimlik_fd=INFISICAL_KIMLIK_FD=3
+  elif [ "${1-}" = run ] && [ -z "$kimlikle" ]; then
+    say=$#; ek=1
+    for a in "$@"; do
+      set -- "$@" "$a"
+      if [ -n "$ek" ] && [ "$a" = -- ]; then
+        ek=; set -- "$@" /usr/bin/env -u INFISICAL_UNIVERSAL_AUTH_CLIENT_ID -u INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+      fi
+    done
+    shift "$say"
+  fi
+  set -- /usr/bin/node "$betik" "$@"
+fi
+set -- $kimlik_fd ${TERM+"TERM=$TERM"} ${COLORTERM+"COLORTERM=$COLORTERM"} ${TZ+"TZ=$TZ"} ${LANG+"LANG=$LANG"} ${LANGUAGE+"LANGUAGE=$LANGUAGE"} \
+  ${LC_ALL+"LC_ALL=$LC_ALL"} ${LC_CTYPE+"LC_CTYPE=$LC_CTYPE"} ${LC_COLLATE+"LC_COLLATE=$LC_COLLATE"} \
+  ${LC_MESSAGES+"LC_MESSAGES=$LC_MESSAGES"} ${LC_MONETARY+"LC_MONETARY=$LC_MONETARY"} ${LC_NUMERIC+"LC_NUMERIC=$LC_NUMERIC"} \
+  ${LC_TIME+"LC_TIME=$LC_TIME"} "$@"
+unset TERM COLORTERM TZ LANG LANGUAGE LC_ALL LC_CTYPE LC_COLLATE LC_MESSAGES LC_MONETARY LC_NUMERIC LC_TIME LD_PRELOAD LD_LIBRARY_PATH
+case "$yol" in
+  sirsiz)
+    exec /usr/bin/env -i PATH="$GENEL_YOL" HOME="$ev" USER="$kul" LOGNAME="$kul" \
+      /usr/bin/setpriv --reuid="$kul" --regid="$gid" --init-groups -- /usr/bin/env "$@" ;;
+  yerel)
+    exec /usr/bin/env -i PATH="$GENEL_YOL" HOME="$ev" USER="$kul" LOGNAME="$kul" \
+      /usr/bin/setpriv --reuid="$kul" --regid="$gid" --init-groups -- \
+      /bin/sh -c 'while IFS= read -r s; do case "$s" in *=*) export "$s" ;; esac; done <&3; exec 3<&-; exec /usr/bin/env "$@"' \
+      maestro-kimlikli "$@" 3<<EOF
+$satirlar
+EOF
+    ;;
+esac
+# Kimlik dosyasini bos ortamli YENI kabuk okur. Dosyadaki oteki degiskenler (ornegin kasanin adresi) yardimciya ortamla gecer.
+if [ -n "$kimlik_fd" ]; then
+  exec /usr/bin/env -i PATH="$GENEL_YOL" HOME="$ev" USER="$kul" LOGNAME="$kul" /bin/sh -c 'd=$1; shift; set -a; . "$d"; set +a
+i=$INFISICAL_UNIVERSAL_AUTH_CLIENT_ID; s=$INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+unset INFISICAL_UNIVERSAL_AUTH_CLIENT_ID INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+exec /usr/bin/setpriv "$@" 3<<EOF
+$i
+$s
+EOF' maestro-kimlikli "$KIMLIK" --reuid="$kul" --regid="$gid" --init-groups -- /usr/bin/env "$@"
+fi
+exec /usr/bin/env -i PATH="$GENEL_YOL" HOME="$ev" USER="$kul" LOGNAME="$kul" \
+  /bin/sh -c 'd=$1; shift; set -a; . "$d"; set +a; exec /usr/bin/setpriv "$@"' \
+  maestro-kimlikli "$KIMLIK" --reuid="$kul" --regid="$gid" --init-groups -- /usr/bin/env "$@"

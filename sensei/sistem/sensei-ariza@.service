@@ -1,0 +1,16 @@
+# SENSEI arıza kaydı: sensei-ekran / sensei-ses "failed" olunca OnFailure= ile çalışır. RestartMode=direct ile bu,
+# yeniden başlatma sınırının aşılmasıdır (tek çökme buraya gelmez); ileti Result'a göre yazılır (ariza.sh).
+# Günlüğe (journal, sensei-ariza etiketi) ve /run/sensei/ariza dosyasına tek satır JSON yazar. Ağ çağrısı YOK:
+# Maestro dosyayı okur (maestro-ajan calistir --ajan <SENSEI'nin adı> -- 'cat /run/sensei/ariza').
+# Servis kullanıcısıyla çalışır: /run/sensei onun dizini, root oraya yazarsa sembolik bağla başka dosyaya yazdırılabilir.
+# kur.sh @KULLANICI@ yerini doldurup /etc/systemd/system/sensei-ariza@.service olarak yazar.
+[Unit]
+Description=SENSEI arıza kaydı (%i)
+
+[Service]
+Type=oneshot
+User=@KULLANICI@
+Group=@KULLANICI@
+# journalctl: birimin günlüğünde "Start request repeated too quickly" aranır
+SupplementaryGroups=systemd-journal
+ExecStart=/usr/local/lib/sensei/ariza.sh %i

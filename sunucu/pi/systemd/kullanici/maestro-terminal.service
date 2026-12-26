@@ -1,0 +1,20 @@
+[Unit]
+Description=Maestro tarayici terminali (127.0.0.1:7681, /terminal)
+# Kararlilik (2026-12-01): 10 dk'da en cok 3 baslatma; sonra systemd vazgecer (Result=start-limit-hit) ve
+# maestro-bekci kendi sinirli butcesiyle dener, o da bitince durur ve sahibine haber verir (bekci.py).
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+WorkingDirectory=%h/maestro
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Ilk acilista calisan komut MAESTRO_TERMINAL_KOMUT'tur (ops.env); bossa duz kabuk.
+# -O: WebSocket yalniz ayni kokenden acilir. KALDIRMAYIN: yoksa tarayicida acik herhangi bir site bu kabuga yazabilir.
+ExecStart=/usr/local/bin/ttyd -i 127.0.0.1 -p 7681 -b /terminal -W -O -t fontSize=15 -t titleFixedTitle=Maestro /usr/local/bin/maestro-terminal
+Restart=always
+RestartSec=10
+# Bellek biterse yalniz bellegi yiyen cocuk olsun, terminal birimi durmasin (ayrinti: maestro-panel.service)
+OOMPolicy=continue
+
+[Install]
+WantedBy=default.target

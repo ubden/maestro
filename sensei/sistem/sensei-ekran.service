@@ -1,0 +1,55 @@
+# SENSEI ekran arayüzü. kur.sh @KOK@ ve @KULLANICI@ yerlerini doldurup
+# /etc/systemd/system/sensei-ekran.service olarak yazar.
+#
+# Bekçi (0.5.0): Type=notify + WatchdogSec. Ana döngü her turda nabız atar (sensei/bekci.py); 30 sn nabız gelmezse
+# systemd süreci öldürür (SIGABRT; faulthandler yığınları günlüğe yazar) ve Restart=on-failure ile yeniden başlatır.
+# Ana döngü 20 tur art arda hata verirse süreç kendisi 70 koduyla çıkar (0.5.1): bu da yeniden başlatılır.
+# Beklenen davranış (systemd 257'de sınandı; BENIOKU "Sorun giderme"): tek çökme 3 sn sonra yeniden başlatılır, "failed"
+# olunmaz, OnFailure ÇALIŞMAZ (RestartMode=direct). 10 dk içinde 3 başlatma hakkı vardır (ilk başlatma dahil):
+# pencere içinde üçüncü çökmeden sonraki başlatma reddedilir ("Start request repeated too quickly"), birim "failed"
+# olur (Result son çökmenin sonucu kalır, ör. watchdog) ve OnFailure= ile sensei-ariza@ birimi günlüğe ve
+# /run/sensei/ariza dosyasına "olay":"sinir" satırı yazar (ağ çağrısı yok; Maestro dosyayı okur).
+# Sınırı sıfırlamak: sudo systemctl reset-failed sensei-ekran (kur.sh kendisi yapar).
+# Elle `systemctl restart` da başlatma sayılır. "Ekranı yeniden başlat" düğmesi süreci aynı PID'de yeniden yükler
+# (execv): başlatma sayılmaz.
+[Unit]
+Description=SENSEI ekran arayüzü (3,5" SPI dokunmatik, /dev/fb0)
+Documentation=file://@KOK@/BENIOKU.md
+# Ağı beklemez: arayüz hemen açılır, bağlantılar gelince durum şeridi güncellenir.
+After=systemd-user-sessions.service
+StartLimitIntervalSec=600
+StartLimitBurst=3
+OnFailure=sensei-ariza@%N.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+WatchdogSec=30
+TimeoutStartSec=60
+User=@KULLANICI@
+Group=@KULLANICI@
+SupplementaryGroups=video input audio
+WorkingDirectory=@KOK@
+Environment=PYTHONUNBUFFERED=1
+RuntimeDirectory=sensei
+RuntimeDirectoryMode=0750
+# /run/sensei/ariza (arıza kaydı) servis durunca da kalsın (yeniden açılışta silinir)
+RuntimeDirectoryPreserve=yes
+# "+" önekli komutlar root çalışır: metin konsolunu fb0'dan ayır / geri bağla
+ExecStartPre=+/usr/local/lib/sensei/konsol.sh ayir
+ExecStart=/usr/bin/python3 -m sensei
+ExecStopPost=+/usr/local/lib/sensei/konsol.sh bagla
+Restart=on-failure
+# direct: tek yeniden başlatmada "failed" durumuna uğranmaz, OnFailure= yalnız sınır aşılınca çalışır (systemd 254+)
+RestartMode=direct
+RestartSec=3
+Nice=5
+# Servis yetki yükseltmez (sudo yok; Wi-Fi, saat dilimi ve yeniden başlatma polkit/D-Bus üzerinden). "+" önekli komutlar
+# bunlardan etkilenmez. PrivateTmp: servis /tmp'yi başka görür; elle verilen dosyalar /tmp dışında olmalı.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

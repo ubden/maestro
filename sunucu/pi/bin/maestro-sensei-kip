@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""maestro-sensei-kip: SENSEI'nin sessiz kipi, kartsız dar yol (SENSEI'deki sensei-kip'e gider).
+
+  maestro-sensei-kip sessiz [--sure 180]     # replikler ve bilgi/uyarı duyuruları ekrana çıkmaz, gözler sakin; --sure dk sonra
+                                             # kendiliğinden normale döner (yoksa süresiz). Kritik duyuru ve zil yine görünür.
+  maestro-sensei-kip normal                  # sessiz kipten çık
+  maestro-sensei-kip durum                   # {"sessiz": bool, "bitis": epoch|null, "kalan_sn": …}
+  maestro-sensei-kip nobet acik|duraklatildi|kapali [--bas EPOCH] [--olay N] [--son EPOCH] [--neden METİN] [--ttl SN]
+                                             # 2026-12-03: evin nöbet kipi SENSEI'de (her sayfada "EV NÖBET KİPİNDE" ibaresi,
+                                             # açıkken "nöbette" gözler, --son artınca kısa hareket tepkisi). Panel (tv_asama2)
+                                             # durum değişince ve açıkken dakikada bir yollar; --ttl (180) içinde yenilenmezse
+                                             # SENSEI "nöbet durumu bilinmiyor" der. Elle kullanmam: doğruluk kaynağı panel.
+  maestro-sensei-kip nobet durum             # SENSEI'nin gösterdiği nöbet durumu
+  maestro-sensei-kip --kuru sessiz --sure 90 # SENSEI'ye gitmez: gidecek komutu yazar
+  maestro-sensei-kip normal --dene 2         # 74/76'da 3 sn sonra yeniden dener (1..3); her deneme 15 sn (merkez +15),
+                                             # en kötü ~65 sn. Zamanlı rutinler için (SENSEI Wi-Fi'si yarı açık
+                                             # kalırsa gunaydin adımı 30 sn'de düşerdi). Panel ve kanarya kullanmaz.
+
+Rutinler kullanır (film_modu: sessiz, gunu_kapat: sessiz --sure 480, gunaydin: normal). Yalnız SENSEI ajanına ve yalnız
+`sensei-kip` ikilisine gider; SENSEI'de `sensei-kip <işlem> [--sure N] --json` çalışır, çıktı SENSEI'nin JSON satırıdır.
+--sure 1..1440 dakika, tam sayı, yalnız sessiz ile. Durum SENSEI yeniden açılınca normale döner.
+
+Çıkış kodları: sensei-kip'inkiler (0 tamam, 1 hata, 2 geçersiz girdi, 3 ekran servisi çalışmıyor) ve maestro-ajan'ınkiler
+(72 SENSEI ajanı yok ya da belirsiz, 74 çevrimdışı, 76 zaman aşımı); 2 kullanım hatası (hiçbir şey gönderilmez); 127
+SENSEI'de sensei-kip yok (cihaz tarafı kurulmamış).
+"""
+import argparse
+import os
+import re
+import sys
+
+_BURA = os.path.dirname(os.path.realpath(__file__))
+for _d in (os.path.join(_BURA, "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "sensei_kopru.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+import sensei_kopru as sk  # noqa: E402
+
+ISLEMLER = ("sessiz", "normal", "durum", "nobet")
+NOBET_DURUMLARI = ("acik", "duraklatildi", "kapali", "durum")
+ZAMAN_ASIMI = 30
+DENEME_ZAMAN_ASIMI = 15          # --dene > 1 iken deneme başına (sensei-kip normalde <1 sn sürer)
+EPOCH_RE = re.compile(r"[0-9]{10}")
+
+
+def _epoch(deger, ad):
+    s = str(deger).strip().split(".")[0]
+    if not EPOCH_RE.fullmatch(s):
+        raise sk.Hata(sk.CIKIS_KULLANIM, "%s epoch saniye (10 hane) olmalı" % ad)
+    return s
+
+
+def uzak_komut(a):
+    if a.islem not in ISLEMLER:
+        raise sk.Hata(sk.CIKIS_KULLANIM, "işlem sessiz, normal, durum ya da nobet olmalı")
+    nobet_ops = (a.bas, a.olay, a.son, a.neden, a.ttl)
+    if a.islem == "nobet":
+        if a.nobet_durum not in NOBET_DURUMLARI:
+            raise sk.Hata(sk.CIKIS_KULLANIM, "nobet ile durum gerekli: acik, duraklatildi, kapali ya da durum")
+        if a.sure is not None:
+            raise sk.Hata(sk.CIKIS_KULLANIM, "--sure yalnız sessiz ile")
+        p = ["sensei-kip", "nobet", a.nobet_durum]
+        if a.nobet_durum == "durum":
+            if any(x is not None for x in nobet_ops):
+                raise sk.Hata(sk.CIKIS_KULLANIM, "nobet durum seçenek almaz")
+        else:
+            if a.bas is not None:
+                p += ["--bas", _epoch(a.bas, "--bas")]
+            if a.olay is not None:
+                p += ["--olay", sk.tam_sayi(a.olay, "--olay", 0, 99999)]
+            if a.son is not None:
+                p += ["--son", _epoch(a.son, "--son")]
+            if a.neden:
+                p.append(sk.secenek("--neden", sk.metin_denetle(a.neden, 60, "--neden")))
+            if a.ttl is not None:
+                p += ["--ttl", sk.tam_sayi(a.ttl, "--ttl", 10, 21600)]
+        p.append("--json")
+        return " ".join(p), _sure(a)
+    if a.nobet_durum is not None or any(x is not None for x in nobet_ops):
+        raise sk.Hata(sk.CIKIS_KULLANIM, "nöbet seçenekleri yalnız nobet ile")
+    p = ["sensei-kip", a.islem]
+    if a.sure is not None:
+        if a.islem != "sessiz":
+            raise sk.Hata(sk.CIKIS_KULLANIM, "--sure yalnız sessiz ile")
+        p += ["--sure", sk.tam_sayi(a.sure, "--sure", 1, 1440)]
+    p.append("--json")
+    return " ".join(p), _sure(a)
+
+
+def _sure(a):
+    dene = getattr(a, "dene", None)
+    if dene is not None and not re.fullmatch(r"[1-3]", str(dene)):
+        raise sk.Hata(sk.CIKIS_KULLANIM, "--dene 1, 2 ya da 3 olmalı")
+    return DENEME_ZAMAN_ASIMI if dene and int(dene) > 1 else ZAMAN_ASIMI
+
+
+def ayristirici():
+    p = argparse.ArgumentParser(prog="maestro-sensei-kip", description=__doc__.split("\n\n")[0],
+                                epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("islem", choices=ISLEMLER)
+    p.add_argument("nobet_durum", nargs="?", choices=NOBET_DURUMLARI, help="nobet ile: acik, duraklatildi, kapali, durum")
+    p.add_argument("--sure", help="sessiz kip süresi, dakika (1..1440, tam sayı); yoksa süresiz")
+    p.add_argument("--bas", help="nobet: nöbetin başladığı an (epoch sn)")
+    p.add_argument("--olay", help="nobet: hareket sayısı")
+    p.add_argument("--son", help="nobet: son hareketin anı (epoch sn)")
+    p.add_argument("--neden", help="nobet: duraklatma nedeni (en çok 60 karakter)")
+    p.add_argument("--ttl", help="nobet: bu kadar sn içinde yenilenmezse SENSEI 'bilinmiyor' der (10..21600)")
+    p.add_argument("--dene", help="SENSEI yanıt vermezse (74/76) toplam deneme sayısı, 1..3 (varsayılan 1)")
+    p.add_argument("--kuru", action="store_true", help="SENSEI'ye gönderme; gidecek komutu yaz")
+    return p
+
+
+def ana(argv=None, calistir=None, cikis=None, hata_cikis=None):
+    import subprocess
+    return sk.ana_calistir("maestro-sensei-kip", "sensei-kip", uzak_komut, argv, ayristirici(),
+                           calistir=calistir or subprocess.run, cikis=cikis or sys.stdout, hata_cikis=hata_cikis or sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.exit(ana())

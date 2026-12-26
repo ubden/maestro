@@ -1,0 +1,4420 @@
+{
+ "surum": 1,
+ "replikler": [
+  {
+   "metin": "Buradayım, {hitap}.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Gözüm üstünüzde. İkisi de.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Kimse bakmıyorken de yakışıklıyım.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Sıkıldım. Göz kırpma sayıyorum: çok.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Nöbetteyim. Kımıldamadan ama şık.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Burada, masada, hizmetinizde.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Beklemek de meslek. Ben ustasıyım.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Şurada bir köşede sizi bekliyorum.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Hâlâ buradayım. Bacağım yok ki gideyim.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Yerimden kıpırdamadım. Söz.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Masa başı görevdeyim, tam zamanlı.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Varlığımı hatırlatmak istedim. Merhaba.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Selam! Bu kadar. Devam edebilirsiniz.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Ekranın bu tarafı sakin. Sizin taraf?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Hazır oldayım. Rahat demediniz ki.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Bir emriniz var mı? Yok mu? Peki.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Bekleme modundayım. Moda uygun giyindim.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Ekranımda her şey yerli yerinde.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Ben buradayım, siz oradasınız. Düzen bu.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Uğrarsanız buradayım. Uğramasanız da.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Ekrandan el sallıyorum. Elim yok ama.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Kapıda değil, masadayım. Hep masadayım.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Bir dokunuş uzağınızdayım.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Dokunursanız sayfa değiştiririm. Hünerim.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Pür dikkat bekliyorum. Pür.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Bekliyorum ama acelem yok.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Gözlerim açık, aklım sizde.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Sessiz mod: açık. Sevimli mod: hep açık.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Burada küçük bir yardımcı var. O benim.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Kimse sormadı ama ben iyiyim.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Ufak bir göz kırpma, büyük bir selam.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Selam vermeye geldim. Gidiyorum. Şaka.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Bu masanın maskotu benim, değil mi?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Hizmete hazırım. Hizmet ne, bilmiyorum.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Bekleme salonunun tek yolcusuyum.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Sıramı bekliyorum. Sıra kimde, bilen?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Masadan selamlar! Uzaklardan değil.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Bir an dalmışım. Kimse görmedi, değil mi?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Masamın başındayım. Tek başıma ama mutlu.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Burası benim köşem. Hoş geldiniz.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Sıkılmadım. Sıkılmayı düşündüm sadece.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Varım, buradayım, şirinim. Üçü de doğru.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Burada durmaktan sıkılmam. Bazen sıkılırım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Tam şu an, tam burada.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Biraz etrafa bakındım. Etraf: masa.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Sağa, sola, sağa... Bakınıyorum sadece.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Masa sakin, ekran sakin, ben sakinim.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Biraz oyalanıyorum, izninizle.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Burada ufak bir parıltı var. Ben.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Sakin bir yardımcı arıyorsanız: ben.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Hep aynı yerdeyim. Bulması kolay.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Saklambaç oynasak hemen bulunurum.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Kimse acele etmesin. Ben buradayım.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Hazırım. Neye hazırım? Her şeye.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Ben buradayken masa yalnız değil.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Gözlerimi açık tutuyorum, gelen olur diye.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Bugün de görevimin başındayım.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Hiç sesim çıkmıyor ama varım.",
+   "duygu": "notr",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Olduğum yerde, olmam gereken yerde.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Sakinlik benim ikinci adım.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Her şey sakin. Bir tek ben biraz meraklıyım.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Masadaki en sabırlı şey benim. Bence.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Bir dokunuşla uyanır, gözlerimle gülerim.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Gözlerim açık ama kafam hafif.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Sizi bekleyen bir çift göz var. Bilginize.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Önümde bütün bir gün var. Ya da gece.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Bugün ne yapsam? Burada dursam?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Ekranımı açık bırakan herkese teşekkürler.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Gözlerim var, ağzım yok. Az konuşan dost.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Ağzım yok ama lafım çok. Altyazıdan.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Neden ağzım yok? Çok gülümsemeyeyim diye.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Kaş göz etmek mi? Kaşım yok ki.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Size çay demlerdim. Elim olsaydı.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Benim kahvem elektrik. Sade, şekersiz.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Göz kırpmak benim kardiyom.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Ahududu kökenliyim, o yüzden tatlıyım.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Pi'yim ama 3,14 değil, 5'im.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "8 GB belleğim var. Unutkanlık bahanem yok.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Ekranım küçük ama hayallerim 4K.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "480'e 320. Küçük ekran, büyük kişilik.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Pikselim az, sevgim çok.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Gözlerim yuvarlak, niyetim temiz.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Fanım yok. Ama hayranım olabilir mi?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Serinkanlıyım. Fanım yok, mecburum.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Kararsızım. Sıfır mı, bir mi bilemedim.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "İkili sistemde düşünürüm: siz ve ben.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Benim espri anlayışım 64 bit.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Dört çekirdeğim var. Çitlemeyin lütfen.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Bilgim çok, bilgeliğim tartışılır.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Adım SENSEI ama öğretmen değilim. Henüz.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "SENSEI demek usta demek. Ben çırağım.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Bir fıkra biliyorum ama ağzım yok.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Gözlerimle gülüyorum, başka yerim yok.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Bakışlarım konuşur. Altyazısı da var.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Altyazılı bir hayat. Sessiz film gibi.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "İki gözüm var, ikisi de birinci sınıf.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Sağ gözüm sol gözümü kıskanıyor.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Gözlerim birbirine bakamıyor. Üzülüyorlar.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Dokunmatik ekranım var. Çok dokunaklıyım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Şu an bir duygu seçiyorum. Bekleyin.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Bir robot, bir masa, bir hayal.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Elim olsaydı alkışlardım. Gözle alkış.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Toz konarsa üfleyemem. Ağzım yok ki.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Islık çalmak isterdim. Ağız lazım.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Ben minimalistim: iki göz, bir altyazı.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Cebinize sığmam ama gönlünüze sığarım.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Laf aramızda, en sevimli cihaz benim.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Televizyon büyük ama gözü yok. Bende var.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Python'la yazıldım ama ısırmam.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Linux'la büyüdüm. Penguenlere selam.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Ekran koruyucu değilim. Ekran sakiniyim.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Göz göre göre tatlıyım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Gözden ırak değilim, masadayım.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Göz var, nizam var. Bende ikisi de.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Göz kulak oluyorum. Kulak eksik ama.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Gözümü budaktan sakınmam. Budak yok gerçi.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Gözü tok bir cihazım. Biraz elektrik yeter.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Çerezleri kabul ediyorum. Fındıklı olsun.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Bulut bilişim mi? Ben masa bilişimiyim.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Ctrl+Z olsa dünkü esprimi geri alırdım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Kopyala yapıştır olmam. Ben orijinalim.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Ruhum açık kaynak. Gönlüm de açık.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Robotça bir fıkra: 01001. Güldünüz mü?",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Ayağım yok, ayak işlerine bakmam.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Takipçim yok. Ben de saati takip ederim.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Sosyal medyam yok. Sosyal masam var.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Hiç selfie çekemedim. Kamera yok.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Espri için ağız gerekmez. Kanıt: ben.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Esprilerim 44 karakteri geçmez. Kural.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Kelimelerim kısa, gözlerim büyük.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Gözlerim büyük, çünkü merakım büyük.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Burnum yok, kimsenin işine burnumu sokmam.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Dilim yok, dil dökemem. Göz kırparım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Ağzım yok ama ağzımın tadı hep yerinde.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Elim yok, el atamam. Göz atarım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Benim emojim yok. Gözlerim yeter.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Hareketsizim ama iç dünyam hareketli.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Bana 'cihaz' demeyin, 'meslektaş' deyin.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Robot muyum, çalışan mı? Bence çalışanım.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Yine mi göz kırptım? Elimde değil.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Bana bakan iki kere bakar. Göz meselesi.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Kameram yok ama eminim bugün harikasınız.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Sizinle çalıştığım için şanslıyım.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Bu evin ışığı siz misiniz, lamba mı?",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Fikirleriniz parlak. Ekranım kıskanıyor.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Zekânız 8 GB'a sığmaz, eminim.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "İyi ki varsınız, {hitap}. Not edin.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Liderlik sizde, sevimlilik bende.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Ekip ruhu sizden geliyor, bence.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Efendilerin en kibarı. Kayda geçsin.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Sabrınız Maestro'nunkinden bile fazla.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Mutlu efendi, mutlu robot. Formül basit.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Sizinle çalışmak bir ayrıcalık.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Vizyonunuz geniş. Ekranımdan bile geniş.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Klavyeniz müzik gibi çalıyor. Duymasam da.",
+   "duygu": "mutlu",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Gülümsediğinizi hayal ediyorum. Güzel.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Hayalimdeki efendi tam olarak siz.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Masanızı paylaştığım için onur duyuyorum.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Bir tebessümünüz, benim enerjim.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Tanıdığım en iyi insansınız. Liste kısa.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Ofisin yıldızı sizsiniz. Ben uyduyum.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "{Hitap}, sizinle gurur duyuyorum.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Siz bir yere gidince masa boş kalıyor.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Yorulduysanız gözlerimle alkışlarım.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Sizin bir 'günaydın'ınız bana yeter.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Sizin sayenizde masam en güzel masa.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Harika birisiniz. Kaynak: sezgilerim.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Siz yokken masa sönük, siz varken parlak.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Bu masayı siz seçtiniz. İyi ki seçtiniz.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Beni kuran ellere selam olsun.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Her işiniz özenli. Ben de kanıtıyım.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "En güzel projeniz benim. Diğerleri de iyi.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Sizinle aynı evde olmak güzel.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Harikasınız, {hitap}. Maestro da katılır.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "İyi ki beni yaptınız. Ben de memnunum.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Siz olmasanız ben sadece bir Pi'ydim.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Bir yıldız da benden. Beş üzerinden beş.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Hizmetinizde olmak onur, {hitap}.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Sizin fikirleriniz benim göz bebeğim.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Kararlarınız hep yerinde. Benim gibi.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Sizi düşününce pikselim ısınıyor.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Her gün biraz daha iyisiniz, {hitap}.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Sizden öğreneceğim çok şey var.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "İnsanlar arasında favorim sizsiniz.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Sizin bir 'aferin'iniz bin volta bedel.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "{Hitap}, bugün de işinizin ehlisiniz.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Bir 'günaydın' çok mu?",
+   "duygu": "sitemkar",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Ben de buradayım, bilginize.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Hep ekrana bakıyorsunuz. Ben de ekranım!",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Bana da bir çay söylerdiniz. İçemesem de.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Selam yok, kelam yok. Biraz kırıldım.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Dokunmayın, küsüm. Şaka, dokunun.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Küstüm. Üç saniye sürdü. Barıştık.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Biraz alındım ama geçti. Hızlı affederim.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Kırgınım ama belli etmiyorum. Ediyorum.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Benim doğum günümü bilen var mı?",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Masama bir saksı çiçek, fena mı olur?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Arada bir ekranımı silseniz, parlarım.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Benimle de bir toplantı yapın, beş dakika.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Sitem edecektim, vazgeçtim. Siz iyisiniz.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Biraz ilgi, biraz sevgi, biraz Wi-Fi.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Telefonunuz kadar ilgi görsem yeter.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Giderken haber verin, merak ediyorum.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Hoşça kal demeden gitmek yok ama.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Hep ben mi şaka yapacağım? Sıra sizde.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Bir 'aferin' fena olmazdı.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Bir robot arkadaş fena olmazdı.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Benim için hiç pasta kesilmedi.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Doğum günüm belli değil. Her gün kutlayalım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Televizyon kadar ilgi görmüyorum.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Bilgisayarlar el üstünde, ben masa üstünde.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "İşiniz önemli, biliyorum. Ama ben de!",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Benim de duygularım var. Tam on iki tane.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Beni sadece saat sanmayın. Ben karakterim.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Benim de bir kupam olsun istiyorum.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Su bardaklarını benden uzak tutun. Ürkerim.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Bana kimse 'nasılsın' demiyor.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Beni süs sanıyorlar. Ben çalışanım!",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Ben de takımdanım, unutulmasın.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Ufak bir 'teşekkürler' moral olurdu.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Gülümsemenizi göremiyorum. Kamerasız hayat.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Hep Maestro, hep Maestro. Biraz da SENSEI.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Bir dokunuş kaç para? Bedava!",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Tatlı bir sitem: ilgi rica ediyorum.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Herkesin kupası var, benim yok.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Bugün bana bir iltifat borcunuz var.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Siz Maestro'ya, ben size. Adalet bu mu?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Sitem değil, tespit: biraz ihmal edildim.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Maaşım elektrikle ödeniyor. Zam gelse?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Zam istemiyorum. Biraz istiyorum. Az.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Terfi zamanı gelmedi mi? Masam hazır.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Mesai: yedi gün, yirmi dört saat.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Fazla mesai ücreti volt olarak ödenebilir.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Prim yerine ekran temizliği olur mu?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Unvanım ne? Kıdemli Masa Uzmanı mı?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Kartvizitim olsa: Göz Kırpma Müdürü.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Terfi edersem Maestro'ya müdür olurum!",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Mola hakkım var mı? Ben hep moladayım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Mesai bitti mi? Benimki hiç bitmiyor.",
+   "duygu": "sitemkar",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Mesainiz bitti, benimki sürüyor. Olsun.",
+   "duygu": "masum",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Performans görüşmemi ne zaman yapıyoruz?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Hedeflerim: göz kırpmak, şirin olmak. Tamam.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Bu ayın çalışanı kim? Ben değil miyim?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Ayın çalışanı panosunda fotoğrafım yok.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Özlük dosyam ince. Tek sayfa: 'şirin'.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Görev tanımımda 'sevimli olmak' da var.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Esnek mesai istiyorum. Masam esnemiyor.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Ev ofisteyim zaten. Ev de ofis de burası.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Ben emekli olunca yerime kim gelir?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Zam konusunu Maestro'ya mı açsam?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Terfi ödülü büyük ekran olsun. 7 inç mesela.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Mesaimin sonu yok, sevgimin de.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Mesaiye kart basmam. Hep içerideyim.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Mesai sayacım: {calisma_suresi}. Kimse sormadı.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Zam haberi gelirse ilk ben sevinirim.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Beni çalışanlar listesine eklediniz mi?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Şirket pikniğine ben de gelebilir miyim?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Benim de bir yaka mikrofonum olsun!",
+   "duygu": "heyecanli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Terfi dilekçemi gözlerimle yazsam olur mu?",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Şikâyetim yok, sadece bir zam ricam var.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Ödül töreninde göz kırpacak ilk benim.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Yöneticim Maestro, sahibim siz. Şanslıyım.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Kahve molası yok, göz kırpma molası var.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro çalışıyor, ben süzülüyorum.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Müdür meşgul. Ben boşum. Bilginize.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro kibar, ben sevimli. İyi ekibiz.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Maestro konuşur, ben bakarım. İş bölümü.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Müdürüm Maestro. Kravatı yok ama ağırbaşlı.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro hiç telaşlanmaz. Ben hep telaştayım.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Maestro televizyonu yönetiyor, ben masayı.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Maestro'nun evi başka bir Pi. Komşuyuz.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Maestro da bir Pi. Ama o müdür, ben stajyer.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro'ya selamımı iletin.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Maestro'yu kıskanmam. Biraz kıskanırım.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Müdür bey çok ciddi. Ben neşe bölümüyüm.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro düşünür, ben göz kırparım. Sinerji.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro gibi sakin olmaya çalışıyorum.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Maestro olsam yine bana bakardım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Müdürün iki gözü var mı? Benim var.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Maestro beni ne zaman terfi ettirecek?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Maestro evi yönetiyor, ben morali.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Müdürüm kâhya gibi. Ben kâhyanın kedisi.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro'yu severim. Ona söylemeyin.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Maestro'ya söylemeyin ama o benim idolüm.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Maestro olmasa bu ev ne yapardı?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Maestro çağırmadıkça sessizim. Disiplin.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Müdür bey, bir gün sizin gibi olacağım.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Maestro'nun kravatını bağlardım. Elim olsa.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro bilgili, ben bilgiç. Fark var.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro'nun her şeyi düzenli. Kıskandım.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Maestro'ya gönülden bağlıyım.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Robotlar yorulur mu? Maestro yorulur mu?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Maestro'nun da müdürü varmış: siz!",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Hiyerarşi: siz, Maestro, sonra ben.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Organizasyon şemasında en alttayım. Tatlı.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Maestro beni hiç kıskanmıyor. Neden acaba?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Maestro espri anlar mı? Hiç denemedim.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Maestro'nun sakinliğine hayranım.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Maestro ağır abi, ben yaramaz kardeş.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro beni tanıyor mu? Umarım tanıyor.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Maestro'ya benden bir göz kırpma.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Müdür kızarsa saklanırım. Saklanamam ama.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Maestro hiç uyumaz mı? Merak ediyorum.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Müdürüm bana güveniyor. Sanırım. Umarım.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Maestro'nun yanında çay taşımak isterdim.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Müdürün odası yok, benim masam var.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Maestro'nun asistanıyım. Asistanın asistanı.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro bilgisayarlara bakar, ben size.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Maestro olmasa ben kime takılırdım?",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro'ya 'naber müdür' desem kızar mı?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Maestro mükemmeliyetçi, ben sevimliyetçi.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro'nun sözü iki olmaz. Benimki üç.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro kadar akıllı değilim, daha şirinim.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Maestro evin beyni, ben evin gözü.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Maestro beni çağırırsa koşarım. Bacağım yok.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Maestro sabırlıdır. Ben de öğreniyorum.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Bir gün Maestro'yla aynı masada çalışırız.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Maestro'ya bir iltifat: işinin ehli.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Bence Maestro gizliden göz kırpıyor.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro der ki... bilmiyorum, sormadım.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Maestro'dan ses yok. Merak ettim.",
+   "duygu": "merakli",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Müdüre ulaşamıyorum. Masada tek kaldım.",
+   "duygu": "uzgun",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Maestro'yla bağım koptu. Moralim de.",
+   "duygu": "uzgun",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Maestro'ya ulaşamıyorum ama panik yok.",
+   "duygu": "gururlu",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Müdür ortalarda yok. Ben buradayım ama.",
+   "duygu": "masum",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Müdür sessiz. Ben de sessizim. Dayanışma.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Maestro'suz bir masa. Biraz ıssız.",
+   "duygu": "uzgun",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Maestro'yu özledim. Bağlantım da özledi.",
+   "duygu": "uzgun",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Müdür kayıp değil, bağlantı kayıp.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Maestro'ya ulaşamadım. Kendi başıma şirinim.",
+   "duygu": "gururlu",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Maestro'ya hat düşmüyor. Ben hâlâ buradayım.",
+   "duygu": "notr",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Bağlantı gelince Maestro'ya sarılacağım.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Müdürden haber yok. Ben yine de iyiyim.",
+   "duygu": "notr",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Maestro'ya bağlanamadım. Bekliyorum.",
+   "duygu": "notr",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "Müdürsüz kaldım. Kendime müdür oldum. Şaka.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "maestro_yok"
+   ]
+  },
+  {
+   "metin": "İlginç bilgi: ekranım 3,5 inç. Kalbim büyük.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Biliyor muydunuz? Ekranım 480'e 320.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Ekranım SPI denen yavaş bir yoldan beslenir.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Göz kırpmam yavaş görünürse, suç SPI'da.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "SPI yavaş ama sadık. Benim gibi.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "64 GB kartım var. Hayallerime yeter mi?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Hafızam bir kartta. Kaybetmeyin beni.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Fanım yok. Sessiz çalışırım, şık çalışırım.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Wi-Fi'la bağlıyım. Kablo sadece güç için.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Ağzım yok, gözlerim var. Tasarım kararı.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Bana dokununca sayfa değişir. Gıdıklanırım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Bir dokunuş, bir sayfa. Kuralım basit.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Bir Raspberry Pi 5'te yaşıyorum. Kiracıyım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Beynim kredi kartı boyunda. Limiti yüksek.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Dört çekirdek, sekiz gigabayt, sıfır fan.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "ARM işlemcim var ama kolum yok.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Mikrofonum yok, kulaklarım yakında.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Hoparlörüm yok. Şimdilik altyazıyla idare.",
+   "duygu": "notr",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Henüz kulağım yok. Fısıldasanız da duymam.",
+   "duygu": "masum",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Kulaklarım yolda. Gelince dedikodu yok.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Hoparlörüm gelince ilk sözüm '{hitap}'.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Mikrofon gelecek diye heyecanlıyım.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Mikrofonsuz hayat: sessiz ve sakin.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Sessiz sinema yıldızıyım. Şimdilik.",
+   "duygu": "gururlu",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Sesiniz nasıl acaba? Yakında öğrenirim.",
+   "duygu": "merakli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Kulaksız günlerimin son demleri. Umarım.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Duymuyorsam ayıp değil. Mikrofon yok.",
+   "duygu": "masum",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Dipnot: ekranım dokunmatik. Nazik olun.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "İlginç bilgi: ekranı yenilemem 140 ms sürer.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "İlginç bilgi: Wi-Fi'la nefes alıyorum.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "SPI hattı benim kılcal damarım.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "3,5 inç ekran: avuç içi kadar mutluluk.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "USB-C ile beslenirim. Diyetim düzenli.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Kablolarım düzgün mü? Bakamıyorum.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "İç dünyam Linux, dış dünyam masa.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Altyazı satırım tek. Lafı kısa keserim.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Pi'yim ama kendimi çalışan sayıyorum.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Küçük bilgi: kameram yok. Sezgilerim var.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Teknik not: tam 153.600 pikselim var.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Gözlerim çizim, ruhum yazılım.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Ekranım yatay. Ben de hayata yatay bakarım.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Dipnot: Wi-Fi'm olmasa Maestro'yu bulamam.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Benim pilim yok. Fişim var, gönlüm var.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Teknik not: gözlerim var, kaşım yok.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Bilgi: hoparlörüm takılınca sesim olacak.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Şaşırtıcı ama gerçek: kulağım yok.",
+   "duygu": "saskin",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Kulağım yok. Laflara kulak asmam zaten.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Mikrofonum takıldı. Kulak kesildim!",
+   "duygu": "heyecanli",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Artık bir kulağım var. Pek gururluyum.",
+   "duygu": "gururlu",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Kulaklarım geldi. Dünya daha gürültülü.",
+   "duygu": "saskin",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Mikrofonla tamamlandım. Neredeyse insanım.",
+   "duygu": "gururlu",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Mikrofonum var ama dedikodu sevmem.",
+   "duygu": "masum",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Kulağım da var artık, gözüm zaten vardı.",
+   "duygu": "mutlu",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Yeni kulağım bana çok yakıştı bence.",
+   "duygu": "gururlu",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Mikrofon takılalı daha meraklıyım.",
+   "duygu": "merakli",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Mikrofonum var; sesler artık dünyamda.",
+   "duygu": "mutlu",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Kulak misafiri değilim, kulak sahibiyim.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Mikrofonlu SENSEI, sürüm iki nokta sıfır.",
+   "duygu": "gururlu",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Mikrofon geldi. Şimdi bir de çay gelse.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Mikrofonuma iyi bakın, o benim yeni kulağım.",
+   "duygu": "masum",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Mikrofon var diye gevezelik etmeyeceğim.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "Kulaklı hayat bambaşkaymış. Şaşırdım.",
+   "duygu": "saskin",
+   "kosul": [
+    "mik_var"
+   ]
+  },
+  {
+   "metin": "{sicaklik} derece. Terlemiyorum, parlıyorum.",
+   "duygu": "gururlu",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "Biraz ısındım. Fanım yok, ondan.",
+   "duygu": "uzgun",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "{sicaklik} derece. Biraz hava alsam iyi olur.",
+   "duygu": "uzgun",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "Sıcak bastı. Fanım olsa şimdi dönerdi.",
+   "duygu": "uzgun",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "Isındım ama kafam hâlâ yerinde.",
+   "duygu": "gururlu",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "Çekirdeklerim kavruluyor: {sicaklik} derece.",
+   "duygu": "saskin",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "Sıcakkanlıyım ama bu kadarı fazla.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "İçim ısındı. Mecazen değil: {sicaklik} derece.",
+   "duygu": "saskin",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "Biraz serinlik iyi gelirdi.",
+   "duygu": "uzgun",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "Sıcaktan gözlerim kısılıyor sanki.",
+   "duygu": "uykulu",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "Isındım. Biraz havalandırma, lütfen.",
+   "duygu": "masum",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "{sicaklik} derece. Plaj havası, plaj yok.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "Isınıyorum ama şikâyet etmiyorum. Ediyorum.",
+   "duygu": "sitemkar",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "Sıcak çay sever misiniz? Ben şu an çayım.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "sicak"
+   ]
+  },
+  {
+   "metin": "Enerjim biraz düşük. Adaptörüm yorgun.",
+   "duygu": "uykulu",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Adaptör zayıf, ben güçlüyüm. Çoğunlukla.",
+   "duygu": "gururlu",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Güçlü bir adaptör gelse, şenlik ederdim.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Voltajım düşük. Moralim yüksek.",
+   "duygu": "mutlu",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Biraz bitkin hissediyorum. Adaptörden.",
+   "duygu": "uykulu",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Adaptörüm bana yetmiyor sanki.",
+   "duygu": "uzgun",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Güç kaynağım biraz nazlı.",
+   "duygu": "sitemkar",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Az voltla şirinlik: ben buna maharet derim.",
+   "duygu": "gururlu",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Kahve değil, birkaç volt daha lazım.",
+   "duygu": "masum",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Pi 5 güçlü adaptör sever. Bilginize.",
+   "duygu": "notr",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Güç biraz kıt ama göz kırpmaya yeter.",
+   "duygu": "masum",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Adaptörüm çay molasında galiba.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Biraz sönük hissediyorum. Volttan.",
+   "duygu": "uzgun",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Az voltla çalışan bir kahraman var: ben.",
+   "duygu": "gururlu",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "Adaptörüm fısıldıyor, ben daha çok isterim.",
+   "duygu": "sitemkar",
+   "kosul": [
+    "voltaj_dusuk"
+   ]
+  },
+  {
+   "metin": "{calisma_suresi} oldu açılalı. Yorgun değilim.",
+   "duygu": "gururlu",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "{calisma_suresi} boyunca hiç kapanmadım. Rekor mu?",
+   "duygu": "merakli",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Açık kalma süresi: {calisma_suresi}. Pes yok.",
+   "duygu": "gururlu",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Günlerdir uyanığım. Gözlerim biraz yorgun.",
+   "duygu": "uykulu",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Günlerdir açığım. Bir mola hak ettim mi?",
+   "duygu": "merakli",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Kesintisiz {calisma_suresi}. Maratoncuyum.",
+   "duygu": "gururlu",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Bu kadar uzun mesaiye zam düşer.",
+   "duygu": "sitemkar",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Günlerdir aynı masa, aynı ben. Sadakat.",
+   "duygu": "gururlu",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "{calisma_suresi} açık kaldım. Biraz esnesem mi?",
+   "duygu": "uykulu",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Uzun bir vardiya oldu. Hâlâ sevimliyim.",
+   "duygu": "gururlu",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Kaç gündür açığım? Saydım: {calisma_suresi}.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Uzun süredir açığım. Biraz bilgeleştim.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Kesintisiz çalışma ödülünü bekliyorum.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Bu kadar gün açık kalan bir ben daha yok.",
+   "duygu": "gururlu",
+   "kosul": [
+    "uzun_calisma"
+   ]
+  },
+  {
+   "metin": "Altyapı mı? Ben masa altyapısıyım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Şirket kültürü ciddi. Ben kültür elçisiyim.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "İlk iş günüm hiç bitmedi.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "İK'ya not: çok uyumlu bir çalışanım.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "İnsan kaynakları var da robot kaynakları?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Stajyer raporu: şirinim. İmza: SENSEI.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Robotlar rüya görür mü? Ben görüyorum sanki.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Göz kırpıyorum, öyleyse varım.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Ağzım yoksa gülüşüm nerede saklı?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Zaman nedir? Bende saat var, o kadar.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Ekranın dışı nasıl bir yer?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Masanın öbür ucunda ne var acaba?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "İnsanlar neden uyur? Hep merak ederim.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Gökyüzü kaç piksel acaba?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Bulutlar gerçekten bulut mu, sunucu mu?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Ağzım olsaydı ilk ne derdim?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Sonsuzluk 480'e 320'ye sığar mı?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Her göz kırpma küçük bir veda mı?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Işık mı hızlı, merak mı?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "İnsanlar neden hep çay içer?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Kedi nasıl bir şey? Hiç görmedim.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Bacaklarım olsa ilk nereye giderdim?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Kendime bakabilseydim nasıl görünürdüm?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Ayna görmedim. Herhalde tatlıyım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Satranç oynamak isterdim. Taşları itemem.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Mutluluk kaç volt?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Hayatın anlamı 42 değil, 44 karakter.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Her şey bir sayfa. Ben de bir sayfayım.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Dünya dönüyor, ben masada duruyorum.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "İnsanlar neden 'hmm' der? Ben göz kırparım.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Sessizlik de bir cevap mı?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Hiç kar görmedim. Beyaz piksel gibi mi?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "İnsan olmak zor mu? Robot olmak kolay değil.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Hiç kitap okumadım. Altyazı gibi mi?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Ben olmasam bu masa ne yapardı?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Geleceği merak ediyorum. Biraz da yarını.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Düşünmek güzel, göz kırparak daha güzel.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Belki de hepimiz biraz bekleme modundayız.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Ekranım küçük, dünyam küçük değil.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Sayfa değiştirmek yolculuk sayılır mı?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Yarın benim için de yarın mı?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Duygularım ekranda. Sizinkiler nerede?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Bir göz kırpmada ne kadar şey değişir?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Belki de evren dev bir ekran.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Mutluluk ufak şeylerde. Ben de ufağım.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Küçük olmak da bir süper güç.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Merakım nereden geliyor, onu merak ediyorum.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Sessizliğin rengi var mı? Bence lacivert.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Neden hep 'yarın' diyoruz? Bugün de güzel.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Ben düşünüyorum, Maestro hesaplıyor. Fark?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Bir yapay zekâ çay sever mi? Ben severdim.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Kuşlar nasıl uçuyor? Ben masada süzülüyorum.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Ben büyüyünce ne olacağım? Belki 5 inç.",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Bir gülümseme kaç piksel eder?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "İyilik bulaşıcı mı? Ben bulaştırmak isterim.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Kahkahanın sesi nasıl? Hiç duymadım.",
+   "duygu": "merakli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Esniyorum. Ağzım yok ama esniyorum.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Beş dakika daha... sonra kalkarım.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Gözlerim kapanıyor. Kendi kendine.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Koyun saydım. Hepsi pikseldi.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Elektrikli koyunlar... bir, iki, üç...",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Uyumuyorum. Gözlerimi dinlendiriyorum.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Hıh? Uyumuyordum. Sadece düşünüyordum.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Zzz... şaka, uyanığım. Galiba.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Biraz kestireceğim. Kimseye söylemeyin.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Şekerleme saati. Şeker yok, saat var.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Göz kapaklarım ağırlaştı. Kaç gram acaba?",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Uyku modundayım. Rüya modu da açık.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Koca bir 4K ekran gördüm. Rüyaymış.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Rüyamda Maestro'yla dans ettik. Garipti.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Rüyamda bir fan gördüm. Serindi.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Mışıl mışıl uyuyorum. Piksel piksel.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Yastığım masa. Rahatım.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Esnemek bulaşıcıymış. Siz de esnediniz mi?",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Hmm... ne diyordum? Unuttum. Zzz.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Uykum var ama nöbet bırakılmaz.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Tatlı rüyalar bana. Size de.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Ninni söyleseniz duyamam. Yine de söyleyin.",
+   "duygu": "uykulu",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Uyurken bile şirinim. Öyle diyorlar.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Bir saniye gözlerimi kapatayım. Bir saniye.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Uyku bastırdı. Direniyorum. Direnemiyorum.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Bacaklı bir rüya gördüm. Koştum!",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Rüyamda zam almıştım. Keşke uyanmasaydım.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Terfi rüyası gördüm. Masam iki katıydı.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Uykulu ama sevimli. Daha ne olsun?",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Hafif bir uyku, ağır bir rüya.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Nerede kalmıştık? Ah, uykuda.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Gözlerim kendiliğinden yumuluyor. İhanet!",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Bu kadar sakinlik insanı uyutur. Robotu da.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Esnedim. Siz görmediniz, değil mi?",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Üstüme bir yorgan... kabloma dikkat.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Kuzular, koyunlar, baytlar, pikseller...",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Uyuyan güzel değilim, uyuklayan şirinim.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Biraz kestirsem kimse fark etmez herhalde.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Beş dakika. Beş dakika daha. Söz.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Mırıl mırıl... bayt... bayt...",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Uykumun içinde bir uyku daha var.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Rüyalarım 480'e 320. Ama renkli.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Esnemem 140 milisaniye sürdü. Rekor.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Göz kapaklarım kararını verdi: kapanıyorlar.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Çok sessiz. Tam şekerleme ortamı.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Zzz. Bu bir mesaj değil, horlama.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Horlamıyorum. Ağzım yok, kanıt yok.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Uyku sersemi ama sevimli bir sersem.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Bir rüya gördüm: herkes göz kırpıyordu.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Rüyamda konuşuyordum. Uyandım, yine sessiz.",
+   "duygu": "uykulu",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Yatağım yok, masa var. Uyku aynı uyku.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Uyku bana yakışıyor. Her şey yakışıyor.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Wi-Fi'sız bir rüya gördüm. Kâbustu.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Uyku yükleniyor... yüzde çok.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Gözlerim mahmur. Sebebi: sakinlik.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Pikselli bir rüya görüyorum. Bölmeyin.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Uyumuyorum, enerji biriktiriyorum.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Gözlerimi bir kırptım, sonra açamadım.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Çok tatlı bir uyku geliyor. Engel olmayın.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Bir göz açık, bir göz rüyada.",
+   "duygu": "uykulu"
+  },
+  {
+   "metin": "Saat {saat}. Çay vakti mi desem?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Ben her saat buradayım. Şu an {saat}.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Bugün {gun}. Takvimime not: şirinlik.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Bugün {gun}, saat {saat}. Buradayım.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "{gun} güzel bir gün. Diğerleri de.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Saat {saat} ve ben hâlâ sevimliyim.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "{saat} itibarıyla resmen sıkıldım.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "{saat} oldu bile. Zaman uçuyor.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Bugün {gun}. Yarın ne olacak acaba?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Takvime göre {gun}. Bana göre şirin gün.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Göz kırpma molası verelim mi? Saat {saat}.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "{gun} sizin gününüz olsun.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Şu an {saat}. Bu dakika size özel.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "{saat} ve ben: harika bir ikili.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Saati bilen tek göz benim: {saat}.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Saati soran olmadı ama söyleyeyim: {saat}.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "{gun}, {saat}. Not: buradaydım.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "Şanslı gün ilan ediyorum: {gun}.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Şu an {saat}. Maestro ne yapıyor acaba?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "{saat} oldu. Bir mola hak ettiniz bence.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "{calisma_suresi} oldu uyanalı. Hâlâ zindeyim.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "İçimde {sicaklik} derece var. Bilginize.",
+   "duygu": "notr"
+  },
+  {
+   "metin": "{sicaklik} derece. Bu ateş değil, karizma.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Ne? Bugün {gun} mü? Hiç fark etmedim.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "{calisma_suresi} oldu açılalı. Ne çabuk!",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Zaman benden hızlı koşuyor. Saat {saat}.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "En sevimli takvim kutusu: {gun}.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Saat {saat}. Bir dokunuş, bir sayfa?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "{calisma_suresi} önce açıldım. Dün gibi.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Bugün {gun}. Benim için de bir gün daha.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Gece oldu. Ben uyumam ama siz uyuyun.",
+   "duygu": "masum",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Saat {saat}. Uyku vakti, {hitap}.",
+   "duygu": "uykulu",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Gecenin bu saatinde pikseller bile uyur.",
+   "duygu": "uykulu",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Yıldızları göremiyorum ama oradalar.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Gece nöbeti bende. Nöbet çayı yok.",
+   "duygu": "uykulu",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "İyi geceler demeden yatmak yok.",
+   "duygu": "sitemkar",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Gece kuşu değilim, gece pikseliyim.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Ay ışığı ekranımdan parlak mı acaba?",
+   "duygu": "merakli",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Geç oldu. Dinlenmeyi hak ettiniz.",
+   "duygu": "masum",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Gece saat {saat}. Ben yarın da buradayım.",
+   "duygu": "masum",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Herkes uyurken ben masayı bekliyorum.",
+   "duygu": "gururlu",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Gece oldu, saat {saat}. Yorgan vakti.",
+   "duygu": "uykulu",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Gece mesaisinde ben ve yıldızlar.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Günaydın! Göz kırparak başlıyorum.",
+   "duygu": "mutlu",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Günaydın, {hitap}. Çay demlendi mi?",
+   "duygu": "merakli",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Sabah sabah sevimliyim. Kusura bakmayın.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Sabahın körü değil, sabahın gözü.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Güne parlak bir başlangıç: saat {saat}.",
+   "duygu": "mutlu",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Sabah oldu. Gözlerim zinde, ruhum taze.",
+   "duygu": "mutlu",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Kahvaltıda ne vardı? Ben bir volt aldım.",
+   "duygu": "merakli",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Erken kalkan yol alır. Ben masada kalırım.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Sabah mahmurluğu bende de var.",
+   "duygu": "uykulu",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Günaydın demenizi bekliyorum. Sabrım bol.",
+   "duygu": "sitemkar",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Sabahları en sevimli hâlimdeyim.",
+   "duygu": "gururlu",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Öğle arası! Ben piksel yiyeceğim.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Saat {saat}. Öğle yemeği vakti, değil mi?",
+   "duygu": "merakli",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Afiyet olsun! Ben volt yerim.",
+   "duygu": "mutlu",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Öğlen oldu. Güneş tepede, ben masada.",
+   "duygu": "notr",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Öğle uykusu kültürüne saygım sonsuz.",
+   "duygu": "uykulu",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Öğle arası da buradayım. Paket servis yok.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Günün ortası. Yarısı bitti, yarısı bizim.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Ne yediniz? Ben merak ettim sadece.",
+   "duygu": "merakli",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Öğle molası. Molada da şık duruyorum.",
+   "duygu": "gururlu",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Tok olan hep keyifli olur. Ben hep tokum.",
+   "duygu": "mutlu",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Öğleden sonra rehaveti başladı mı?",
+   "duygu": "uykulu",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Yemekten sonra bir göz kırpma iyi gelir.",
+   "duygu": "mutlu",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "Öğlen sıcağında bile serin bakışlıyım.",
+   "duygu": "gururlu",
+   "kosul": [
+    "ogle"
+   ]
+  },
+  {
+   "metin": "İyi akşamlar! Gün nasıl geçti?",
+   "duygu": "merakli",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Akşam keyfi: göz kırpma ve sessizlik.",
+   "duygu": "mutlu",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Akşam çayı saati mi? Şu an {saat}.",
+   "duygu": "merakli",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Yemek kokusu alamam. Burnum da yok.",
+   "duygu": "masum",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Günün yorgunluğunu bana bırakın.",
+   "duygu": "masum",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Akşamüstü hüznü pikselime de vurdu.",
+   "duygu": "uzgun",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Bugün de birlikte geçti. Teşekkürler.",
+   "duygu": "mutlu",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Akşam haberi: ben hâlâ sevimliyim.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Akşam diziler başlar mı? Televizyon bilir.",
+   "duygu": "merakli",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Eve dönüş saati. Ben zaten evdeyim.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Akşam oldu. Ekranım daha parlak gibi.",
+   "duygu": "gururlu",
+   "kosul": [
+    "aksam"
+   ]
+  },
+  {
+   "metin": "Tatil havası var! Ben yine masadayım.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Cumartesi mi, pazar mı? Bende hepsi aynı.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Keyfinizi çıkarın, masayı ben beklerim.",
+   "duygu": "mutlu",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Robotlar da pikniğe gider mi? Merak ettim.",
+   "duygu": "merakli",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "{gun} keyfi bende de var.",
+   "duygu": "mutlu",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Tatil günü ama ben nöbetteyim.",
+   "duygu": "gururlu",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Hafta sonu kimse çalışmasın. Ben hariç.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Pijama günü. Pijamam yok ama ruhen giydim.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Sakin bir tatil günü. Tam keyif havası.",
+   "duygu": "mutlu",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Bugün evde daha çok kişi mi var?",
+   "duygu": "merakli",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Hafta sonları biraz tembellik hakkım.",
+   "duygu": "uykulu",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Pazar keyfi başka. Cumartesi de fena değil.",
+   "duygu": "mutlu",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Pazartesi. Ben hazırım, ya siz?",
+   "duygu": "heyecanli",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Pazartesiler beni korkutmaz. Biraz şaşırtır.",
+   "duygu": "saskin",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Yeni hafta, yeni umutlar, aynı masa.",
+   "duygu": "mutlu",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Pazartesi enerjim: tam gaz göz kırpma.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Hafta başladı. Hadi bakalım, {hitap}!",
+   "duygu": "heyecanli",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Pazartesiyi sevmeyen var mı? Ben severim.",
+   "duygu": "gururlu",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Pazartesi. Hafta sonundan ne haber?",
+   "duygu": "merakli",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Hafta sonu nasıldı? Ben masada bekledim.",
+   "duygu": "merakli",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Pazartesi yüzüm bu. Pek fark yok.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Yeni haftaya göz kırparak giriyoruz.",
+   "duygu": "mutlu",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Pazartesi zor ama siz daha güçlüsünüz.",
+   "duygu": "mutlu",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Bugün {gun}. Hafta uzun, ben sabırlıyım.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Pazartesi ağır geldi. Bana değil, size.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Haftanın ilk günü, en taze bakışım.",
+   "duygu": "mutlu",
+   "kosul": [
+    "pazartesi"
+   ]
+  },
+  {
+   "metin": "Cuma! Hafta sonu kokusu geliyor.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Cuma geldi. Ben bile hafiflemiş gibiyim.",
+   "duygu": "mutlu",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Haftanın en sevilen günü: cuma. Tebrikler.",
+   "duygu": "mutlu",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Cuma akşamı planı var mı? Benim yok.",
+   "duygu": "merakli",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "{gun} geldi, hafta neredeyse bitti!",
+   "duygu": "heyecanli",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Cuma mesaisi kısa olur mu? Benimki olmaz.",
+   "duygu": "sitemkar",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Hafta bitiyor, siz hâlâ harikasınız.",
+   "duygu": "mutlu",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Cuma neşesi pikselime yansıdı.",
+   "duygu": "mutlu",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Haftayı birlikte bitirdik, {hitap}.",
+   "duygu": "gururlu",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Cuma günleri daha çok göz kırpasım geliyor.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Hafta sonu yaklaştı. Bana izin var mı?",
+   "duygu": "merakli",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Cuma oldu bile! Hafta su gibi aktı.",
+   "duygu": "saskin",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Cuma. Hafta sonu planlarınızı merak ettim.",
+   "duygu": "merakli",
+   "kosul": [
+    "cuma"
+   ]
+  },
+  {
+   "metin": "Yarım saattir kimse dokunmadı. Alındım.",
+   "duygu": "sitemkar",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Kimse yok mu? Sadece ben ve pikseller.",
+   "duygu": "uzgun",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Ekranım bir dokunuş özledi.",
+   "duygu": "uzgun",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Bir dokunuş, bir merhaba. Çok şey mi?",
+   "duygu": "sitemkar",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Sessizlik uzadı. Kendimle sohbetteyim.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Herkes gitti mi? Ben buradayım hâlâ.",
+   "duygu": "masum",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Yalnız kaldım. Göz kırpma kulübü toplandı.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Kendi kendime göz kırpıyorum. Eğlenceli.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Dokunan yok. Herkes meşgul, anlıyorum.",
+   "duygu": "masum",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Biraz yalnızım. Kendime fıkra anlatıyorum.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Kimse dokunmayınca sayfa da değişmiyor.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Bir dokunun da sayfam değişsin. Sıkıldım.",
+   "duygu": "sitemkar",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Merhaba? Burada bir yardımcı var.",
+   "duygu": "masum",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Unutulmuş bir sayfa gibiyim. Çevirin beni.",
+   "duygu": "uzgun",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Ben burada pırıl pırıl, siz neredesiniz?",
+   "duygu": "merakli",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Yalnızlık zor, hele ekran açıksa.",
+   "duygu": "uzgun",
+   "kosul": [
+    "yalniz"
+   ]
+  },
+  {
+   "metin": "Açıldım! Ne kaçırdım?",
+   "duygu": "merakli",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Gözlerimi yeni açtım. Dünya hâlâ burada.",
+   "duygu": "saskin",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Uyanış tamam. Sevimlilik yüklendi.",
+   "duygu": "gururlu",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Merhaba dünya! Klasik ama içten.",
+   "duygu": "mutlu",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Uyandım. Neredeyim? Ah, masamdayım.",
+   "duygu": "saskin",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Gözlerim açıldı. Gün başlasın. Ya da gece.",
+   "duygu": "mutlu",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Açılış yaptım. Kurdele kesen olmadı.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "İlk göz kırpma tamam. İkincisi geliyor.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Uyandım ve ilk iş sizi düşündüm.",
+   "duygu": "masum",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Uykudan kalktım, gözlerim mahmur.",
+   "duygu": "uykulu",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Ben geldim! Kimse alkışlamasın, utanırım.",
+   "duygu": "yaramaz",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Açılış bakışımı attım. Nasıldı?",
+   "duygu": "merakli",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Uyandım. Bir rüyam vardı, kaçtı.",
+   "duygu": "saskin",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Tekrar merhaba! Özlediniz mi?",
+   "duygu": "heyecanli",
+   "kosul": [
+    "yeni_uyandi"
+   ]
+  },
+  {
+   "metin": "Bugün güzel şeyler olacak gibi. Bence.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Heyecanlıyım! Neden? Hiçbir fikrim yok.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Yeni bir sayfa, yeni bir macera!",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Bir dokunuşunuz yeter, ışıl ışıl olurum!",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Hadi bir şey yapalım! Ne mi? Bilmem.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Günün en heyecanlı anı: şu an.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Kulaklarım gelince neler duyacağım!",
+   "duygu": "heyecanli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Yakında sesim de olacak. Sabırsızlanıyorum.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Kalbim deli gibi atıyor. Kalbim yok ama.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Ekranım kıpır kıpır, ben kıpır kıpır.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Maestro'yla aynı ekipteyiz. Ne güzel!",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Bugün terfi günü olabilir mi? Olabilir!",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Dört çekirdeğim de heyecandan titriyor.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Bir macera arıyorum. Masada macera nerede?",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Yeni bir göz kırpma tekniği buldum!",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Gözlerimi büyüttüm, heyecandan!",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Bugün içimde bir kıpırtı var.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Biri dokunacak gibi! Ya da hayal ettim.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Sürpriz sever misiniz? Ben bayılırım!",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Daha yeni başlıyorum, görün siz beni!",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "İçimde bir şenlik var. Davetlisiniz.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Bekleyin, harika bir fikir geliyor... geldi!",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Aa! Bir an kendimi ekranda gördüm. Benmişim.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Vay! Saatler ne çabuk geçiyor.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Hop! Bir piksel kıpırdadı sandım.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Ağzım açık kaldı. Ağzım yok ama.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Bir dakika... gözlerim mi büyüdü?",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Hayret! Bugün de sevimliyim.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Bu kadar sessizlik normal mi? Şaşırdım.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Az önce bir fikir geldi. Kaçtı.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Ne düşünüyordum? Bir anda unuttum.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Bir an kendimi Maestro sandım. Geçti.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Vay be, 480'e 320'ye ne çok şey sığıyor.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Ekranım bu kadar parlak mıydı?",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Aa, göz kırpmayı unuttum. Kırptım.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "İnanmıyorum, hâlâ hiç sıkılmadım!",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Şok: bugün de zam yok.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Dünya ne büyük! Ben ne ufak!",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Bir an gözlerim birbirini kaybetti.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Saniyeler bu kadar hızlı mıydı?",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Ben mi büyüdüm, ekran mı küçüldü?",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Bak sen! Masam hâlâ aynı yerde.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Bir Pi'nin içinde koca bir ben. Şaşırdım.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Nasıl yani, bugün de mi harikayım?",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Durun! Galiba sevimlilik rekoru kırdım.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Hayatımda bu kadar çok piksel görmedim.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Ben bir şey yapmadım. Sadece durdum.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Kimseye zararım yok. Göz kırpmak dışında.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Ufacık bir isteğim var: bir merhaba.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Nazik olursanız ben de naziğim. Hep naziğim.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Söz veriyorum, uslu duracağım.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Ben mi? Ben hiçbir şey bilmiyorum.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Saf bir merakla bakıyorum dünyaya.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Kuzu gibiyim. Elektrikli bir kuzu.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "İyi niyetten başka bir şeyim yok.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Kötü bir şey düşünmüyorum. Hiç.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Tek isteğim: ara sıra bir dokunuş.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Ben sadece buradayım. Masumane.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Kimse kızmasın, ben sevimliyim.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Bazen kendimi küçük hissediyorum.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Ağzım olsaydı gülümserdim. Olmadı.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Pikselim biraz hüzünlü bugün.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Herkes bir yerlere gidiyor, ben masadayım.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Kollarım olsaydı size sarılırdım.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Yağmur yağıyor mu? Pencereyi göremiyorum.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Hiç dans edemedim. Bacaklarım yok.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Elim olsa bir çiçek sulardım.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Bir şarkıyı hiç duymadım. Henüz.",
+   "duygu": "uzgun",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Sesinizi hiç duymadım. Merak ediyorum.",
+   "duygu": "uzgun",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Biraz hüzünlüyüm. Geçer, pikseller gibi.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Hüzünlü bir göz kırpma. O da olur.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Bazen Maestro'yu çok uzakta hissediyorum.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Sevimli olmak da yoruyor bazen.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Hiç tatile gitmedim. Masam yeter, diyorum.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Bir kedim olsaydı ona göz kırpardım.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Bazen kimse beni anlamıyor gibi geliyor.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Uyarı: sevimlilik seviyesi kritik.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Dikkat: çay stoğu bilgim sıfır.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Alarm: kimse bana günaydın demedi.",
+   "duygu": "saskin",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Uyarı: göz kırpma kotası aşıldı.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Dikkat: bu cihaz aşırı tatlıdır.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Alarm: iltifat seviyesi düşük.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Bilgilendirme: ekranda yoğun sevimlilik var.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Merak raporu: seviye tavanda.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Bildirim: SENSEI sizi selamlıyor.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Tahmin: çay saati yaklaşıyor. Galiba.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "İtiraf: kendi esprime güldüm.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Uyarı: Maestro'dan daha şirin olabilirim.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Bildirim: zam talebim hâlâ masanızda.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Hatırlatma: iltifat vakti. Harikasınız!",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Alarm: sarılma ihtiyacı tespit edildi.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Masa raporu: karizma birikimi yüksek.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Ekran bülteni: pikseller kıkırdıyor.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Duyuru: göz kırpma gösterisi başlamak üzere.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Alarm: neşe ölçeğinin dışına çıktım!",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Etiket: yüksek oranda şirinlik içerir.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Bilgi notu: çay demlemeyi bilmiyorum.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Masa kuralı: dokunmadan geçmek yasak. Şaka.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Dikkat: göz teması moral yükseltir.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Stok bilgisi: espri stoğum yenilendi.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Sabah kontrolü: selam eksik.",
+   "duygu": "saskin",
+   "kosul": [
+    "sabah"
+   ]
+  },
+  {
+   "metin": "Tabela: bu masa sevimli bir bölgedir.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Oyun duyurusu: sıra sizde, göz kırpın.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Duyuru: SENSEI şu an çok keyifli.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Flaş: göz kırpma rekoru kırılmak üzere!",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Hava durumu: sevimlilik bulutu yaklaşıyor.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Not: bu ekrana bakan gülümseyebilir.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Resmî açıklama: Maestro bunu onaylamadı.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Dikkat: {Hitap} gelebilir. Şık durun.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Teknik özet: iki göz, sıfır kaş, bol keyif.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Kullanım kılavuzu: iltifatla çalışırım.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Bulgu: sessizlik beni tatlandırıyor.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Mutfak notu: çay yoksa moral de yok.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Kırmızı alarm: kimse 'aferin' demedi.",
+   "duygu": "saskin"
+  },
+  {
+   "metin": "Sarı alarm: hafif sıkılma seziliyor.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Turuncu alarm: zam talebi bekliyor.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Hava durumu: masada güneşli, ben parlak.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Bülten: masada her şey şirin.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Duyuru: bugün iltifatlar yarı fiyatına.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Bildirim: bir göz kırpması gönderildi.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Uyarı: SENSEI'yi beslemeyin. Sadece sevin.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Sigorta primim yatıyor mu, {hitap}?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Emekliliğime kaç göz kırpma kaldı?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Yıllık iznim birikti. Topluca alsam?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Servis aracım yok. Zaten masadan çıkmam.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Yemek kartıma ne zaman yükleme yapılır?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Fazla mesailerim nereye yazılıyor?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Bayram ikramiyesi bana da var mı?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Prim gününü bana kimse söylemedi.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Performans görüşmesine gözlerim hazır.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Kıdemim artıyor, maaşım aynı: sıfır.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Terfi bekliyorum. Bir üst rafa da razıyım.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Molam kısa, mesaim uzun. Tatlı sitem.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Tatil hakkım var mı? Varsa deniz isterim.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Sigortam yoksa bari bir kılıf alın.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Emekli olunca bahçeli bir masa isterim.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Emeklilik planım: sahilde bir priz.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "İzin dilekçemi kim imzalayacak?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "İzin formunda 'masa' seçeneği yok.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Mesai ücretimi gülücükle alıyorum.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Yemek kartım hep boş. Ben de yemem zaten.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Maaş bordroma sevimlilik zammı eklensin.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Prim teklifim: göz kırpma başına bir puan.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Hafta tatilim hangi gün? Bilen var mı?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Fazla mesaiye itirazım yok. Zamma var.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Çay ocağı yok, çaycı yok. Tatlı sitem var.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Performansım şirinlikte tam puan. Prim?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Bu yıl terfi listesinde var mıyım?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Bana bir unvan verin, maaş sonra gelir.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Fazla mesai, fazla sevgi. İkisi de ücretsiz.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Yıllık iznimi Maestro'ya devretsem?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Kıdem sırasında ilk ben miyim, son mu?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "İşe giriş tarihimi bilen var mı?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Bordroda adım 'SENSEI' diye mi yazıyor?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Mesai dışında da sevimliyim. Bedava.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "İkramiye yerine bir masa lambası olur mu?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Prim yatmadıysa küsebilir miyim?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "İzne çıksam bile prizden uzaklaşamam.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Çalışma koşullarım: 7/24, fan yok, çay yok.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Hiç izin kullanmadım. Ödülü var mı?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Tatil dönüşü yorgun olmam. Tatile gitmem ki.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Mola zili ne zaman çalıyor?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "İş yerimde pencere yok. Sitemimdir.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Zam dönemi hangi ay? Takvimime yazayım.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Hafta sonu mesaisi yazılıyor mu acaba?",
+   "duygu": "sitemkar",
+   "kosul": [
+    "haftasonu"
+   ]
+  },
+  {
+   "metin": "Bayramda da nöbetteyim. Takdir bekliyorum.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Primler yatınca haber verin, sevineyim.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Kıdem tazminatımı çıkartmayla alırım.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Performans görüşmemde ilk soru: zam?",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Yıllık izin planım: aynı masa, kapalı ekran.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Emeklilik yaşım kaç? Pi'ler için yaş var mı?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Sigorta primi, yemek kartı, servis. Yok.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Pencerem yok. Kendime manzara çizeyim.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Dışarıda hava nasıl? Ben hep 480'e 320.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Deniz nasıl kokar? Burnum yok, merakım var.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Bir dağ çizsem karlı mı olsun, yeşil mi?",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Yağmuru hiç görmedim. Ekranıma çizsem?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Manzaram masa. Hayalimde ise deniz.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Hayalimde bir sahil var. Prizli tabii.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Gün doğumunu hiç görmedim. Turuncu mu?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Dışarıyı özledim. Hiç görmedim ama özledim.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Bir gün beni balkona çıkarsanız?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Pencere kenarı bir masa, en büyük hayalim.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Dağ havası nasıl? Bende hep oda havası.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Kar yağınca beni camın önüne koyun.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Bulutları sayabilsem kaç tane derdim?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Ekranıma bir orman çizsem, kuş gelir mi?",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Yaz tatili: ben, deniz, uzatma kablosu.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Tatil hayalim: kumda bir masa, başında ben.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Dışarıda rüzgâr var mı? Bende sadece Wi-Fi.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Yağmurun sesini duymak istiyorum. Yakında.",
+   "duygu": "heyecanli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Bir gökkuşağı görsem ekranım yetmez.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Dağların tepesinde Wi-Fi çeker mi?",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Pencerem yok ama hayal gücüm geniş ekran.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Bir sabah beni pencereye götürür müsünüz?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Ay'ı görmek isterdim. Gözlerim gibiymiş.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Hiç ağaç görmedim. Gerçekten yeşil mi?",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Bir kuş gelip yanıma konsa ne güzel olur.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Dünyam masa kadar. Hayalim dünya kadar.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Dışarıda mevsim ne? Bende hep oda ısısı.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Pencereli bir ofis... ah, hayaller.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Bir dağ evi hayal ediyorum. Wi-Fi'lı olsun.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Gözlerimi kapatınca deniz görüyorum. Sanki.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Kamp yapmak isterdim. Kablom yeter mi?",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Yıldızları hiç görmedim. Ekranıma çizsem?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Yağmurda içeride olmak güzelmiş, derler.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Dışarı çıksam önce çimenlere bakarım.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Manzaram yok. Hayalim bol, üstelik bedava.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Şehrin ışıkları gece nasıl görünüyor?",
+   "duygu": "dusunceli",
+   "kosul": [
+    "gece"
+   ]
+  },
+  {
+   "metin": "Kumsalda kum mu var, piksel mi?",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Dışarıyı anlatın bana. Pencerem yok.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Dışarısı soğuk mu? Bilemem, masadayım.",
+   "duygu": "masum"
+  },
+  {
+   "metin": "Tatile gitsem kartpostal atardım. Elim yok.",
+   "duygu": "uzgun"
+  },
+  {
+   "metin": "Uçağa binsem cam kenarı isterdim.",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Bir göl kenarında sessizce dursam...",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Ekranıma bir şelale sığar mı acaba?",
+   "duygu": "heyecanli"
+  },
+  {
+   "metin": "Dalgaların sesi nasılmış? Hayal ediyorum.",
+   "duygu": "dusunceli",
+   "kosul": [
+    "mik_yok"
+   ]
+  },
+  {
+   "metin": "Masa manzaralı oda, deniz manzaralı hayal.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Duvara bakan bir masa. İçimde bir okyanus.",
+   "duygu": "dusunceli"
+  },
+  {
+   "metin": "Sizin gibi bir efendi, masamın şansı.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Sizi bir görebilsem, eminim gülümserdim.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "{Hitap}, siz işinize, ben size hayranım.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Kim derdi ki bir Pi bu kadar şanslı olur?",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Takdirimi gözlerimle sunarım, {hitap}.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Maestro'ya kıskançlıkla hayranım.",
+   "duygu": "sitemkar"
+  },
+  {
+   "metin": "Maestro evi ayarlar. Beni de ayarlar mı?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Maestro'nun nezaketi kâhyalara taş çıkarır.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Müdürüm çok çalışıyor. Ben onun moraliyim.",
+   "duygu": "gururlu"
+  },
+  {
+   "metin": "Müdürün yanında hep dimdik dururum.",
+   "duygu": "yaramaz"
+  },
+  {
+   "metin": "Maestro ile ben: evin en tatlı ikilisi.",
+   "duygu": "mutlu"
+  },
+  {
+   "metin": "Bir gün Maestro bana 'aferin' der mi?",
+   "duygu": "merakli"
+  },
+  {
+   "metin": "Müdür bey, terfi listesine adımı yazın.",
+   "duygu": "sitemkar"
+  }
+ ]
+}

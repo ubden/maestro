@@ -1,0 +1,24 @@
+[Unit]
+Description=Maestro - Claude Code Remote Control sunucusu
+After=network-online.target
+Wants=network-online.target
+# Kararlilik (2026-12-01): 10 dk'da en cok 3 baslatma; sonra systemd vazgecer (Result=start-limit-hit) ve
+# maestro-bekci kendi sinirli butcesiyle dener, o da bitince durur ve sahibine haber verir (bekci.py).
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+Type=forking
+WorkingDirectory=%h/maestro
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/tmux new-session -d -s maestro -x 200 -y 50 "claude remote-control --name Maestro --remote-control-session-name-prefix maestro --spawn same-dir --capacity 4 2>&1 | tee -a %h/maestro/.maestro.log"
+ExecStop=/usr/bin/tmux kill-session -t maestro
+Restart=always
+RestartSec=15
+MemoryHigh=5G
+MemoryMax=6G
+# Bellek biterse yalniz bellegi yiyen cocuk olsun, birim durmasin (ayrinti: maestro-panel.service)
+OOMPolicy=continue
+
+[Install]
+WantedBy=default.target

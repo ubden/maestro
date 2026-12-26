@@ -1,0 +1,21 @@
+[Unit]
+Description=Maestro ajan merkezi (127.0.0.1:8085; ajanlar konsolun /pwa/ajan yolundan baglanir)
+After=network-online.target
+# Kararlilik (2026-12-01): 10 dk'da en cok 3 baslatma; sonra systemd vazgecer (Result=start-limit-hit) ve
+# maestro-bekci kendi sinirli butcesiyle dener, o da bitince durur ve sahibine haber verir (bekci.py).
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+# Kopma kancasi, S3 ve masa ayarlari ops.env'den, 'merkez' kumesiyle gelir (calistir); burada Environment= servise ulasmaz.
+# Masa tüneli (Aşama 7.3/7.4): /pwa/ajan/masa/* biletli istekleri panele iletir; panelin yerel anahtarı her istekte dosyadan okunur.
+ExecStart=/usr/bin/python3 -I /usr/local/lib/maestro/ayar.py calistir merkez -- /usr/local/bin/maestro-merkez sunucu --dinle 127.0.0.1:8085 --masa-panel http://127.0.0.1:8081 --masa-panel-anahtar %h/maestro-panel/.yerel-anahtar
+Restart=always
+RestartSec=20
+# 78: ayar eksik; yeniden baslatmak duzeltmez
+RestartPreventExitStatus=78
+MemoryMax=300M
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

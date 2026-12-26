@@ -1,0 +1,27 @@
+#!/bin/sh
+# maestro-mail: Microsoft 365 posta kutularını okur, arar, taslak hazırlar ve önizler (Graph).
+# ONAY VE GÖNDERİM YOKTUR: taslak/revize sonrası önizleme patronun onayına (konsol penceresi + Slack DM) yayınlanır;
+# gönderen yalnız patronun Gönder düğmesidir. Ayrıntı: maestro-mail --help, /usr/local/lib/maestro/posta/BENIOKU.md
+#   maestro-mail kutular | ara <kutu> ... | oku <kutu> <id> | taslak <kutu> [--sablon AD --dil tr --degisken k=v | --html-dosya F] [--gonderen ADRES] ...
+#                | revize <tid> ... | onizle <tid> [--yayinla] | taslaklar | sil <tid>
+# Graph kimlik bilgileri 'posta' kümesinden, çağrı anında gelir (ayar.py calistir); Slack belirteci bu araca verilmez.
+# E-posta şablonları Ortak'tan gelir: 'ortak' kümesi açıksa belirteci ve adresi de verilir, kapalıysa araç şablonsuz çalışır.
+# Yardım: TEK argüman -h ya da --help aşağıdaki "#>" satırlarını basar, 0 ile çıkar (maestro-secret'a gidilmez: Graph kimliği çözülmez).
+#> Kullanım: maestro-mail <komut> [seçenekler]      (Microsoft 365 posta kutuları; her komut --json alır)
+#>   kutular                         kiracıdaki posta kutularını listele
+#>   ara <kutu> [--sorgu …] [--kimden …] [--gun N] [--klasor …] [--en-cok N]       kutuda ileti ara (en yeni önce)
+#>   oku <kutu> <ileti_id>           bir iletiyi tam oku (gövde düz metin)
+#>   ek-indir <kutu> <ileti_id> <ek_id> <hedef klasör>      iletinin bir ekini klasöre kaydet
+#>   taslak <kutu> [--kime …] [--konu …] [--govde-dosya F | --sablon AD --dil tr --degisken k=v | --html-dosya F]
+#>          [--gonderen ADRES] [--yanit ILETI_ID] [--ek DOSYA]                      taslak oluştur (yeni ileti ya da yanıt); GÖNDERMEZ
+#>   revize <tid> …                  taslağı değiştir (onayı düşürür)
+#>   onizle <tid> [--yayinla]        taslağı Graph'tan yeniden çekip önizle (özetiyle)
+#>   sil <tid>                       taslağı kutudan sil
+#>   taslaklar                       yerel taslak kayıtlarını listele
+#>   bekleyen [--gun N]              yanıt bekleyen dış iletiler (Ortak üzerinden; en çok 17 satır, varsayılan 3 gün)
+#> Onaylama ve gönderme komutu yoktur: önizleme patronun onayına gider, gönderen yalnız patronun Gönder düğmesidir.
+#> Ayrıntı: posta becerisi.
+case "$#:${1-}" in 1:-h|1:--help) while IFS= read -r s; do case "$s" in '#>'*) s=${s#??}; printf '%s\n' "${s# }" ;; esac; done < "$0"; exit 0 ;; esac
+# bekleyen (2026-12-14) Graph'a gitmez, yalnız Ortak'a: bu yolda Graph değerleri (POSTA_*) çözülmez, yalnız Ortak belirteci.
+case "${1-}" in bekleyen) exec /usr/bin/python3 -I /usr/local/lib/maestro/ayar.py calistir ortak -- /usr/bin/python3 -I /usr/local/lib/maestro/posta/maestro_mail.py "$@" ;; esac
+exec /usr/bin/python3 -I /usr/local/lib/maestro/ayar.py calistir posta,ortak -- /usr/bin/python3 -I /usr/local/lib/maestro/posta/maestro_mail.py "$@"

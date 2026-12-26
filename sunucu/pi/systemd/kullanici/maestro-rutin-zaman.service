@@ -1,0 +1,8 @@
+[Unit]
+Description=Maestro zaman tetikli rutinler (dakikada bir; varsayilan kapali)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/maestro-rutin zaman-denetle
+TimeoutStartSec=300
+Nice=5

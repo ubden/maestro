@@ -1,0 +1,10 @@
+[Unit]
+Description=Maestro bekcisi: dakikada bir
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

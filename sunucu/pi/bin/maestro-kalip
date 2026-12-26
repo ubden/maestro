@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""maestro-kalip: kayıtsız öğrenme (tara [--kuru] [--modelsiz] | liste | goster <K-…> | ozet | kapat <K-…> [--neden …]).
+Tur günlüğünden tekrar eden işleri bulur, rutin taslağı ya da beceri adayı ÖNERİR; kendiliğinden kayıt yapmaz. Asıl kod
+/usr/local/lib/maestro/kalip.py (depoda sunucu/pi/lib). Gece bakımı (maestro-hafiza bakim, 04:15) taramayı kendisi çalıştırır."""
+import os
+import sys
+
+for _d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "kalip.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+
+import kalip  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(kalip.ana())

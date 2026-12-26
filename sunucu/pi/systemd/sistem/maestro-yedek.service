@@ -1,0 +1,11 @@
+[Unit]
+Description=Maestro S3 yedegi
+After=network-online.target
+Wants=network-online.target
+# Deponun kimligi yoksa (yedek kurulmamis cihaz) birim atlanir, hata sayilmaz
+ConditionPathExists=/etc/maestro/restic.env
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/maestro-yedek
+Nice=10

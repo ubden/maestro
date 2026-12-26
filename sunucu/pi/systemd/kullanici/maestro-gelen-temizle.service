@@ -1,0 +1,5 @@
+[Unit]
+Description=Maestro: gelen/ klasorundeki anlik goruntuleri (ekran, kamera) 60 dakika sonra siler
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/maestro-gelen-temizle

@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""maestro-parti: parti modu (2026-12-07). Patron "parti modunu aç" dediğinde kulüp müziği çalar; çekirdeğin çevresinde
+ekolayzer (ritme göre çubuklar, dalgalar, vuruş halkaları) oynar. Kartsız dar yol, panelin yerel ucu.
+
+  maestro-parti ac [--tv | --konsol]   # rastgele bir parçayla başlar, parçalar sırayla döner. Hedef verilmezse sesimin
+                                       # çaldığı yer: ses ucu televizyondaysa televizyon, değilse açık konsol.
+                                       # --tv: televizyondaki Maestro ekranda değilse panel önce açar.
+  maestro-parti kapat                  # müziği ve ekolayzeri her yerde kapatır ("parti modunu kapat", "müziği kes")
+  maestro-parti durum                  # {"acik", "hedef", "parcalar": [...]}
+  maestro-parti esitle                 # parçaları depodan indirir: s3://<kova>/muzik/parti/ → ~/maestro/muzik/parti/
+                                       # (kova MAESTRO_S3_BUCKET; yeni parça: dosyayı kovaya koy, sonra esitle.
+                                       # S3 bağlı değilse parçaları klasöre elle koy; öteki komutlar aynı çalışır)
+
+Çıktı panelin JSON yanıtıdır; "cumle" patrona söylenecek kısa sonuçtur. Müzik çalarken konuşursam ya da patronu duyarsam
+müzik kendiliğinden kısılır. Konsolda yalnız ekranda açık olan sayfa çalar; tarayıcı izin vermezse ekranda "başlat" düğmesi çıkar.
+Çıkış kodları: 0 tamam, 1 panel yapamadı, 2 kullanım hatası, 78 depo bağlı değil (esitle), 127 panele ulaşılamadı.
+"""
+import argparse, json, os, subprocess, sys, urllib.error, urllib.request
+
+DIZIN = os.path.expanduser("~/maestro/muzik/parti")
+
+
+class _Yonlendirmesiz(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):         # yönlendirme izlenmez: 3xx HTTPError olur
+        return None
+
+
+# Panelin yerel ucuna istek vekilsiz ve yönlendirmesiz: ortamdaki http_proxy / no_proxy okunmaz, yerel anahtar başka adrese gitmez.
+YEREL = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Yonlendirmesiz())
+
+
+def panel(govde):
+    anahtar = open(os.path.expanduser("~/maestro-panel/.yerel-anahtar")).read().strip()
+    istek = urllib.request.Request("http://127.0.0.1:8081/api/parti", data=json.dumps(govde).encode(),
+                                   headers={"Content-Type": "application/json", "X-Maestro-Yerel": anahtar})
+    try:
+        with YEREL.open(istek, timeout=20) as r:
+            return 0, json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        try:
+            return 1, json.loads(e.read().decode())
+        except Exception:
+            return 1, {"cumle": "Panel isteği kabul etmedi (%d)." % e.code}
+    except Exception as e:
+        return 127, {"cumle": "Panele ulaşılamadı.", "neden": str(e)[:120]}
+
+
+def ayar_modulu():
+    """ayar.py: yalnız `esitle` için (öteki komutlar yalnız panelle konuşur)."""
+    for d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+        if os.path.isfile(os.path.join(d, "ayar.py")):
+            sys.path.insert(0, os.path.abspath(d))
+            break
+    import ayar
+    return ayar
+
+
+def main():
+    a = argparse.ArgumentParser(prog="maestro-parti", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("islem", choices=("ac", "kapat", "durum", "esitle"))
+    g = a.add_mutually_exclusive_group()
+    g.add_argument("--tv", action="store_true")
+    g.add_argument("--konsol", action="store_true")
+    s = a.parse_args()
+    if s.islem == "esitle":
+        ayar = ayar_modulu()
+        os.makedirs(DIZIN, exist_ok=True)
+        neden = ayar.kume_neden("s3")
+        if neden:
+            n = len(os.listdir(DIZIN))
+            print(json.dumps({"parcalar": sorted(os.listdir(DIZIN)), "cumle": "Depo bağlı değil; klasörde %d parça var." % n, "hata": neden},
+                             ensure_ascii=False))
+            return ayar.KAPALI_KOD
+        kova = "s3://%s/muzik/parti/" % ayar.al("MAESTRO_S3_BUCKET")
+        r = subprocess.run(["/usr/local/bin/maestro-s3", "varsayilan", "s3", "sync", kova, DIZIN + "/", "--exclude", "*",
+                            "--include", "*.m4a", "--include", "*.mp3", "--include", "*.ogg", "--include", "*.opus", "--include", "*.wav",
+                            "--no-progress"], capture_output=True, text=True)
+        parcalar = sorted(os.listdir(DIZIN))
+        print(json.dumps({"parcalar": parcalar, "cumle": "%d parça hazır." % len(parcalar) if r.returncode == 0 else "Depodan indirilemedi.",
+                          "hata": r.stderr.strip()[-200:] if r.returncode else ""}, ensure_ascii=False))
+        return 0 if r.returncode == 0 else 1
+    govde = {"islem": s.islem}
+    if s.tv:
+        govde["hedef"] = "tv"
+    elif s.konsol:
+        govde["hedef"] = "konsol"
+    kod, yanit = panel(govde)
+    print(json.dumps(yanit, ensure_ascii=False))
+    return kod
+
+
+if __name__ == "__main__":
+    sys.exit(main())

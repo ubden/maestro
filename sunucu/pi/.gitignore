@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.yedek*
+*.bak
+.yerel-anahtar
+vapid.pem
+push-aboneler.json
+durum.json
+oturumlar.json
+venv/
+masa-ayar.json
+engine-olay-imlec.json
+panel/static/mermaid-*.min.js

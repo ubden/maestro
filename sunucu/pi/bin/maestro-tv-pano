@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""maestro-tv-pano: Grafana panolarını salondaki televizyonda (Maestro TV) açar, sırayla döndürür, kapatır (TV ikinci aşama,
+2026-12-02; kartsız dar yol, panelin yerel ucu). Panel Grafana'ya yalnız-okuma hizmet hesabıyla bağlanır; televizyon panoyu
+kiosk kipinde, panelin vekilinden görür (belirteç televizyona gitmez). Yalnız izinli panolar (liste ile görülür).
+
+  maestro-tv-pano liste                 # açılabilen panolar: {"panolar": [{"uid", "ad"}], "acik": uid|null}
+  maestro-tv-pano ac <ad|uid>           # ör. "özet", "noc", "topoloji", noc-tv (televizyon kapalıysa uyandırır, Maestro'yu açar)
+  maestro-tv-pano dondur [ad|uid]       # panolar sırayla döner (MAESTRO_TV_GRAFANA_DONDUR_SN, varsayılan 60 sn)
+  maestro-tv-pano kapat                 # televizyondaki panoyu kapatır (Grafana yoksa gösterim panosunu)
+
+Ne zaman: patron televizyonda bir izleme panosu İSTEDİYSE ve söz panelin yerel kalıbına uymadıysa ("şu Grafana'daki özeti
+salona at"). Kendi kararımla açmam. Çıktı panelin JSON yanıtıdır; "cumle" patrona söylenecek kısa sonuçtur.
+
+Çıkış kodları: 0 tamam, 1 panel yapamadı (neden "cumle"de), 2 kullanım hatası, 127 panele ulaşılamadı.
+"""
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+PANEL = "http://127.0.0.1:8081/api/tv-pano"
+ANAHTAR = os.path.join(os.path.expanduser("~"), "maestro-panel", ".yerel-anahtar")
+SURE = 120
+
+
+class _Yonlendirmesiz(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):         # yönlendirme izlenmez: 3xx HTTPError olur
+        return None
+
+
+# Panelin yerel ucuna istek vekilsiz ve yönlendirmesiz: ortamdaki http_proxy / no_proxy okunmaz, yerel anahtar başka adrese gitmez.
+YEREL = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Yonlendirmesiz())
+
+
+def istek(govde, adres=PANEL, anahtar_yolu=ANAHTAR, ac=YEREL.open):
+    with open(anahtar_yolu) as f:
+        anahtar = f.read().strip()
+    ist = urllib.request.Request(adres, data=json.dumps(govde).encode(),
+                                 headers={"Content-Type": "application/json", "X-Maestro-Yerel": anahtar})
+    try:
+        with ac(ist, timeout=SURE) as y:
+            return json.loads(y.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read().decode() or "{}")
+        except ValueError:
+            return {"tamam": False, "neden": "HTTP %s" % e.code}
+
+
+def ana(argv=None, istek_=istek, cikis=sys.stdout):
+    p = argparse.ArgumentParser(prog="maestro-tv-pano", description=__doc__.split("\n\n")[0],
+                                epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("islem", choices=("liste", "ac", "dondur", "kapat"))
+    p.add_argument("ad", nargs="*", help="pano adı ya da uid (ac, dondur)")
+    a = p.parse_args(argv)
+    ad = " ".join(a.ad).strip()
+    if a.islem == "ac" and not ad:
+        p.error("ac için pano adı gerekli (maestro-tv-pano liste)")
+    try:
+        j = istek_({"islem": a.islem, "ad": ad})
+    except (OSError, ValueError, urllib.error.URLError) as e:
+        print(json.dumps({"tamam": False, "neden": "panele ulaşılamadı: %s" % (getattr(e, "reason", None) or e)}, ensure_ascii=False), file=cikis)
+        return 127
+    print(json.dumps(j, ensure_ascii=False), file=cikis)
+    return 0 if j.get("tamam") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(ana())

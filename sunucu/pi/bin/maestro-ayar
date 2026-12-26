@@ -1,0 +1,202 @@
+#!/usr/bin/python3 -I
+# -*- coding: utf-8 -*-
+"""maestro-ayar: Maestro'nun ayarlarını gösterir ve konsoldan yönetilenleri değiştirir. Kaynağı ve kuralları: lib/ayar.py, lib/ayar-sema.json.
+
+  maestro-ayar listele [grup] [--json] [--acik]           ayarlar: ad, değer, kaynak, sınıf (gizlide yalnız var / yok)
+  maestro-ayar goster <AD> [--acik]                       tek ayar: değer, kaynak, varsayılan, sınıf, ne zaman geçerli olur
+  maestro-ayar dogrula [--sema YOL]                       geçersiz ayarlar ve açık kümelerin eksikleri (eksikse çıkış 5)
+  maestro-ayar cek                                        Ortak'taki ayarları çeker, yerel kopyayı yazar
+  maestro-ayar yaz <AD> <DEĞER> --neden "…"               ayarı Ortak'a yazar, sonra çeker
+  maestro-ayar varsayilana-don <AD> --neden "…"           konsol değerini kaldırır (ops.env, ortam ya da varsayılan geçerli olur)
+
+--acik: kişisel ayarların (eş anlamlılar, posta kutuları) değerini de yazar. Gizli değer hiçbir biçimde yazılmaz ve buradan değiştirilmez.
+`cihaz` sınıfı (kimlik, onay kapısı, güven sınırı) konsoldan ve buradan değişmez; yolunu `yaz` söyler
+Çıkış: 0 tamam · 1 ağ · 2 kullanım · 3 yetki · 4 yok · 5 eksik ayar · 6 çakışma · 78 Ortak kapalı
+"""
+import json
+import os
+import sys
+
+for _d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "ayar.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+import ayar  # noqa: E402
+
+PYTHON = ["/usr/bin/python3", "-I"]             # belirteçli sürecin yorumlayıcısı sabit
+UYGULA = {"sicak": "hemen (zamanlayıcıyla koşanlarda bir sonraki çalışmada)", "panel": "maestro-panel yeniden başlayınca",
+          "slack": "maestro-slack yeniden başlayınca", "merkez": "maestro-merkez yeniden başlayınca"}
+KAYNAK = {"konsol": "konsol", "ops": "ops.env", "ortam": "ortam", "varsayilan": "varsayılan"}
+
+
+def hata(kod, metin):
+    sys.stderr.write("hata: %s\n" % metin)
+    return kod
+
+
+def _deger(ad, t, acik):
+    """(gösterilecek değer ya da None, yerine geçen metin)."""
+    v = ayar.al(ad, "")
+    if t["sinif"] == "gizli" or t.get("kisisel") and not acik:
+        return None, "(var)" if v else "(yok)"
+    return v, v if v else "(boş)"
+
+
+def listele(argv):
+    js, acik = "--json" in argv, "--acik" in argv
+    kalan = [a for a in argv if a not in ("--json", "--acik")]
+    s = ayar.sema()
+    if len(kalan) > 1 or any(a.startswith("-") for a in kalan):
+        return hata(2, "kullanım: maestro-ayar listele [grup] [--json] [--acik]")
+    if kalan and kalan[0] not in s["gruplar"]:
+        return hata(4, "bilinmeyen grup: %s (gruplar: %s)" % (kalan[0], ", ".join(s["gruplar"])))
+    satirlar = []
+    for ad, t in s["ayarlar"].items():
+        if not kalan or t["grup"] == kalan[0]:
+            v, metin = _deger(ad, t, acik)
+            satirlar.append({"ad": ad, "grup": t["grup"], "deger": v, "var": bool(ayar.al(ad, "")), "kaynak": ayar.kaynak(ad), "sinif": t["sinif"], "metin": metin})
+    if js:
+        print(json.dumps([{k: v for k, v in x.items() if k != "metin"} for x in satirlar], ensure_ascii=False))
+        return 0
+    grup = None
+    for x in satirlar:
+        if x["grup"] != grup:
+            grup = x["grup"]
+            print("%s[%s] %s" % ("" if x is satirlar[0] else "\n", grup, s["gruplar"][grup]))
+        print("  %s = %s  (%s, %s)" % (x["ad"], x["metin"] if len(x["metin"]) <= 120 else x["metin"][:119] + "…", KAYNAK[x["kaynak"]], x["sinif"]))
+    return 0
+
+
+def goster(argv):
+    acik = "--acik" in argv
+    argv = [a for a in argv if a != "--acik"]
+    if len(argv) != 1:
+        return hata(2, "kullanım: maestro-ayar goster <AD> [--acik]")
+    ad, t = argv[0], ayar.sema()["ayarlar"].get(argv[0])
+    if not t:
+        return hata(4, "bilinmeyen ayar: %s" % ad)
+    print("%s: %s\n%s\n" % (ad, t["ad"], t["aciklama"]))
+    print("değer:      %s" % _deger(ad, t, acik)[1])
+    print("kaynak:     %s" % KAYNAK[ayar.kaynak(ad)])
+    print("varsayılan: %s" % (t["varsayilan"] or "(boş)"))
+    print("sınıf:      %s" % t["sinif"])
+    print("geçerlilik: %s" % UYGULA[t["uygula"]])
+    print("değiştirme: %s" % (_degistirme(ad, t) or 'maestro-ayar yaz %s <DEĞER> --neden "…"' % ad))
+    if ad in ayar.durum()["hata"]:
+        print("uyarı:      katmanlardan birindeki değer geçersiz")
+    return 0
+
+
+def _degistirme(ad, t):
+    """Buradan değiştirilemiyorsa nasıl değişeceği, değiştirilebiliyorsa None."""
+    if t["sinif"] == "cihaz":
+        return "%s yalnız bu cihazda değişir: sudoedit %s" % (ad, ayar.OPS)
+    if t["sinif"] == "gizli":
+        return "%s gizlidir: maestro-gizli ile sahibinden istenir, değeri kasada durur" % ad
+    return None
+
+
+def dogrula(argv):
+    if argv:
+        if len(argv) != 2 or argv[0] != "--sema":
+            return hata(2, "kullanım: maestro-ayar dogrula [--sema YOL]")
+        ayar.SEMA = os.path.abspath(argv[1])
+        if not ayar.sema()["ayarlar"]:
+            return hata(2, "şema okunamadı: %s" % argv[1])
+        ayar.yenile(zorla=True)
+    kod, satirlar = ayar.dogrula_raporu()
+    print("\n".join(satirlar))
+    return kod
+
+
+def _ortak(argv):
+    """Ortak istemcisi. Belirteç ortamda yoksa komutu maestro-secret altında yeniden başlatır (değer yalnız o sürecin ortamındadır)."""
+    if os.environ.get("MAESTRO_AYAR_SARILI"):
+        belirtec = os.environ.pop("ORTAK_TOKEN", "")
+        if not belirtec:
+            raise ayar.OrtakHatasi(3, "Ortak belirteci çözülemedi (maestro-secret)")
+        return ayar.ayar_ortak(belirtec)
+    sys.stdout.flush()
+    k = ayar.sir_komutu("ortak", [ayar.ENV, "MAESTRO_AYAR_SARILI=1"] + PYTHON + [os.path.realpath(__file__)] + argv, sirlar=("ORTAK_TOKEN",))
+    os.execv(k[0], k)
+
+
+def _cek(o):
+    """→ (çıkış kodu, metin); kopya yazılır, bellekteki harita yenilenir."""
+    eldeki = ayar.durum()["surum"]
+    y = o.cek(eldeki or None)
+    if y is None:
+        return 0, "sürüm %d, değişmemiş" % eldeki
+    if not ayar.kopya_yaz(*y):
+        return 6, "Ortak'taki sürüm (%d) eldeki kopyadan geride; Ortak yedekten döndüyse %s silinip yeniden çekilir" % (y[0], ayar.KOPYA)
+    degisen = ayar.yenile()
+    return 0, "sürüm %d çekildi%s" % (y[0], ("; değişen: " + ", ".join(sorted(degisen))) if degisen else "")
+
+
+def cek(argv):
+    if argv:
+        return hata(2, "kullanım: maestro-ayar cek")
+    kod, metin = _cek(_ortak(["cek"]))
+    if kod:
+        return hata(kod, metin)
+    print(metin)
+    return 0
+
+
+def _yaz(komut, argv, n):
+    """yaz / varsayilana-don: denetim ağa çıkmadan önce biter."""
+    if len(argv) != n + 2 or argv[n] != "--neden" or not argv[n + 1].strip():
+        return hata(2, 'kullanım: maestro-ayar %s <AD>%s --neden "…"' % (komut, " <DEĞER>" if n == 2 else ""))
+    ad, t = argv[0], ayar.sema()["ayarlar"].get(argv[0])
+    if not t:
+        return hata(4, "bilinmeyen ayar: %s" % ad)
+    if _degistirme(ad, t):
+        return hata(3, _degistirme(ad, t))
+    deger = None
+    if n == 2:
+        deger, neden = ayar.dogrula(ad, argv[1])
+        if neden:
+            return hata(2, "%s: %s" % (ad, neden))
+    o = _ortak([komut] + argv)
+    surum = o.cek()[0]
+    y = o.yaz({ad: deger}, surum, argv[n + 1].strip()[:300])
+    kod, metin = _cek(o)
+    print("%s: %s" % (ad, "varsayılana döndü" if deger is None else "yazıldı") + (" (sürüm %s)" % y.get("surum") if y.get("surum") else ""))
+    print("geçerlilik: " + UYGULA[t["uygula"]])
+    if ayar.kaynak(ad) == "varsayilan" and deger is not None and not kod:
+        return hata(1, "yazıldı ama bu cihazda okunmuyor (MAESTRO_AYAR_DB kapalı olabilir)")
+    return hata(kod, metin) if kod else 0
+
+
+def ana(argv):
+    for akis in (sys.stdout, sys.stderr):
+        if hasattr(akis, "reconfigure"):
+            akis.reconfigure(encoding="utf-8")
+    if any(a in ("-h", "--help") for a in argv[:1] + argv[1:2]) or argv[:1] == ["yardim"]:
+        sys.stdout.write(__doc__)
+        return 0
+    komut, kalan = (argv[0], argv[1:]) if argv else ("", [])
+    try:
+        if komut == "listele":
+            return listele(kalan)
+        if komut == "goster":
+            return goster(kalan)
+        if komut == "dogrula":
+            return dogrula(kalan)
+        if komut == "cek":
+            return cek(kalan)
+        if komut == "yaz":
+            return _yaz(komut, kalan, 2)
+        if komut == "varsayilana-don":
+            return _yaz(komut, kalan, 1)
+    except ayar.KumeKapali as h:
+        return hata(ayar.KAPALI_KOD, str(h))
+    except ayar.OrtakHatasi as h:
+        return hata(h.kod, str(h))
+    except OSError as h:
+        return hata(1, "kopya yazılamadı (%s)" % type(h).__name__)
+    return hata(2, "bilinmeyen komut; kullanım: maestro-ayar listele | goster | dogrula | cek | yaz | varsayilana-don (ayrıntı: --help)")
+
+
+if __name__ == "__main__":
+    sys.exit(ana(sys.argv[1:]))

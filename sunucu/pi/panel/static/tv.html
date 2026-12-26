@@ -1,0 +1,371 @@
+<!doctype html>
+<!-- TV kipi (Aşama 11, 2026-12-01): Fire TV uygulamasının gösterdiği 10 ayak (salon mesafesi) sayfası. Masa tünelinden
+     (/pwa/ajan/masa/masa/tv, uygulamadaki yerel vekil üzerinden) açılır; konsolun ve masa penceresinin sayfası değişmedi.
+     <base href="../"> ile bütün adresler önekli köke göredir (app.js, three.js, pwa/ yazı tipleri, ws). Satır içi betik yok
+     (vekilin içerik politikası script-src 'self'). Yalnız gösterir: onay düğmesi, mikrofon, yazı alanı yok.
+     2026-12-02: "ses burada" göstergesi (ses ucu televizyon) ve gösterim panosu (#pano: görsel, video, ses, grafik, tablo,
+     formül, not; gösterilemeyen içerik için okunaklı kart). 2026-12-02 gece: pano konsolda açık pencerelerin kümesi (panelin
+     yerleşimiyle birlikte, sırayla dönerken alt şerit) ve üst şeritte sürüm (uygulama ve sayfa). -->
+
+<html lang="tr" data-masa="1" data-tv="1">
+<head>
+<meta charset="utf-8">
+<meta name="maestro-surum" content="">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<base href="../">
+<title>Maestro · Televizyon</title>
+<style>
+@font-face{font-family:'Inter';font-style:normal;font-weight:300 700;font-display:swap;src:url('pwa/inter-latin-v20.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:300 700;font-display:swap;src:url('pwa/inter-tr-v20.woff2') format('woff2');unicode-range:U+011E-011F,U+0130,U+0141-0142,U+015E-015F,U+20BA}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:500 700;font-display:swap;src:url('pwa/space-grotesk-latin-v22.woff2') format('woff2')}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:500 700;font-display:swap;src:url('pwa/space-grotesk-tr-v22.woff2') format('woff2');unicode-range:U+011E-011F,U+0130,U+0141-0142,U+015E-015F,U+20BA}
+@font-face{font-family:'Sora';font-style:normal;font-weight:600 800;font-display:swap;src:url('pwa/sora-latin-v17.woff2') format('woff2')}
+@font-face{font-family:'Sora';font-style:normal;font-weight:600 800;font-display:swap;src:url('pwa/sora-tr-v17.woff2') format('woff2');unicode-range:U+011E-011F,U+0130,U+0141-0142,U+015E-015F,U+20BA}
+/* Marka (index.html :root ile aynı değerler). Ölçüler 960x540 CSS pikseline göre (1920x1080, yoğunluk 2); güvenli alan %5. */
+:root{
+  --night:#05060F; --cyan:#00D4FF; --violet:#7C3AED; --emerald:#10B981; --amber:#F59E0B; --hata:#D9777A;
+  --metin:#EEF2FB; --metin-2:#A9B1CC; --metin-3:#68708F; --yuzey:rgba(13,17,34,.78); --cizgi:rgba(0,212,255,.16);
+  --vurgu:var(--cyan); --pay-y:27px; --pay-x:48px;
+  --yazi-baslik:'Sora','Space Grotesk',system-ui,sans-serif; --yazi-govde:'Inter',system-ui,sans-serif;
+  --yazi-kod:'JetBrains Mono',ui-monospace,'Roboto Mono','Droid Sans Mono',monospace;
+}
+:root[data-tema=kirmizi]{--vurgu:var(--hata)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--night);color:var(--metin);overflow:hidden;cursor:none;
+  font-family:var(--yazi-govde);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(60% 70% at 50% 42%,rgba(0,212,255,.10),transparent 70%),
+             radial-gradient(45% 55% at 82% 88%,rgba(124,58,237,.10),transparent 70%),
+             radial-gradient(40% 50% at 12% 10%,rgba(16,185,129,.06),transparent 70%)}
+#tv{position:fixed;inset:0;padding:var(--pay-y) var(--pay-x);display:grid;grid-template-rows:auto 1fr auto;gap:8px}
+
+/* üst şerit: kimlik (yalnız "Maestro" sözcüğü) + durum, sağda saat */
+header{display:flex;align-items:center;gap:16px;min-height:40px}
+.kimlik{display:flex;align-items:baseline;gap:12px}
+.kimlik b{font-family:var(--yazi-baslik);font-weight:800;font-size:24px;letter-spacing:.32em;text-transform:uppercase;
+  background:linear-gradient(90deg,var(--cyan),#7FE9FF 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.kimlik small{font-size:15px;color:var(--metin-3);letter-spacing:.08em}
+.durum{display:flex;align-items:center;gap:9px;padding:6px 14px 6px 11px;border-radius:999px;background:rgba(255,255,255,.04);
+  border:1px solid var(--cizgi);font-size:16px;color:var(--metin-2)}
+.durum i{width:10px;height:10px;border-radius:50%;background:var(--metin-3);box-shadow:0 0 0 0 transparent;transition:background .4s}
+.durum[data-d=bagli] i{background:var(--emerald);box-shadow:0 0 12px var(--emerald)}
+.durum[data-d=dusunuyor] i{background:var(--vurgu);box-shadow:0 0 14px var(--vurgu);animation:nabiz 1.2s ease-in-out infinite}
+.durum[data-d=konusuyor] i{background:var(--cyan);box-shadow:0 0 16px var(--cyan);animation:nabiz .7s ease-in-out infinite}
+.durum[data-d=onay] i{background:var(--amber);box-shadow:0 0 14px var(--amber);animation:nabiz 1.6s ease-in-out infinite}
+.durum[data-d=kopuk] i{background:var(--hata)}
+@keyframes nabiz{50%{transform:scale(1.35);opacity:.7}}
+.bosluk{flex:1}
+.saat{font-family:var(--yazi-baslik);font-weight:600;font-size:26px;letter-spacing:.04em;color:var(--metin)}
+.saat small{display:block;text-align:right;font-family:var(--yazi-govde);font-weight:400;font-size:13px;letter-spacing:.06em;color:var(--metin-3)}
+
+/* orta: çekirdek; onay kartı ya da ekran bloğu varken sağda ikinci sütun (altyazının üstüne binmez) */
+main{position:relative;display:grid;grid-template-columns:1fr;min-height:0}
+main.yanli{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:28px}
+#sahne{position:relative;min-height:0;display:grid;place-items:center}
+#sahne canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cekirdek,#cekirdekAlt,#not{display:none}
+#sag{display:none;flex-direction:column;justify-content:center;gap:12px;min-height:0;overflow:hidden}
+main.yanli #sag{display:flex}
+#ekran{display:none;position:relative;min-height:0;overflow:hidden;padding:16px 22px;border-radius:18px;background:var(--yuzey);
+  border:1px solid var(--cizgi);box-shadow:0 0 0 1px rgba(0,212,255,.05),0 20px 60px rgba(0,0,0,.45)}
+#ekran.var{display:block}
+#ekran h2{margin:0 0 8px;font:600 13px var(--yazi-govde);letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+#ekranMetin{margin:0;font:400 19px/1.45 var(--yazi-kod);color:var(--metin);white-space:pre-wrap;overflow-wrap:anywhere}
+/* taşan [[EKRAN]] bloğu: yazı küçüldükten sonra da sığmıyorsa görünür not (sessizce kesilmez) */
+#ekranDevam{position:absolute;left:0;right:0;bottom:0;padding:22px 22px 10px;text-align:right;font-size:14px;font-weight:600;color:var(--cyan);
+  background:linear-gradient(to bottom,transparent,rgba(13,17,34,.96) 55%)}
+#ekranDevam[hidden]{display:none}
+
+/* alt: altyazı (duyulan + söylenen) */
+footer{min-height:120px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:0 6%}
+#duyulan{font-size:20px;line-height:1.35;color:var(--metin-2);opacity:0;transition:opacity .5s;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#duyulan.var{opacity:1}
+#duyulan small.kaynak{margin-left:12px;font-size:13px;letter-spacing:.04em;color:var(--metin-3)}   /* sözün geldiği yer (2026-12-03) */
+#dinleme{--duzey:0}
+.durum .dinleme[data-d="duyuyor"]{background:linear-gradient(90deg,rgba(16,185,129,.28) calc(var(--duzey)*100%),transparent 0) no-repeat;border-radius:999px;padding-right:8px}
+#duyulan::before{content:"SİZ  ";font-weight:700;color:var(--emerald);letter-spacing:.1em;font-size:15px}
+/* söylenen: en yeni satırlar görünür (alta yaslı); taşan eski satırlar üstte solarak kesilir */
+#soylenen{max-height:127px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;transition:opacity .6s}
+#soylenen.tasma{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 30px);mask-image:linear-gradient(to bottom,transparent 0,#000 30px)}
+#soylenenMetin{font-family:var(--yazi-govde);font-weight:500;font-size:32px;line-height:1.32;color:var(--metin);
+  text-shadow:0 2px 18px rgba(0,0,0,.65)}
+#soylenen.hata #soylenenMetin{color:var(--hata)}
+#soylenen.soluk{opacity:.42}
+#soylenen.sensei #soylenenMetin{color:#C9B6FF}
+
+/* onay kartları: salt okunur (televizyondan onay verilmez) */
+#kartlar{display:flex;flex-direction:column;gap:12px;flex:0 0 auto}
+.kart{padding:16px 18px 14px;border-radius:16px;background:rgba(24,18,6,.86);border:1px solid rgba(245,158,11,.55);
+  box-shadow:0 0 0 1px rgba(245,158,11,.12),0 0 34px rgba(245,158,11,.18),0 18px 50px rgba(0,0,0,.5);animation:kartGel .45s ease-out}
+.kart.posta{border-color:rgba(124,58,237,.7);background:rgba(18,12,32,.88);box-shadow:0 0 34px rgba(124,58,237,.22),0 18px 50px rgba(0,0,0,.5)}
+.kart.bitti{opacity:.55;transition:opacity .6s}
+@keyframes kartGel{from{transform:translateY(-10px);opacity:0}}
+.kart .ust{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.kart.posta .ust{color:#B79BFF}
+.kart .ust em{margin-left:auto;font-style:normal;letter-spacing:.04em;color:var(--metin-2)}
+.kart h3{margin:8px 0 4px;font:700 22px/1.25 var(--yazi-baslik);color:var(--metin);overflow-wrap:anywhere}
+.kart p{margin:0 0 8px;font-size:17px;line-height:1.35;color:var(--metin-2);overflow-wrap:anywhere}
+.kart pre{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.35);font:400 14px/1.4 var(--yazi-kod);color:#FFE7B8;
+  white-space:pre-wrap;overflow-wrap:anywhere;max-height:64px;overflow:hidden}
+.kart .not{font-size:14px;color:var(--metin-3);border-top:1px solid rgba(255,255,255,.07);padding-top:8px}
+.kart .sonuc{font-weight:600;color:var(--emerald)}
+.kart .sonuc.ret{color:var(--hata)}
+
+/* Üst şerit (2026-12-02 gece, gerçek cihazda taştı: ayrı "ses burada" ve "dinliyorum" rozetleri + sürüm saatin üstüne
+   biniyordu): TEK birleşik durum hapı "● hazır │ ● dinliyorum │ ses burada"; sürüm alt sol köşede (güvenli alanın
+   payında, altyazıya değmez); saat her zaman tam görünür. Sığmazsa (tv.js basSigdir) sırayla: dinleme ipucu düşer, cihaz adı
+   görünür "…" ile kısalır ve gizlenir, "ses burada" yazısı düşer (simge kalır), "MAESTRO" daralır. Dinleme açıkken (mikrofon kayıtta) Fire OS sağ üstte
+   kendi mikrofon simgesini gösterir: saat sola kayar (--mik-pay). */
+.durum .parca{display:flex;align-items:center;gap:6px;margin-left:3px;padding-left:10px;border-left:1px solid rgba(255,255,255,.14)}
+.durum .parca[hidden]{display:none}
+.durum .ses{color:var(--cyan);font-weight:600}
+.durum .ses svg{flex:none}
+.durum .dinleme{color:var(--emerald);font-weight:600}
+.durum .dinleme i{width:9px;height:9px;border-radius:50%;background:var(--emerald);box-shadow:0 0 10px var(--emerald);flex:none}
+.durum .dinleme[data-d="duyuyor"] i{animation:dinlemeNabiz .9s ease-in-out infinite}
+.durum .dinleme[data-d="bekliyor"] i{background:var(--amber);box-shadow:none}
+.durum .dinleme[data-d="baska"],.durum .dinleme[data-d="kapali"]{color:var(--metin-3);font-weight:400}
+.durum .dinleme[data-d="baska"] i,.durum .dinleme[data-d="kapali"] i{background:var(--metin-3);box-shadow:none}
+.durum .ipucu{color:var(--metin-3);font-weight:400}
+.durum .ipucu:empty{display:none}
+.durum .ipucu::before{content:"· "}
+header.sikisik .durum .ipucu,header.dar .durum .ses .yazi{display:none}
+header.cok-sikisik .kimlik b{letter-spacing:.18em}
+@keyframes dinlemeNabiz{0%,100%{opacity:1}50%{opacity:.35}}
+:root{--mik-pay:72px}
+body.mik-acik header{padding-right:var(--mik-pay)}
+
+/* gösterim panosu (2026-12-02; 2026-12-02 gece: konsolda açık gösterimlerin kümesi, panelin yerleşimiyle): tam sahne, yan yana,
+   bir büyük + iki küçük, üç sütun, 2x2; fazlası sırayla döner (altta şerit). D-pad gerekmez */
+#pano{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;gap:10px;min-height:0;background:var(--night)}
+#pano.var{display:flex}
+#pano.coklu .pano-ust{display:none}
+main.pano-var.yanli{grid-template-columns:minmax(0,1.6fr) minmax(0,.75fr)}
+body.pano-acik footer{min-height:64px}
+body.pano-acik #soylenen{max-height:64px}
+body.pano-acik #soylenenMetin{font-size:24px;line-height:1.3}
+body.pano-acik #duyulan{font-size:17px;-webkit-line-clamp:1}
+.pano-ust{display:flex;align-items:baseline;gap:14px;min-height:28px;padding:0 2px}
+.pano-tur{font:700 12px var(--yazi-govde);letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);flex:none}
+/* uzun başlık kesilmez: uzunluğa göre küçülür ve iki satıra sarılır (tv.js uzunlukSinifi) */
+.pano-baslik{margin:0;flex:1;min-width:0;font:700 24px/1.2 var(--yazi-baslik);color:var(--metin);overflow:hidden;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pano-baslik.uzun{font-size:20px}.pano-baslik.cok-uzun{font-size:17px}
+.pano-govde{flex:1;min-height:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.pano-govde.d-yan_yana{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pano-govde.d-uc_sutun{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pano-govde.d-ana_iki{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
+.pano-govde.d-ana_iki>.oge:first-child{grid-row:1 / span 2}
+main.yanli .pano-govde.d-ana_iki{grid-template-columns:repeat(2,minmax(0,1fr))}   /* yanında onay kartı: küçük hücreler daralmasın */
+.pano-govde.d-izgara_2x2{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.pano-govde:not(.n1) .formul-kap{--fm:28px}
+.oge{position:relative;min-height:0;min-width:0;display:flex;flex-direction:column;border-radius:18px;background:var(--yuzey);
+  border:1px solid var(--cizgi);overflow:hidden;box-shadow:0 0 0 1px rgba(0,212,255,.05),0 20px 60px rgba(0,0,0,.45);animation:ogeGel .4s ease-out}
+@keyframes ogeGel{from{opacity:0;transform:scale(.985)}}
+.oge-ust{display:flex;align-items:baseline;gap:10px;padding:10px 16px 0;min-width:0}
+.oge-ust span{font:700 11px var(--yazi-govde);letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);flex:none}
+.oge-ust b{font:600 16px/1.25 var(--yazi-baslik);color:var(--metin);min-width:0;overflow:hidden;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.oge-ust b.uzun{font-size:14px;-webkit-line-clamp:3}.oge-ust b.cok-uzun{font-size:13px}
+.oge-icerik{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:12px 16px}
+/* küçük hücre (bir büyük + iki küçük'ün sağı, 2x2) ve dar sütun: başlık tek satır boyu, dolgu az (içeriğe yer kalsın) */
+.oge.kucuk,.oge.dar{border-radius:14px}
+.oge.kucuk .oge-ust,.oge.dar .oge-ust{padding:7px 12px 0;gap:8px}
+.oge.kucuk .oge-ust b{font-size:15px}.oge.kucuk .oge-ust b.uzun,.oge.kucuk .oge-ust b.cok-uzun{font-size:13px}
+.oge.kucuk .oge-icerik,.oge.dar .oge-icerik{padding:6px 12px 8px}
+.oge.kucuk .oge-not,.oge.dar .oge-not{padding:0 12px 6px}
+/* sahneler sırayla dönerken alt şerit: "1/3 · Tablo: …" ve bütün pencerelerin küçük başlıkları (görünenler vurgulu) */
+.pano-serit{display:none;flex:none;align-items:center;gap:14px;min-height:26px;padding:0 2px;font-size:14px;color:var(--metin-2);min-width:0}
+#pano.serit-var .pano-serit{display:flex}
+.ps-sol{flex:none;max-width:48%;font-weight:600;color:var(--metin);font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap}
+.ps-cipler{flex:1;min-width:0;display:flex;justify-content:flex-end;gap:8px;overflow:hidden}
+.ps-cip{flex:none;padding:3px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.03);
+  color:var(--metin-3);font-size:13px;white-space:nowrap}
+.ps-cip i{font-style:normal;font-weight:700;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--metin-3);margin-right:6px}
+.ps-cip.acik{border-color:rgba(0,212,255,.5);background:rgba(0,212,255,.08);color:var(--metin)}
+.ps-cip.acik i{color:var(--cyan)}
+.ps-daha{color:var(--metin-2)}
+/* sürüm (2026-12-02 gece): üst şeridin sağında, saatin solunda, iki kısa satır ("Maestro TV 0.1.2" / "sayfa 3fa2c1d"); soluk,
+   altyazı ve panoyla çakışmaz (güvenli alan içinde), şeridi sıkıştırmaz */
+header{gap:12px;min-width:0}
+header>*{flex:none;white-space:nowrap}
+header>.bosluk{flex:1 1 0;min-width:0}
+/* sürüm: alt sol köşede, güvenli alanın alt payında tek soluk satır ("Maestro TV 0.2.1 · sayfa 3fa2c1d"); şeridi hiç sıkıştırmaz */
+.surum{position:fixed;left:var(--pay-x);bottom:7px;display:flex;gap:10px;font-size:11px;line-height:1.2;letter-spacing:.04em;
+  color:var(--metin-3);opacity:.8;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+.surum:empty{display:none}
+/* not: kesilmez, sarılır; uzunsa küçülür */
+.oge-not{padding:0 16px 10px;font-size:14px;line-height:1.35;color:var(--metin-3);overflow:hidden;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;flex:none}
+.oge-not.uzun{font-size:13px;-webkit-line-clamp:4}.oge-not.cok-uzun{font-size:12px;-webkit-line-clamp:5}
+.oge-icerik img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+.oge.medya .oge-icerik{padding:0}
+.oge video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.ilerleme{position:absolute;left:16px;right:16px;bottom:10px;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+.ilerleme i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .5s linear}
+.sure{position:absolute;right:18px;bottom:20px;font:600 14px var(--yazi-govde);color:var(--metin-2);text-shadow:0 1px 8px rgba(0,0,0,.8)}
+.ses-kart{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+.ses-kart .dalga{display:flex;align-items:flex-end;gap:6px;height:64px}
+.ses-kart .dalga i{width:8px;border-radius:4px;background:linear-gradient(180deg,var(--cyan),var(--violet));height:20%;transition:height .12s}
+.ses-kart b{font:700 22px/1.25 var(--yazi-baslik);color:var(--metin);text-align:center}
+.ses-kart .ilerleme{position:relative;left:auto;right:auto;bottom:auto;width:70%}
+/* tablo (2026-12-02): sütun genişlikleri ve yazı ölçüsü tv.js'te (tvTabloPlani) hesaplanır; hücre sarılır, hiçbir şey kesilmez.
+   Ölçüler planla aynı (TV_TABLO): dolgu 5/10 px, alt çizgi 1 px, satır aralığı 1.25, başlık 600 kalınlık (harf aralığı yok). */
+table.tv{border-collapse:collapse;table-layout:fixed;font-family:var(--yazi-govde);font-size:16px;line-height:1.25}
+table.tv th{text-align:left;vertical-align:bottom;font-weight:600;font-size:var(--tb,13px);color:var(--metin-2);padding:5px 10px;
+  border-bottom:1px solid rgba(0,212,255,.3);white-space:normal;overflow-wrap:anywhere}
+table.tv td{vertical-align:top;padding:5px 10px;border-bottom:1px solid rgba(255,255,255,.06);color:var(--metin);white-space:normal;overflow-wrap:anywhere}
+table.tv td.sayi,table.tv th.sayi{text-align:right;font-variant-numeric:tabular-nums}
+table.tv td.anahtar{color:#BFF4FF}
+table.tv tbody tr.cift{background:rgba(255,255,255,.025)}
+.tablo-kap,.metin-kap{align-self:stretch;width:100%;min-width:0;min-height:0;display:flex;flex-direction:column}
+.tablo-alan{flex:1;min-height:0;overflow:hidden}
+.sayfa-serit{flex:none;height:24px;margin-top:6px;display:flex;align-items:center;justify-content:flex-end;gap:10px;font-size:14px;
+  font-weight:600;color:var(--metin-2);font-variant-numeric:tabular-nums}
+.sayfa-serit[hidden]{display:none}
+.sayfa-serit .noktalar{display:flex;gap:6px}
+.sayfa-serit .noktalar i{width:8px;height:8px;border-radius:50%;background:rgba(238,242,251,.22)}
+.sayfa-serit .noktalar i.acik{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.grafik-kap{width:100%;height:100%;display:flex;flex-direction:column;gap:6px}
+.grafik-kap svg{flex:1;min-height:0;width:100%}
+.gosterge{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;color:var(--metin-2)}
+.gosterge.sik{gap:3px 10px;font-size:12px}
+.gosterge i{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:3px;vertical-align:-1px}
+.formul-kap{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--metin);max-width:100%;transform-origin:center}
+.formul-kap math{font-size:var(--fm,34px)}
+.formul-kap .ham{font:400 15px var(--yazi-kod);color:var(--metin-3);max-width:100%;overflow-wrap:anywhere;text-align:center}
+/* not (Markdown alt kümesi): yazı ölçüsü ve sayfalama tv.js'te (cizMetin: sütun akışı, sayfa başına bir sütun); başlıklar em ile */
+.metin-tv{position:relative;flex:1;min-height:0;overflow:hidden}
+.metin-akis{font-size:19px;line-height:1.45;color:var(--metin);overflow-wrap:anywhere;column-gap:48px;column-fill:auto;transition:transform .45s ease}
+.metin-tv h1,.metin-tv h2,.metin-tv h3{font-family:var(--yazi-baslik);margin:.2em 0 .35em;line-height:1.2;break-after:avoid}
+.metin-tv h1{font-size:1.47em}.metin-tv h2{font-size:1.26em}.metin-tv h3{font-size:1.1em}
+.metin-tv p{margin:0 0 .5em}.metin-tv ul,.metin-tv ol{margin:0 0 .5em;padding-left:1.3em}
+.metin-tv li{break-inside:avoid}
+.metin-tv pre{margin:0 0 .5em;padding:8px 12px;border-radius:8px;background:rgba(0,0,0,.35);font:400 .8em/1.4 var(--yazi-kod);white-space:pre-wrap}
+.metin-tv blockquote{margin:0 0 .5em;padding-left:12px;border-left:3px solid var(--cyan);color:var(--metin-2)}
+.yok-kart{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:560px;text-align:center}
+.yok-kart svg{color:var(--metin-3)}
+.yok-kart b{font:700 24px/1.2 var(--yazi-baslik);color:var(--metin)}
+.yok-kart p{margin:0;font-size:18px;line-height:1.4;color:var(--metin-2)}
+.yok-kart small{font-size:15px;color:var(--cyan);letter-spacing:.04em}
+.oge.yok{border-color:rgba(245,158,11,.35)}
+
+/* durum ve uyarı katmanı (bağlantı yok, izin kapalı, ses için tuş) */
+#uyari{position:absolute;left:50%;bottom:calc(var(--pay-y) + 150px);transform:translateX(-50%);max-width:70%;padding:10px 18px;border-radius:12px;
+  background:rgba(13,17,34,.9);border:1px solid var(--cizgi);font-size:17px;color:var(--metin-2);text-align:center;display:none;z-index:4}
+#uyari.var{display:block}
+#uyari.kotu{border-color:rgba(217,119,122,.5);color:#F3C2C3}
+
+/* TV ikinci aşama (2026-12-02): kumanda katmanı: seçili pencere çerçevesi, kapatma uyarısı, alt ipucu şeridi */
+.oge{transition:box-shadow .25s,outline-color .25s}
+.oge.secili{outline:3px solid var(--cyan);outline-offset:-3px;box-shadow:0 0 0 6px rgba(0,212,255,.16),0 0 46px rgba(0,212,255,.38),0 20px 60px rgba(0,0,0,.45)}
+.oge.kapatilacak{outline:3px solid var(--hata);outline-offset:-3px;box-shadow:0 0 0 6px rgba(217,119,122,.18),0 0 46px rgba(217,119,122,.35)}
+.oge.kapaniyor{opacity:.35;transform:scale(.97);transition:opacity .3s,transform .3s}
+.oge-icerik img{transform-origin:center center;will-change:transform}
+#kumandaIpucu{position:fixed;left:50%;bottom:calc(var(--pay-y) - 6px);transform:translate(-50%,8px);z-index:6;max-width:80%;padding:6px 16px;
+  border-radius:18px;background:rgba(5,6,15,.78);border:1px solid rgba(0,212,255,.22);font-size:14px;line-height:1.35;letter-spacing:.02em;
+  color:var(--metin-2);text-align:center;opacity:0;transition:opacity .6s,transform .6s;pointer-events:none}
+#kumandaIpucu.var{opacity:1;transform:translate(-50%,0)}
+
+/* TV ikinci aşama (2026-12-02): kamera göstergesi (kamera açıkken HER ZAMAN görünür) ve Nöbetçi görünümü (Tesla Sentry benzeri):
+   sakin çekirdek yerine yavaş nabız atan kırmızı göz, büyük "NÖBET KİPİ AÇIK", köşede kameranın önizlemesi, hareket anında
+   parlayan çerçeve; hareketsiz 2 dk'da kararır. Kırmızı: otomatik onayın kırmızısıyla aynı aile (--hata #D9777A) + #EF4444. */
+:root{--nobet:#EF4444;--nobet-2:#D9777A}
+/* kamera göstergesi üst şeridin birleşik durum hapında (sığmazsa basSigdir öbür parçaları önce düşürür; bu parça hiç düşmez) */
+.durum .kamera{color:#FECACA;font-weight:700;letter-spacing:.06em}
+.durum .kamera i{width:9px;height:9px;border-radius:50%;background:var(--nobet);box-shadow:0 0 10px var(--nobet);flex:none;animation:nabiz 1.4s ease-in-out infinite}
+.durum:has(.kamera:not([hidden])){border-color:rgba(239,68,68,.55);box-shadow:0 0 18px rgba(239,68,68,.22)}
+#nobet{position:fixed;inset:0;z-index:15;display:none;background:radial-gradient(70% 70% at 50% 45%,#12060A 0%,#05060F 62%,#020308 100%);
+  transition:filter 1.2s}
+body.nobet-acik #nobet{display:block}
+body.nobet-acik #tv{visibility:hidden}
+body.nobet-karart #nobet{filter:brightness(.38)}
+#nobet .goz{position:absolute;left:50%;top:41%;width:230px;height:230px;margin:-115px 0 0 -115px}
+#nobet .goz i{position:absolute;inset:0;border-radius:50%}
+#nobet .goz .hale{background:radial-gradient(circle,rgba(239,68,68,.42) 0%,rgba(239,68,68,.10) 45%,transparent 70%);animation:gozNabiz 4.2s ease-in-out infinite}
+#nobet .goz .halka{inset:38px;border:2px solid rgba(239,68,68,.55);box-shadow:0 0 30px rgba(239,68,68,.35),inset 0 0 26px rgba(239,68,68,.25)}
+#nobet .goz .halka2{inset:62px;border:1px solid rgba(217,119,122,.45);animation:gozDon 18s linear infinite;border-style:dashed}
+#nobet .goz .bebek{inset:88px;background:radial-gradient(circle at 42% 40%,#FFE4E4 0%,#F87171 22%,#B91C1C 58%,#450A0A 100%);
+  box-shadow:0 0 34px rgba(239,68,68,.8);animation:gozBak 9s ease-in-out infinite}
+#nobet[data-d=duraklatildi] .goz{filter:hue-rotate(35deg) saturate(.7) brightness(.8)}
+#nobet[data-d=duraklatildi] .goz .hale,#nobet[data-d=duraklatildi] .goz .bebek{animation-play-state:paused}
+@keyframes gozNabiz{0%,100%{transform:scale(.92);opacity:.75}50%{transform:scale(1.08);opacity:1}}
+@keyframes gozDon{to{transform:rotate(360deg)}}
+@keyframes gozBak{0%,100%{transform:translate(0,0)}22%{transform:translate(-7px,1px)}48%{transform:translate(6px,-2px)}74%{transform:translate(2px,3px)}}
+#nobet .yazi{position:absolute;left:var(--pay-x);right:var(--pay-x);top:calc(41% + 140px);text-align:center}
+#nobetBaslik{font:800 38px var(--yazi-baslik);letter-spacing:.16em;color:#FEE2E2;text-shadow:0 0 28px rgba(239,68,68,.55)}
+#nobet[data-d=duraklatildi] #nobetBaslik{color:#FDE68A;text-shadow:0 0 24px rgba(245,158,11,.5)}
+#nobetSure{margin-top:8px;font-size:19px;color:var(--metin-2);letter-spacing:.04em}
+#nobetSon{margin-top:6px;font-size:17px;color:#FCA5A5;font-variant-numeric:tabular-nums}
+#nobet .ust{position:absolute;left:var(--pay-x);top:var(--pay-y);display:flex;align-items:baseline;gap:14px}
+#nobet .ust b{font:800 20px var(--yazi-baslik);letter-spacing:.32em;color:var(--metin-3)}
+#nobet .ust small{font-size:14px;color:var(--metin-3);letter-spacing:.08em}
+#nobetOnizleme{position:absolute;right:var(--pay-x);top:var(--pay-y);width:256px;height:144px;border-radius:12px;overflow:hidden;
+  background:#000;border:1px solid rgba(239,68,68,.45);box-shadow:0 0 26px rgba(239,68,68,.22)}
+#nobetOnizleme img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92}
+#nobetOnizleme img:not([src]){display:none}
+#nobetOnizleme span{position:absolute;left:8px;top:7px;padding:2px 8px 2px 18px;border-radius:999px;background:rgba(0,0,0,.6);
+  font:700 10px var(--yazi-govde);letter-spacing:.14em;color:#FECACA}
+#nobetOnizleme span::before{content:"";position:absolute;left:7px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--metin-3)}
+#nobetOnizleme.canli span::before{background:var(--nobet);box-shadow:0 0 8px var(--nobet);animation:nabiz 1.4s ease-in-out infinite}
+#nobetOnizleme em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:13px;color:var(--metin-3)}
+#nobetOnizleme img[src]+em{display:none}
+#nobet .parlama{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 6px rgba(239,68,68,.9),inset 0 0 120px rgba(239,68,68,.45)}
+#nobet.parla .parlama{animation:parla 2.6s ease-out}
+#nobet .hareket{position:absolute;left:50%;top:calc(41% - 160px);transform:translateX(-50%);padding:6px 16px;border-radius:999px;
+  background:rgba(239,68,68,.92);color:#fff;font:800 15px var(--yazi-govde);letter-spacing:.2em;opacity:0}
+#nobet.parla .hareket{animation:parla 2.6s ease-out}
+@keyframes parla{0%{opacity:0}12%{opacity:1}70%{opacity:1}100%{opacity:0}}
+#nobetRozetSayi:empty{display:none}
+#nobetRozetSayi{margin-left:2px;padding:0 6px;border-radius:8px;background:rgba(239,68,68,.35);color:#fff}
+
+/* TV ikinci aşama (2026-12-02): Grafana panosu (masaüstünde iframe; uygulamada ayrı yerli görünüm üstte durur) */
+#grafana{position:fixed;inset:0;z-index:20;display:none;background:#111217}
+#grafana.var{display:block}
+#grafana iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#111217}
+.grafana-ust{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:12px;
+  padding:7px 16px;border-radius:999px;background:rgba(5,6,15,.82);border:1px solid rgba(0,212,255,.35);font-size:15px;color:var(--metin-2);
+  transition:opacity .8s;white-space:nowrap}
+.grafana-ust b{font:700 16px var(--yazi-baslik);color:var(--metin)}
+.grafana-ust b::before{content:"GRAFANA · ";font:700 11px var(--yazi-govde);letter-spacing:.16em;color:var(--cyan)}
+#grafana.soldu .grafana-ust{opacity:0}
+</style>
+</head>
+<body>
+<div id="tv">
+  <header>
+    <div class="kimlik"><b>Maestro</b><small id="cihazAdi">televizyon</small></div>
+    <div class="durum" id="durum" data-d="kopuk"><i></i><span id="durumYazi">bağlanıyor</span><span class="parca dinleme" id="dinleme" data-d="kapali" hidden><i></i><span id="dinlemeYazi">dinliyorum</span><span class="ipucu" id="dinlemeIpucu"></span></span><span class="parca kamera" id="kameraGosterge" hidden role="status"><i></i><span id="kameraGostergeYazi">kamera açık</span><span id="nobetRozetSayi"></span></span><span class="parca ses" id="sesBurada" hidden title="Maestro'nun sesi bu televizyondan çıkıyor"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span class="yazi">ses burada</span></span></div>
+    <div class="bosluk"></div>
+    <div class="saat" id="saat">--:--<small id="tarih"></small></div>
+  </header>
+  <div class="surum" id="surum" aria-hidden="true"></div>
+  <main id="orta">
+    <div id="sahne"><span id="cekirdek"></span><span id="cekirdekAlt"></span><span id="not"></span>
+      <section id="pano" aria-live="polite"><div class="pano-ust"><span class="pano-tur" id="panoTur"></span><h2 class="pano-baslik" id="panoBaslik"></h2></div><div class="pano-govde" id="panoGovde"></div><div class="pano-serit" id="panoSerit"><span class="ps-sol" id="panoSeritSol"></span><span class="ps-cipler" id="panoCipler"></span></div></section></div>
+    <div id="sag">
+      <div id="kartlar" aria-live="polite"></div>
+      <aside id="ekran"><h2>Ekranda</h2><pre id="ekranMetin"></pre><div id="ekranDevam" hidden>devamı konsolda</div></aside>
+    </div>
+  </main>
+  <footer>
+    <div id="duyulan"></div>
+    <div id="soylenen"><span id="soylenenMetin"></span></div>
+  </footer>
+  <div id="uyari"></div>
+</div>
+<div id="kumandaIpucu" aria-hidden="true"></div>
+<section id="nobet" data-d="kapali" aria-live="polite">
+  <div class="ust"><b>MAESTRO</b><small>Salon · nöbetçi</small></div>
+  <div class="goz" aria-hidden="true"><i class="hale"></i><i class="halka"></i><i class="halka2"></i><i class="bebek"></i></div>
+  <div class="hareket" aria-hidden="true">HAREKET</div>
+  <div class="yazi"><div id="nobetBaslik">NÖBET KİPİ AÇIK</div><div id="nobetSure"></div><div id="nobetSon"></div></div>
+  <div id="nobetOnizleme"><img id="nobetKare" alt="kamera önizlemesi"><em>kamera bekleniyor</em><span>KAMERA</span></div>
+  <div class="parlama" aria-hidden="true"></div>
+</section>
+
+<div id="grafana" aria-live="polite"><div class="grafana-ust"><b id="grafanaAd"></b><span id="grafanaIpucu"></span></div></div>
+<script type="module" src="masa/tv.js"></script>
+</body>
+</html>

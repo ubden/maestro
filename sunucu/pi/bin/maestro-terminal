@@ -1,0 +1,6 @@
+#!/bin/sh
+# Tarayici terminali: kalici tmux oturumu. Oturum yoksa acilir ve MAESTRO_TERMINAL_KOMUT (ops.env) calisir; ayar bossa duz kabuk.
+# Komut bitince kabuk kalir. Oturum zaten varsa yalniz ona baglanir: ayarin degismesi acik oturuma dokunmaz.
+cd "$HOME/maestro" 2>/dev/null || cd "$HOME"
+ilk=$(/usr/bin/python3 -I /usr/local/lib/maestro/ayar.py al MAESTRO_TERMINAL_KOMUT) || ilk=
+exec tmux new-session -A -s terminal "${ilk:+$ilk; }exec bash -l"

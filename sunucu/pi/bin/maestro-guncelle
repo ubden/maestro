@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""maestro-guncelle fark [--json] [--bildir] [HEDEF...] | uygula [--yalniz KALIP] [--hepsi] [--zorla] [--kip] [--commit SHA]
+[--panel-bekle DK] | kur HEDEF... | koru HEDEF... | yeniden-baslat | geri-al [ZAMAN] | depo-gecis DEPO [--geri] | durum:
+Maestro'nun kodunu ve araçlarını GitHub'dan (~/depolar) çekip kurulum haritasına (sunucu/pi/kurulum-haritasi.json, varsa özel ek
+deponun haritası) göre Pi'ye kurar. İmza zorunluysa yalnız imzalı etiketin commit'i kurulur.
+Asıl kod /usr/local/lib/maestro/guncelle.py (depoda sunucu/pi/lib). systemd --user: maestro-guncelle-fark.timer (günde bir; yalnız
+"fark --bildir", hiçbir şey kurmaz)."""
+import os
+import sys
+import traceback
+
+for _d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "guncelle.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+
+try:
+    import guncelle
+except Exception:                                    # yüklenemedi: 2 (1 "fark var" demektir, zamanlayıcı onu başarı sayar)
+    traceback.print_exc()
+    print("maestro-guncelle: guncelle.py yüklenemedi", file=sys.stderr)
+    sys.exit(2)
+
+if __name__ == "__main__":
+    try:
+        kod = guncelle.ana()
+    except SystemExit:
+        raise
+    except KeyboardInterrupt:
+        kod = 130
+    except BaseException:                            # ana() kendisi de yakalar; bu son ağ: beklenmeyen her hata 2 (birim failed)
+        traceback.print_exc()
+        print("maestro-guncelle: beklenmeyen hata", file=sys.stderr)
+        kod = 2
+    sys.exit(kod if isinstance(kod, int) else 2)

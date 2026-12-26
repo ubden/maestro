@@ -1,0 +1,12 @@
+[Unit]
+Description=Maestro kanaryasi: yan etkisiz sentetik denetimler (merkez, ajanlar, panel, hafiza, S3, SENSEI, Slack, hizli yol, Ortak, Engine)
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 /usr/local/lib/maestro/kanarya.py
+# Dusen denetim cikis kodu 1 verir; birim basarisiz gorunmesin (sonuc kanarya.json'da)
+SuccessExitStatus=1
+# Zamanlayici 300 sn; en kotu tur 200 sn denetim + 85 sn bir alarmin bildirimi (kanarya.py basi; test_kanarya.Butce sabitler)
+TimeoutStartSec=290
+Nice=10

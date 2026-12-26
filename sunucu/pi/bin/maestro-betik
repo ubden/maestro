@@ -1,0 +1,7 @@
+#!/bin/sh
+# Ortak'in altyapi betikleri (altyapi_betik): izin listesindeki betikleri listeler, calistirir, isin ya da kartin durumunu verir.
+# Ornek: maestro-betik listele | maestro-betik calistir keycloak/durum --arg realm=ornek | maestro-betik durum 21 | maestro-betik durum O-12
+# Adres ve belirtec 'ortak' kumesinden gelir (ayar.py calistir): ORTAK_TOKEN bu surecin ortamina girmez, kume kapaliysa cikis 78.
+# Argumanlar "betik"ten sonra aynen gider: alt komutu, adresi ya da kimligi degistiremez. -h ya da argumansiz: istemcinin yardimi (kimlik cozulmez).
+case "${1-}" in ""|-h|--help) exec /usr/local/lib/maestro/ortak/maestro-ortak betik -h ;; esac
+exec /usr/bin/python3 -I /usr/local/lib/maestro/ayar.py calistir ortak -- /usr/local/lib/maestro/ortak/maestro-ortak betik "$@"

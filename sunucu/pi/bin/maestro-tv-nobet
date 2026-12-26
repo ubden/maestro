@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""maestro-tv-nobet: nöbet kipi (ev güvenliği): salondaki televizyonun kamerası hareket algılar, olayda sahibine Slack DM,
+telefon bildirimi ve SENSEI duyurusu gider; televizyonda "Nöbetçi" görünümü açılır (TV ikinci aşama, 2026-12-02; kartsız dar
+yol, panelin yerel ucu). Açma zinciri "televizyona geç" gibi: televizyon kapalıysa uyandırılır, Maestro TV öne alınır, kamera
+nöbette başlar; başaramazsa nöbet AÇILMAZ ve nedeni söylenir. Kayıt sürekli değil: yalnız olay anındaki kareler (7 gün).
+
+  maestro-tv-nobet ac        # nöbet kipini aç
+  maestro-tv-nobet kapat     # nöbet kipini kapat (televizyon normal Maestro görünümüne döner; uyutulmaz)
+  maestro-tv-nobet durum     # açık mı, kaç hareket, son olaylar ("cumle")
+  maestro-tv-nobet olaylar   # konsolda "nöbet kayıtları" penceresi + son olaylar (JSON)
+
+Ne zaman: YALNIZ patron istediğinde ("nöbet kipini aç", "ev güvenliğini başlat", "nöbeti bırak", "bir şey oldu mu") ve söz
+panelin yerel kalıbına uymadığı için bana geldiyse; rutin adımı olarak da ("çıkıyorum" rutini). Kendi kararımla açmam.
+Çıktı panelin JSON yanıtıdır; "cumle" patrona söylenecek kısa sonuçtur (açamadıysa nedeni).
+
+Çıkış kodları: 0 tamam, 1 panel yapamadı (neden "cumle"de), 2 kullanım hatası, 127 panele ulaşılamadı.
+"""
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+PANEL = "http://127.0.0.1:8081/api/tv-nobet"
+ANAHTAR = os.path.join(os.path.expanduser("~"), "maestro-panel", ".yerel-anahtar")
+SURE = 120
+
+
+class _Yonlendirmesiz(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):         # yönlendirme izlenmez: 3xx HTTPError olur
+        return None
+
+
+# Panelin yerel ucuna istek vekilsiz ve yönlendirmesiz: ortamdaki http_proxy / no_proxy okunmaz, yerel anahtar başka adrese gitmez.
+YEREL = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Yonlendirmesiz())
+
+
+def istek(govde, adres=PANEL, anahtar_yolu=ANAHTAR, ac=YEREL.open):
+    with open(anahtar_yolu) as f:
+        anahtar = f.read().strip()
+    ist = urllib.request.Request(adres, data=json.dumps(govde).encode(),
+                                 headers={"Content-Type": "application/json", "X-Maestro-Yerel": anahtar})
+    try:
+        with ac(ist, timeout=SURE) as y:
+            return json.loads(y.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read().decode() or "{}")
+        except ValueError:
+            return {"tamam": False, "neden": "HTTP %s" % e.code}
+
+
+def ana(argv=None, istek_=istek, cikis=sys.stdout):
+    p = argparse.ArgumentParser(prog="maestro-tv-nobet", description=__doc__.split("\n\n")[0],
+                                epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("islem", choices=("ac", "kapat", "durum", "olaylar"))
+    a = p.parse_args(argv)
+    try:
+        j = istek_({"islem": a.islem})
+    except (OSError, ValueError, urllib.error.URLError) as e:
+        print(json.dumps({"tamam": False, "neden": "panele ulaşılamadı: %s" % (getattr(e, "reason", None) or e)}, ensure_ascii=False), file=cikis)
+        return 127
+    print(json.dumps(j, ensure_ascii=False), file=cikis)
+    return 0 if j.get("tamam") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(ana())

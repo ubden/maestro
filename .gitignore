@@ -1,0 +1,23 @@
+# Gizli degerler depoya girmez (Infisical)
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+# Derleme ciktilari
+/ajan/bin/
+/ajan/dist/
+node_modules/
+*.exe
+*.img
+*.img.xz
+# Yedekler ve gecici dosyalar
+yedek-*
+*.log
+/cikti/
+__pycache__/
+# Özel katman: sahibine özel ek metin ve ayar bu depoya girmez (ayrı, özel depodan kurulur)
+sunucu/pi/calisma-alani/.claude/rules/ozel.md
+sunucu/pi/calisma-alani/.claude/settings.local.json
+**/ozel.md
+**/*-ozel.json

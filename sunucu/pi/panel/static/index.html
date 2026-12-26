@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="maestro-surum" content="">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#090c0f">
+<title>Maestro</title>
+<link rel="stylesheet" href="/gosterim.css">
+<link rel="stylesheet" href="/ofis.css">
+<link rel="stylesheet" href="/kutuphane.css">
+<link rel="stylesheet" href="/ayarlar.css">
+<link rel="manifest" href="/pwa/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/pwa/ubden-app-icon-night.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa/ikon-192.png">
+<link rel="apple-touch-icon" href="/pwa/ikon-180.png">
+<script>
+// Masa kipi (?masa=1, Aşama 7.4): PC'deki saydam pencere. Bayrak boyamadan önce konur (konsol bir an bile görünmesin);
+// manifest ve simgeler masada istenmez (tünelde çerezsiz istek 404 alır, pencerede işlevleri yok).
+if (document.documentElement.dataset.masa === '1' || /(^|&)masa=1(&|$)/.test(location.search.slice(1))) {
+  document.documentElement.dataset.masa = '1';
+  for (const l of document.querySelectorAll('link[rel=manifest],link[rel=icon],link[rel=apple-touch-icon]')) l.remove();
+} else if (new URLSearchParams(location.search).get('cekirdek') !== 'webgl') {
+  document.documentElement.dataset.holo = '1';
+}
+</script>
+<script>
+// Düzen (2026-12-10, duzen.js): yan sütunun daraltılmış hâli ve okuma kipi boyamadan önce konur (sayfa açılırken sıçramasın).
+// Kural duzen.js solDarMi ile aynıdır.
+(function(){var d=document.documentElement;try{var s=localStorage.getItem('maestro.duzen.sol');
+if(s==='dar')d.dataset.sol='dar';   // yalnız kaydedilmiş dar tercih
+if(localStorage.getItem('maestro.duzen.okuma')==='0')d.dataset.okuma='0';}catch(e){}})();
+</script>
+<script>
+// Tema otomatik onaya bağlıdır: otomatik onay açıkken kırmızı (dikkat: komutlar sorulmadan çalışır), kapalıyken mavi.
+// konsol.js sunucudan gelen duruma göre window.maestroTema('kirmizi'|'mavi') çağırır. Son durum saklanır ki sayfa açılırken renk sıçramasın.
+(function(){var d=document.documentElement;
+window.maestroTema=function(t){t=t==='kirmizi'?'kirmizi':'mavi';if((d.getAttribute('data-tema')||'mavi')===t)return;
+if(t==='kirmizi')d.setAttribute('data-tema','kirmizi');else d.removeAttribute('data-tema');
+try{localStorage.setItem('maestroTema',t);}catch(e){}window.dispatchEvent(new CustomEvent('tema',{detail:t}));};
+var ilk='mavi';try{ilk=localStorage.getItem('maestroTema')||'mavi';}catch(e){}if(ilk==='kirmizi')d.setAttribute('data-tema','kirmizi');})();
+</script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maestro">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+/* ======================================================================================================================
+   Maestro · Ubden marka düzeni (2026-12-01, ubden.com/branding)
+   Tek düzen, koyu tema. Açık (Paper) tema BİLEREK yok: masa kipi saydam pencerede koyu şeritle, çekirdek (WebGL) koyu
+   zeminde, otomatik onayın kırmızı uyarısı koyu zeminde tasarlandı; iki tema bakımı ikiye katlar. Tasarım değerleri yalnız
+   burada (:root); bileşenler (bu dosya, ag.js, posta.js, pencere.js) yalnız bu değişkenlerden beslenir.
+   ====================================================================================================================== */
+/* Yazı tipleri yerelden (SIL OFL 1.1; ubden.com'un woff2 alt kümeleri: "latin" + yalnız Ğ ğ İ Ş ş içeren "tr").
+   Dosyalar static/marka/yazi/, adres /pwa/<ad> (panel.py PWA_KOKLER). Dosya gelmezse yedek yığın devralır. Lisans metinleri aynı
+   klasörde (OFL-Inter.txt, OFL-Sora.txt, OFL-SpaceGrotesk.txt; google/fonts deposundan, sunulmaz). */
+@font-face{font-family:'Inter';font-style:normal;font-weight:300 700;font-display:swap;src:local('Inter'),url('/pwa/inter-latin-v20.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-weight:300 700;font-display:swap;src:url('/pwa/inter-tr-v20.woff2') format('woff2');unicode-range:U+011E-011F,U+0130,U+0141-0142,U+015E-015F,U+20BA}
+
+:root{color-scheme:dark;--night:#05060F;--cyan:#6fe8ff;--violet:#b19aff;--emerald:#69ebc7;--amber:#ffcd75;--deepsky:#81bbff;--spektrum:linear-gradient(120deg,var(--cyan) 0%,var(--violet) 45%,var(--emerald) 100%);--zemin:#090c0f;--yuzey-1:#101316;--yuzey-2:#181d22;--yuzey-3:#22282e;--cizgi:#272d31;--cizgi-2:#343c43;--cizgi-3:#4a545c;--orten:rgba(3,6,8,.68);--metin:#f1f5f6;--metin-2:#abb4bd;--metin-3:#98a3ab;--vurgu:#6ff4ce;--vurgu-ustu:#072521;--iyi:#b5ea75;--uyari:var(--amber);--hata:#ff8f8a;--hata-ustu:#321718;--bilgi:var(--deepsky);--sensei:var(--violet);--sensei-metin:#c9aaff;--vurgu-zayif:color-mix(in srgb,var(--vurgu) 12%,transparent);--vurgu-orta:color-mix(in srgb,var(--vurgu) 40%,transparent);--iyi-zayif:color-mix(in srgb,var(--iyi) 12%,transparent);--uyari-zayif:color-mix(in srgb,var(--uyari) 10%,transparent);--uyari-orta:color-mix(in srgb,var(--uyari) 45%,transparent);--hata-zayif:color-mix(in srgb,var(--hata) 12%,transparent);--hata-orta:color-mix(in srgb,var(--hata) 45%,transparent);--sensei-zayif:color-mix(in srgb,var(--sensei) 18%,transparent);--yazi-baslik:var(--yazi-govde);--yazi-ust:var(--yazi-govde);--yazi-govde:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--yazi-mono:ui-monospace,'SF Mono','Cascadia Code','JetBrains Mono',Consolas,monospace;--fs-1:11px;--fs-2:12px;--fs-3:13px;--fs-4:14px;--fs-5:16px;--fs-6:20px;--harf-etiket:.08em;--a-1:4px;--a-2:8px;--a-3:12px;--a-4:16px;--a-5:20px;--a-6:24px;--a-8:32px;--r-1:8px;--r-2:12px;--r-3:16px;--sure:150ms;--egri:cubic-bezier(.22,1,.36,1);--golge:0 16px 48px rgba(0,0,0,.45);--grafik-1:#69ebc7;--grafik-2:#81bbff;--grafik-3:#b19aff;--grafik-4:#ffaf73;--grafik-5:#6fe8ff;--grafik-6:#ff8f8a;--grafik-7:#ffcd75;--grafik-8:#98a3ab;--dokunma:40px;--bosluk:var(--a-3);--yuzey-0:#0e1215;--kip-dinleme:#6fe8ff;--kip-konusma:#c9aaff;--kip-dusunme:#ffcd75;--kip-parti:#ff92dd;--ton:var(--vurgu);--cekirdek:#00D4FF;--r-4:20px;--ust-yuk:50px;--bant-yuk:40px;--alt-yuk:62px;--gezinme-yuk:58px}
+/* Otomatik onay açıkken kırmızı tema kullanılır. */
+:root[data-tema=kirmizi]{--vurgu:#ff908b;--vurgu-ustu:var(--hata-ustu);--zemin:#140b11;--yuzey-0:#1a1016;--yuzey-1:#1a1016;--yuzey-3:#372029;--cizgi:#422831;--cizgi-2:#62333b;--metin-3:#c599a5}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--zemin);color:var(--metin);font:var(--fs-4)/1.5 var(--yazi-govde);-webkit-font-smoothing:antialiased;font-feature-settings:'cv11'}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--vurgu);outline-offset:2px}
+.sayi,.saat,.buyuk{font-variant-numeric:tabular-nums}
+
+/* ---------- ortak bileşenler: düğme, rozet, anahtar ---------- */
+.dugme{display:inline-flex;align-items:center;justify-content:center;gap:var(--a-2);min-height:var(--dokunma);padding:0 var(--a-4);border-radius:var(--r-2);
+  border:1px solid var(--cizgi-2);background:transparent;color:var(--metin);font:500 var(--fs-3)/1 var(--yazi-ust);cursor:pointer;white-space:nowrap;
+  text-decoration:none;transition:background var(--sure) var(--egri),border-color var(--sure) var(--egri),color var(--sure) var(--egri)}
+.dugme:hover{background:var(--yuzey-3);border-color:var(--cizgi-3)}
+.dugme:disabled{opacity:.45;cursor:default;background:transparent}
+.dugme.birincil{background:var(--vurgu);border-color:var(--vurgu);color:var(--vurgu-ustu);font-weight:600}
+.dugme.birincil:hover{background:color-mix(in srgb,var(--vurgu) 86%,#fff)}
+.dugme.tehlikeli{border-color:var(--hata-orta);color:var(--hata)}
+.dugme.tehlikeli:hover{background:var(--hata-zayif);border-color:var(--hata)}
+.dugme.tehlikeli.birincil{background:var(--hata);border-color:var(--hata);color:var(--hata-ustu)}
+
+/* ---------- kabuk: masaüstünde ekrana tam oturur, sayfa kaymaz ---------- */
+/* güvenli alan: iPhone'da ana ekrana eklenince içerik saat/şarj çubuğunun ve alt çizginin altına girmesin */
+.kabuk{height:100dvh;display:grid;gap:var(--bosluk);
+  padding:max(var(--bosluk),env(safe-area-inset-top)) max(clamp(12px,1.6vw,24px),env(safe-area-inset-right)) max(var(--a-2),env(safe-area-inset-bottom)) max(clamp(12px,1.6vw,24px),env(safe-area-inset-left));
+  grid-template-columns:minmax(0,1fr) minmax(360px,var(--konsol-gen,38%));
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"ust ust" "orta konsol" "alt alt"}
+header{grid-area:ust;position:relative;display:flex;align-items:center;gap:var(--a-3);min-height:var(--ust-yuk);padding-bottom:var(--a-1);min-width:0}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--spektrum);opacity:.9}
+/* otomatik onay: alt çizgi kırmızı; üstünden açık bir enerji izi sürekli geçer (hareketsiz kipte düz kırmızı) */
+:root[data-tema=kirmizi] header::after{background:linear-gradient(90deg,var(--hata) 0%,var(--hata) 40%,#FFC2C3 50%,var(--hata) 60%,var(--hata) 100%) 0 0/250% 100%;
+  opacity:1;animation:alarmIz 2.6s linear infinite}
+@keyframes alarmIz{from{background-position:100% 0}to{background-position:-150% 0}}
+/* Sözcük marka (2026-12-01): logo yok, "Maestro" Sora ile. Sakin kipte beyaz, son harflerde ince spektrum; otomatik onayda
+   (data-tema=kirmizi) dolgu kırmızıya süpürülür (background-position geçişi), harf aralığı açılır, ağırlık 800, kırmızı ışıma
+   nabız atar. Renk tek katmanda (metin bir kez okunur); prefers-reduced-motion'da geçiş ve nabız yok. */
+.marka{display:flex;align-items:center;min-width:0;padding-right:var(--a-2);text-decoration:none;color:var(--metin)}
+.marka .urun{display:inline-block;font:600 var(--fs-6)/1.15 var(--yazi-baslik);letter-spacing:-.01em;white-space:nowrap;color:var(--metin);
+  background:linear-gradient(100deg,#EEF1FB 0%,#EEF1FB 19%,#9BEBFF 25%,#BFA6F7 29.5%,#7EE6BF 33.4%,#EEF1FB 44%,#FFFFFF 50%,#FF9C9E 58%,#E07F82 66.7%,#F4A6A8 80%,#D9777A 90%,#C9686B 100%)
+    0 0/300% 100% no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  transition:background-position 900ms var(--egri),letter-spacing 700ms var(--egri),font-weight 700ms var(--egri),filter 700ms var(--egri)}
+:root[data-tema=kirmizi] .marka .urun{background-position:100% 0;letter-spacing:.16em;font-weight:800;
+  filter:drop-shadow(0 0 6px rgba(217,119,122,.45));animation:alarmNabiz 1.5s ease-in-out 900ms infinite}
+@keyframes alarmNabiz{0%,100%{filter:drop-shadow(0 0 4px rgba(217,119,122,.35))}50%{filter:drop-shadow(0 0 12px rgba(217,119,122,.9))}}
+.durum{display:flex;align-items:center;gap:var(--a-2);font:500 var(--fs-3) var(--yazi-ust);color:var(--metin-2);white-space:nowrap}
+.isik{width:8px;height:8px;border-radius:50%;background:var(--hata);flex:none}
+.isik.iyi{background:var(--iyi)}
+.bosluk{flex:1}
+.kisayol{display:inline-flex;align-items:center;gap:var(--a-2);height:var(--dokunma);padding:0 var(--a-3);border-radius:var(--r-2);border:1px solid var(--cizgi);
+  background:transparent;color:var(--metin);font:500 var(--fs-3)/1 var(--yazi-ust);text-decoration:none;white-space:nowrap;cursor:pointer;
+  transition:background var(--sure) var(--egri),border-color var(--sure) var(--egri)}
+.kisayol:hover{background:var(--yuzey-2);border-color:var(--cizgi-2)}
+.otoAnahtar{gap:var(--a-2);user-select:none}
+.otoAnahtar input,.satir.anahtar input{appearance:none;-webkit-appearance:none;position:relative;flex:none;margin:0;width:36px;height:20px;border-radius:10px;
+  border:1px solid var(--cizgi-3);background:var(--yuzey-2);cursor:pointer;transition:background var(--sure) var(--egri),border-color var(--sure) var(--egri)}
+.otoAnahtar input::after,.satir.anahtar input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--metin-2);
+  transition:transform var(--sure) var(--egri),background var(--sure) var(--egri)}
+.otoAnahtar input:checked,.satir.anahtar input:checked{background:var(--vurgu);border-color:var(--vurgu)}
+.otoAnahtar input:checked::after,.satir.anahtar input:checked::after{transform:translateX(16px);background:var(--vurgu-ustu)}
+.otoAnahtar:has(input:checked){border-color:var(--hata-orta);background:var(--hata-zayif)}
+.otoAnahtar .kisa{display:none}
+.cark{display:inline-flex;align-items:center;gap:var(--a-2);padding:0 var(--a-3)}
+.kullanim{font:600 var(--fs-1) var(--yazi-ust);font-variant-numeric:tabular-nums}.kullanim.uyari{color:var(--uyari)}.kullanim.kotu{color:var(--hata)}
+.saat{font:500 var(--fs-4) var(--yazi-ust);color:var(--metin);white-space:nowrap;padding-left:var(--a-2)}
+.saat small{font-size:var(--fs-2);color:var(--metin-3);margin-left:var(--a-2)}
+
+.orta{grid-area:orta;display:flex;flex-direction:column;gap:var(--bosluk);min-width:0;min-height:0}
+.konsol{grid-area:konsol;display:flex;flex-direction:column;min-height:0;min-width:0}
+footer.alt{grid-area:alt;display:flex;align-items:center;justify-content:space-between;gap:var(--a-4);min-height:28px;padding-top:var(--a-1);
+  font:var(--fs-2) var(--yazi-govde);color:var(--metin-3)}
+footer.alt .imza{display:inline-flex;align-items:center;padding:var(--a-1) 0;text-decoration:none;border-radius:var(--r-1)}
+footer.alt .imza img{display:block;height:20px;width:auto}              /* "Powered by Ubden" kilidi: 131 px genişlik */
+footer.alt .imza:hover img{opacity:.85}
+
+/* ---------- kart (panel) ---------- */
+.panel{position:relative;background:var(--yuzey-1);border:1px solid var(--cizgi);border-radius:var(--r-3);padding:var(--a-4)}
+.panel h2{margin:0 0 var(--a-3);font:600 var(--fs-1)/1.4 var(--yazi-ust);letter-spacing:var(--harf-etiket);color:var(--metin-2);text-transform:uppercase;
+  display:flex;justify-content:space-between;align-items:center;gap:var(--a-2)}
+.panel h2 span{color:var(--metin-3);letter-spacing:0;text-transform:none;font:500 var(--fs-2) var(--yazi-govde);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.olcu{margin-top:var(--a-3)}
+.olcu:first-of-type{margin-top:0}
+.olcu .ust{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--fs-3);color:var(--metin-2)}
+.olcu .ust b{font-weight:500;color:var(--metin);font-variant-numeric:tabular-nums}
+.cubuk{height:4px;margin-top:6px;border-radius:2px;background:rgba(238,241,251,.07);overflow:hidden}
+.cubuk i{display:block;height:100%;width:0;border-radius:2px;background:var(--vurgu);transition:width 180ms var(--egri)}
+.cubuk i.uyari{background:var(--uyari)}
+.cubuk i.kotu{background:var(--hata)}
+
+/* Orkestra (2026-12-01): üyeler (alt ajan tanımları) satır satır; çalışan üyenin noktası nabız atar, rolün yerine işi yazılır,
+   sağda süre. Üye olmayan çalışan alt ajan (genel amaçlı, MCP oturumu) geçici satırdır. Altta Claude süreçlerinin özeti küçük satır. */
+.uyeler{list-style:none;margin:0;padding:0}
+.uye{display:grid;grid-template-columns:6px minmax(0,1fr) auto;align-items:center;column-gap:var(--a-3);padding:6px 0;border-top:1px solid var(--cizgi)}
+.uye:first-child{border-top:0;padding-top:0}
+.uye>i{width:6px;height:6px;border-radius:50%;background:var(--metin-3);opacity:.55;transition:background var(--sure) var(--egri),opacity var(--sure) var(--egri)}
+.uye b{display:block;font:600 var(--fs-3)/1.3 var(--yazi-ust);color:var(--metin-2);transition:color var(--sure) var(--egri)}
+.uye small{display:block;font-size:var(--fs-2);line-height:1.35;color:var(--metin-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uye em{font:500 var(--fs-1) var(--yazi-ust);font-style:normal;color:var(--metin-3);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.02em}
+.uye.calisiyor>i{background:var(--vurgu);opacity:1;box-shadow:0 0 0 0 var(--vurgu-orta);animation:uyeNabiz 1.6s var(--egri) infinite}
+.uye.calisiyor b{color:var(--metin)}
+.uye.calisiyor small{color:var(--metin-2)}
+.uye.calisiyor em{color:var(--vurgu)}
+.uye.sensei.calisiyor>i{background:var(--sensei);box-shadow:0 0 0 0 var(--sensei-zayif)}
+.uye.sensei.calisiyor em{color:var(--sensei-metin)}
+.uye.gecici b{font-weight:500}
+.uye.bos-liste small{white-space:normal}
+@keyframes uyeNabiz{0%{box-shadow:0 0 0 0 var(--vurgu-orta)}70%,100%{box-shadow:0 0 0 6px transparent}}
+.surec{display:flex;justify-content:space-between;align-items:baseline;gap:var(--a-2);margin-top:var(--a-3);padding-top:var(--a-2);border-top:1px solid var(--cizgi);
+  font-size:var(--fs-2);color:var(--metin-3);font-variant-numeric:tabular-nums}
+.surec span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--metin-2)}
+
+ul.liste{list-style:none;margin:0;padding:0;font-size:var(--fs-3)}
+ul.liste li{display:flex;align-items:center;gap:var(--a-2);padding:6px 0;border-top:1px solid var(--cizgi)}
+ul.liste li:first-child{border-top:0;padding-top:0}
+ul.liste .ad{color:var(--metin-2)}
+ul.liste .deger{margin-left:auto;text-align:right;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.n{width:6px;height:6px;flex:none;border-radius:50%;background:var(--hata)}
+.n.iyi{background:var(--iyi)}
+.n.uyari{background:var(--uyari)}
+.n.soluk{background:var(--metin-3)}
+ul.liste li.tikla{cursor:pointer;border-radius:var(--r-1)}
+ul.liste li.tikla:hover .ad{color:var(--metin)}
+ul.liste li.tikla:focus-visible{outline-offset:2px}
+
+/* ---------- sahne: çekirdek kendi kutusunda, hiçbir şeyin altına girmez ---------- */
+.sahne{position:relative;flex:1 1 0;min-height:150px;border:1px solid var(--cizgi);border-radius:var(--r-3);overflow:hidden;background:var(--yuzey-1);
+  cursor:pointer;transition:border-color var(--sure) var(--egri)}
+.sahne canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.etiket{position:absolute;left:0;right:0;bottom:var(--a-3);text-align:center;font:600 var(--fs-1) var(--yazi-ust);letter-spacing:var(--harf-etiket);color:var(--metin-2);
+  text-transform:uppercase;pointer-events:none;padding:0 var(--a-2)}
+.etiket b{display:block;font:500 var(--fs-3) var(--yazi-govde);color:var(--metin);letter-spacing:0;text-transform:none;margin-top:2px}
+.ajanlar{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(180px,65%,300px);gap:var(--a-2);flex:none;max-height:min(20%,132px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--cizgi-2) var(--yuzey-1);border-top:1px solid var(--cizgi);padding-top:var(--a-2)}
+.ajanlar:empty{display:none}
+.ajan{min-width:0;background:var(--yuzey-2);border:1px solid var(--cizgi);border-left:2px solid var(--vurgu);border-radius:var(--r-2);padding:var(--a-2) var(--a-3);font-size:var(--fs-2)}
+.ajan.ajanli{border-left-color:var(--bilgi)}
+.ajan.bitti{border-left-color:var(--iyi)}
+.ajan.hata{border-left-color:var(--hata)}
+.ajan .bas{display:flex;align-items:center;gap:var(--a-2);color:var(--metin);font:600 var(--fs-2) var(--yazi-ust);min-width:0}
+.ajan .bas span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ajan.ajanli .bas{color:var(--bilgi)}
+.ajan .bas i{width:6px;height:6px;border-radius:50%;background:var(--vurgu);flex:none}
+.ajan.ajanli .bas i{background:var(--bilgi)}.ajan.bitti .bas i{background:var(--iyi)}.ajan.hata .bas i{background:var(--hata)}
+.ajan .bas em{margin-left:auto;font:400 var(--fs-1) var(--yazi-govde);font-style:normal;color:var(--metin-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ajan.bitti .bas i::before{content:"✓";color:var(--iyi)}
+.ajan.hata .bas i::before{content:"!";color:var(--hata)}
+.ajan:is(.bitti,.hata) .bas i{width:auto;height:auto;background:none;font-style:normal}
+.ajan .oz{color:var(--metin);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ajan .cik{margin-top:var(--a-1);max-height:66px;overflow:hidden;color:var(--metin-3);line-height:1.4;display:flex;flex-direction:column;justify-content:flex-end;font:var(--fs-1)/1.45 var(--yazi-mono)}
+.ajan .cik div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ajan .cik div.m{white-space:normal;overflow-wrap:anywhere;color:var(--metin-2);font-family:var(--yazi-govde);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+
+/* ---------- konsol ---------- */
+.akis{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--a-4);padding:var(--a-2) var(--a-1);scrollbar-width:thin;scrollbar-color:var(--cizgi-2) var(--yuzey-1)}
+.akis-alt{position:relative;flex:none;height:0}
+#altaIn{position:absolute;right:var(--a-3);bottom:var(--a-2);min-height:var(--dokunma);padding:0 var(--a-3);border:1px solid var(--cizgi-3);border-radius:var(--r-2);background:var(--yuzey-3);color:var(--metin);font:600 var(--fs-2) var(--yazi-ust);cursor:pointer}
+.akis:empty::before{content:"Maestro'ya yaz ya da mikrofona basıp konuş.";color:var(--metin-3);font-size:var(--fs-3);margin:auto;text-align:center;padding:var(--a-4)}
+.msj{min-width:0;max-width:92%;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+.msj:is(.ben,.o)::before{display:block;margin-bottom:var(--a-1);font:600 var(--fs-2)/1.4 var(--yazi-ust)}
+.msj.ben:not(:has(>.mikS:is([data-rozet=beceri],[data-rozet=rutin])))::before{content:"Siz";color:var(--metin-2)}
+.msj.o::before{content:"Maestro";color:var(--vurgu)}
+.msj.o:has(>.mikS[data-rozet=sensei])::before{content:"SENSEI";color:var(--sensei-metin)}
+.msj.ben{align-self:flex-end;padding:var(--a-3) var(--a-4);background:var(--yuzey-3);border:1px solid var(--cizgi-2);border-radius:var(--r-3) var(--r-3) var(--r-1) var(--r-3)}
+.msj.o{align-self:flex-start;padding:var(--a-2) 0;color:var(--metin)}
+/* Maestro yanıtında zengin gösterim (md.js): Markdown, tablo, şema, kart, çubuk, görsel, kaynak çipi → gosterim.css (.md, g-*) */
+.msj.o:has(.g-tablo,.g-sema,.g-kartlar,.g-cubuk,.g-baglantilar){width:92%}
+.msj.sis{align-self:center;max-width:100%;font-size:var(--fs-2);color:var(--metin-3);text-align:center;padding:2px var(--a-2)}
+.msj.sis.h{color:var(--hata)}
+/* sohbet etiketleri (2026-12-03 gece): sözün geldiği mikrofon/yol, yanıtın çaldığı yer; minik ve soluk */
+.msjEtiket{display:flex;align-items:center;gap:var(--a-1);margin-top:var(--a-2);font-size:var(--fs-2);line-height:1.4;color:var(--metin-3);flex-wrap:wrap}
+.msjEtiket svg{width:11px;height:11px;flex:none}
+.msj.ben .msjEtiket{justify-content:flex-end}
+.msj.ben.bekliyor{opacity:.78}                      /* iyimser balon: panelin yankısı gelene dek (konsol.js yerelBalon) */
+.msj.sis.gecis{font-size:11px;letter-spacing:.02em;color:var(--metin-3);border-top:1px dashed var(--cizgi);border-bottom:1px dashed var(--cizgi);padding:2px var(--a-3)}
+.mikS{display:inline-block;vertical-align:1px;margin-right:var(--a-2);padding:1px 6px;border:1px solid var(--vurgu-orta);border-radius:var(--r-1);
+  font:600 10px/1.5 var(--yazi-ust);letter-spacing:var(--harf-etiket);color:var(--vurgu);white-space:nowrap}
+.mikS[data-rozet=masa],.mikS[data-rozet=slack],.mikS[data-rozet=beceri],.mikS[data-rozet=rutin]{border-color:var(--cizgi-2);color:var(--metin-2)}
+.mikS[data-rozet=sensei]{border-color:color-mix(in srgb,var(--sensei) 60%,transparent);background:var(--sensei-zayif);color:var(--sensei-metin)}
+.mikS[data-rozet=kart]{border-color:var(--vurgu);background:var(--vurgu-zayif)}   /* eylem kartı tıklamasının sözü (2026-12-14; panelin kullanici.kart alanı) */
+/* onay kartı: dikkat ister (kehribar kenar), eylem birincil düğmede */
+.onay{align-self:stretch;border:1px solid var(--cizgi-2);border-left:3px solid var(--uyari);border-radius:var(--r-3);background:var(--yuzey-1);padding:var(--a-4)}
+.onay .ob{font:600 var(--fs-3)/1.4 var(--yazi-ust);color:var(--uyari)}
+.onay pre{margin:var(--a-2) 0 0;padding:var(--a-2) var(--a-3);background:var(--zemin);border:1px solid var(--cizgi);border-radius:var(--r-1);font:var(--fs-2)/1.5 var(--yazi-mono);
+  color:var(--metin);white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow-y:auto}
+.onay pre.tam{max-height:min(60vh,520px)}.onay .oa.h{color:var(--uyari)}.onay .tumu{margin-top:var(--a-2);background:none;border:1px solid var(--cizgi-2);color:var(--metin)}
+.onay .oa{margin-top:var(--a-2);font-size:var(--fs-3);color:var(--metin-2)}
+.onay .od{display:flex;gap:var(--a-2);align-items:center;flex-wrap:wrap;margin-top:var(--a-3)}
+.onay button{min-height:var(--dokunma);padding:0 var(--a-4);border-radius:var(--r-2);font:600 var(--fs-3)/1 var(--yazi-ust);cursor:pointer;
+  transition:background var(--sure) var(--egri),border-color var(--sure) var(--egri)}
+.onay .izin{background:var(--vurgu);border:1px solid var(--vurgu);color:var(--vurgu-ustu)}
+.onay .ret{background:transparent;border:1px solid var(--cizgi-2);color:var(--metin)}
+.onay .ret:hover{background:var(--yuzey-3)}
+.onay button:disabled{opacity:.45;cursor:default}
+.onay .od span{font-size:var(--fs-2);color:var(--metin-2)}
+.rozet{margin-left:auto;background:var(--hata-zayif);color:var(--hata);border:1px solid var(--hata-orta);border-radius:var(--r-1);
+  font:600 10px/1.6 var(--yazi-ust);letter-spacing:var(--harf-etiket);text-transform:uppercase;padding:1px 8px;cursor:pointer}
+.rozet+span{margin-left:0}
+/* API yedeği (2026-12-10): "API'den çalışıyor" rozeti (kehribar; tavanın yüzde 80'inden sonra kırmızı) ve ayar bölümü */
+.rozet.yedek{background:var(--uyari-zayif);color:var(--uyari);border-color:var(--uyari-orta);text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
+.rozet.yedek.kotu{background:var(--hata-zayif);color:var(--hata);border-color:var(--hata-orta)}
+.rozet+.rozet{margin-left:var(--a-2)}.rozet[hidden]+.rozet{margin-left:auto}
+#aYedek .yd-alan{display:flex;gap:var(--a-3);flex-wrap:wrap;margin-top:var(--a-2)}
+#aYedek .yd-alan label{flex:1 1 140px;font-size:var(--fs-2);color:var(--metin-3)}
+#aYedek .yd-alan input{display:block;width:100%;margin-top:4px;padding:6px 8px;border-radius:var(--r-1);border:1px solid var(--cizgi-2);background:var(--yuzey-2);color:var(--metin);font:500 var(--fs-3) var(--yazi-govde);font-variant-numeric:tabular-nums}
+#aYedek .yd-dugme{display:flex;gap:var(--a-2);flex-wrap:wrap;margin-top:var(--a-3)}
+#aYedek small.h,#aYedek #aYedekDurum.h{color:var(--uyari)}#aYedek small.iyi{color:var(--iyi)}
+#aYedek code{display:block;margin-top:4px;padding:6px 8px;border-radius:var(--r-1);background:var(--yuzey-2);border:1px solid var(--cizgi);font:500 var(--fs-2)/1.5 ui-monospace,Consolas,monospace;color:var(--metin);overflow-wrap:anywhere;user-select:all}
+.surum-yeni{margin-left:8px;padding:1px 8px;font:inherit;font-size:11px;color:var(--metin-2,#9aa3b8);background:transparent;border:1px solid currentColor;border-radius:var(--r-1);cursor:pointer;opacity:.8}
+.surum-yeni:hover{opacity:1}
+.onay.oto{padding:var(--a-2) var(--a-3);border-left-width:1px;opacity:.85}.onay.oto pre{max-height:66px;font-size:var(--fs-1);padding:var(--a-1) var(--a-2)}.onay.oto .oa,.onay.oto .od{display:none}
+.onay.oto.verildi{border-color:var(--cizgi);background:transparent}.onay.oto .ob{color:var(--metin-2)}
+.onay.verildi{border-color:color-mix(in srgb,var(--iyi) 45%,transparent);border-left-color:var(--iyi)}.onay.verildi .ob,.onay.verildi .od span{color:var(--iyi)}
+.onay.reddedildi{border-color:var(--cizgi);border-left-color:var(--metin-3);background:transparent;opacity:.75}.onay.reddedildi .ob{color:var(--metin-2)}
+.canli{position:absolute;left:var(--a-4);right:var(--a-4);bottom:56px;text-align:center;font:500 clamp(15px,1.5vw,19px)/1.4 var(--yazi-govde);color:var(--metin);pointer-events:none;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pencere{position:absolute;left:22%;right:22%;bottom:6px;height:2px;border-radius:1px;background:var(--vurgu);transform-origin:center;pointer-events:none}
+body[data-ses=dinliyor] .sahne{border-color:var(--cizgi-3)}
+body[data-ses=duyuyor] .sahne,body[data-ses=anliyor] .sahne{border-color:var(--iyi)}
+body[data-ses=duyuyor] .etiket,body[data-ses=anliyor] .etiket{color:var(--iyi)}
+body[data-ses=uyku] .etiket{color:var(--metin-3)}
+.mikCanli{display:none;align-items:center;gap:6px;font:600 var(--fs-1) var(--yazi-ust);letter-spacing:var(--harf-etiket);color:var(--hata);white-space:nowrap}
+.mikCanli i{width:7px;height:7px;border-radius:50%;background:var(--hata)}
+body[data-ses]:not([data-ses=kapali]) .mikCanli{display:flex}
+/* tek etkin ses ucu (2026-12-02): Maestro'nun sesi televizyondan çıkıyor; bu cihaz altyazıyı gösterir, sesi çalmaz */
+.sesUcu{display:flex;align-items:center;gap:6px;padding:2px 8px;border:1px solid var(--vurgu-orta);border-radius:var(--r-1);
+  font:600 var(--fs-1) var(--yazi-ust);letter-spacing:var(--harf-etiket);color:var(--vurgu);white-space:nowrap}
+.sesUcu svg{flex:none}
+.sesUcu[hidden]{display:none}
+.kapiGos{font:500 11px/1.6 var(--yazi-ust);color:var(--metin-3);padding:2px 6px;white-space:nowrap}
+.kapiGos[hidden]{display:none}
+.dinlemeYeri{color:var(--metin-2)}
+/* Giriş satırı (2026-12-01): tek yuvarlak kutu. Solda "+" (dosya, kamera menüsü), ortada metin (satırın büyük kısmı, 6 satıra
+   kadar büyür), sağda tek eylem düğmesi: metin ve ek yokken (data-bos=1) mikrofon, yazınca gönder (konuşma modu açıksa mikrofon
+   da kalır, kapatılabilsin). Odak çerçevesi kutunun kendisinde (focus-within). */
+.giris{position:relative;display:flex;align-items:flex-end;gap:2px;margin-top:var(--a-3);padding:var(--a-1);background:var(--yuzey-2);
+  border:1px solid var(--cizgi-2);border-radius:24px;transition:border-color var(--sure) var(--egri),box-shadow var(--sure) var(--egri)}
+.giris:focus-within{border-color:var(--vurgu-orta);outline:1px solid var(--vurgu-zayif);outline-offset:0}
+.giris textarea{flex:1;min-width:0;align-self:center;resize:none;background:transparent;border:0;border-radius:0;color:var(--metin);
+  font:16px/1.4 var(--yazi-govde);padding:9px var(--a-3);height:40px;max-height:146px;outline:none;scrollbar-width:thin;box-shadow:none}
+.giris textarea:focus-visible{outline:none}
+.giris textarea::placeholder{color:var(--metin-3)}
+.ikon{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--metin-2);cursor:pointer;
+  transition:background var(--sure) var(--egri),color var(--sure) var(--egri),transform var(--sure) var(--egri)}
+.ikon:hover{background:var(--yuzey-3);color:var(--metin)}
+.ikon:focus-visible{outline:2px solid var(--vurgu);outline-offset:1px}
+.ek-menu-kap{position:relative;flex:none;align-self:flex-end}
+.arti svg{transition:transform var(--sure) var(--egri)}
+.arti[aria-expanded=true]{background:var(--yuzey-3);color:var(--metin)}
+.arti[aria-expanded=true] svg{transform:rotate(45deg)}
+.ek-menu{position:absolute;left:-4px;bottom:calc(100% + 10px);z-index:5;min-width:208px;padding:var(--a-1);display:flex;flex-direction:column;gap:2px;
+  background:var(--yuzey-2);border:1px solid var(--cizgi-2);border-radius:var(--r-3);box-shadow:var(--golge);animation:belir 140ms var(--egri)}
+.ek-menu[hidden]{display:none}
+.ek-menu button{display:flex;align-items:center;gap:var(--a-3);min-height:var(--dokunma);padding:0 var(--a-3);border:0;border-radius:var(--r-2);background:transparent;
+  color:var(--metin);font:500 var(--fs-3)/1 var(--yazi-ust);text-align:left;cursor:pointer;white-space:nowrap}
+.ek-menu button:hover,.ek-menu button:focus-visible{background:var(--yuzey-3)}
+.ek-menu svg{flex:none;color:var(--metin-2)}
+.ekler{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--a-2)}
+.ekcip{display:flex;align-items:center;gap:var(--a-2);min-width:0;max-width:100%;border:1px solid var(--cizgi-2);border-radius:var(--r-2);background:var(--yuzey-1);padding:var(--a-1);font-size:var(--fs-2)}
+.ekcip img{width:34px;height:34px;object-fit:cover;display:block;border-radius:var(--r-1)}
+.ekcip b{font-weight:500;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ekcip button{min-width:var(--dokunma);min-height:var(--dokunma);background:none;border:0;color:var(--metin-2);cursor:pointer;padding:4px 6px;border-radius:var(--r-1)}
+.ekcip button:hover{color:var(--hata)}
+.msjek{display:flex;align-items:center;flex-wrap:wrap;gap:var(--a-2);margin-top:var(--a-2)}
+.msjek img{max-width:150px;max-height:120px;object-fit:cover;border:1px solid var(--cizgi);border-radius:var(--r-1);display:block}
+.msjek span{max-width:100%;font-size:var(--fs-2);border:1px solid var(--cizgi-2);background:var(--yuzey-2);border-radius:var(--r-1);padding:var(--a-1) var(--a-2);color:var(--metin-2)}
+.giris[data-bos="1"] .mik{background:var(--vurgu-zayif);color:var(--vurgu)}              /* boşken birincil eylem: konuş */
+.giris[data-bos="1"] .mik:hover{background:color-mix(in srgb,var(--vurgu) 22%,transparent)}
+.giris .mik[aria-pressed=true]{background:var(--vurgu);color:var(--vurgu-ustu)}              /* konuşma modu açık */
+.giris .mik.hata{color:var(--hata);background:var(--hata-zayif)}
+.giris .gonder{background:var(--vurgu);color:var(--vurgu-ustu);animation:dugmeGel 160ms var(--egri)}
+.giris .gonder:hover{background:color-mix(in srgb,var(--vurgu) 86%,#fff)}
+.giris .gonder:disabled{opacity:.4;cursor:default}
+.giris[data-bos="1"] .gonder{cursor:default}
+.giris:not([data-bos="1"]) .mik:not([aria-pressed=true]):not(.hata){display:none}            /* yazarken gönder mikrofonun yerini alır (konuşma modu açıksa ikisi de) */
+/* Durdur (2026-12-14, konsol.js durKur): yalnız görünür tur sürerken; gönder yerinde kalır (meşgulken yazılan söz sıraya girer) */
+.giris .dur{color:var(--hata);background:var(--hata-zayif);animation:dugmeGel 160ms var(--egri)}
+.giris .dur:hover:not(:disabled){background:color-mix(in srgb,var(--hata) 24%,transparent);color:var(--hata)}
+.giris .dur[hidden]{display:none}
+.giris .dur:disabled{cursor:default;opacity:.55;animation:durNabiz 1.2s ease-in-out infinite}
+@keyframes durNabiz{50%{opacity:.3}}
+/* sıradaki söz: balonda iptal çarpısı; iptal edilen söz soluk kalır, altında "iptal edildi" */
+.msj.ben.sirada{padding-right:34px;position:relative}
+.siraIptal{position:absolute;top:4px;right:4px;width:24px;height:24px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;
+  background:transparent;color:var(--metin-3);font:600 12px/1 var(--yazi-ust);cursor:pointer}
+.siraIptal:hover:not(:disabled){background:var(--yuzey-2);color:var(--hata)}
+.siraIptal:focus-visible{outline:2px solid var(--vurgu);outline-offset:1px}
+.siraIptal:disabled{opacity:.4;cursor:default}
+.msj.ben.iptal{opacity:.6}
+.msj.ben.iptal .msjEtiket{color:var(--hata)}
+@keyframes dugmeGel{from{opacity:0;transform:scale(.6)}}
+.sayac{font-size:var(--fs-2);color:var(--metin-3);font-variant-numeric:tabular-nums;min-height:18px;margin-top:6px}
+
+/* ---------- pencereler (dialog.ayarlar: Ayarlar, Ajanlar) ---------- */
+.ayarlar{border:1px solid var(--cizgi-2);border-radius:var(--r-3);padding:0;outline:none;background:var(--yuzey-1);color:var(--metin);box-shadow:var(--golge);
+  width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:hidden}
+.ayarlar::backdrop{background:var(--orten)}
+.ayarlar .panel{border:0;border-radius:0;background:transparent;padding:var(--a-5);
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--cizgi-2) transparent}
+.ayarlar h2{align-items:center;margin:0 0 var(--a-3);font:600 var(--fs-5)/1.3 var(--yazi-baslik);letter-spacing:0;text-transform:none;color:var(--metin)}
+.kapat{display:grid;place-items:center;width:var(--dokunma);height:var(--dokunma);margin:-8px -8px -8px 0;background:none;border:0;border-radius:var(--r-2);color:var(--metin-2);
+  font-size:16px;cursor:pointer;flex:none}
+.kapat:hover{color:var(--metin);background:var(--yuzey-3)}
+.satir{display:flex;justify-content:space-between;align-items:center;gap:var(--a-4);padding:var(--a-3) 0;border-top:1px solid var(--cizgi);font-size:var(--fs-4)}
+.satir>span,.satir div>span{color:var(--metin)}
+.satir small{display:block;font-size:var(--fs-2);line-height:1.45;color:var(--metin-3);margin-top:2px}
+.satir b{font:500 var(--fs-3) var(--yazi-govde);text-align:right;overflow-wrap:anywhere;color:var(--metin-2);font-variant-numeric:tabular-nums}
+.satir b.h{color:var(--hata)}
+.satir.anahtar{cursor:pointer}
+.satir.dikey{display:block}
+.satir.dikey>div:first-child{display:flex;justify-content:space-between;gap:var(--a-4);align-items:baseline}
+.satir.dikey .cubuk{margin-top:var(--a-2)}
+.kul{margin-top:var(--a-2)}.kul>div:first-child{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--fs-2)}.kul>div:first-child span{color:var(--metin)}
+.kul .cubuk{margin-top:5px;height:6px}.kul small{margin-top:4px}
+#aKullanim small.h{color:var(--uyari)}
+.kucuk{min-height:36px;background:var(--vurgu);color:var(--vurgu-ustu);border:1px solid var(--vurgu);border-radius:var(--r-2);font:600 var(--fs-3)/1 var(--yazi-ust);padding:0 var(--a-4);cursor:pointer;flex:none}
+.kucuk.tam{width:100%;min-height:var(--dokunma);background:transparent;color:var(--metin);border-color:var(--cizgi-2);margin-bottom:var(--a-2)}
+.kucuk.tam:hover{background:var(--yuzey-3)}
+.satir.anahtar input:disabled{opacity:.35;cursor:default}
+.kaydir{width:100%;margin-top:var(--a-2);accent-color:var(--vurgu)}
+.secim{width:100%;min-height:var(--dokunma);margin-top:var(--a-2);background:var(--yuzey-2);color:var(--metin);border:1px solid var(--cizgi-2);border-radius:var(--r-2);
+  font-size:var(--fs-3);padding:0 var(--a-2)}
+.tehlike{margin-top:var(--a-4);width:100%;min-height:var(--dokunma);background:transparent;border:1px solid var(--hata-orta);border-radius:var(--r-2);color:var(--hata);
+  font:600 var(--fs-3)/1 var(--yazi-ust);cursor:pointer}
+.tehlike:hover{background:var(--hata-zayif)}
+
+/* ---------- masa kipi (?masa=1, Aşama 7.4): PC'deki saydam pencere; varsayılan düzen alt orta şerit ---------- */
+/* Arka plan tamamen saydam (WebGL tuvali de alfa ile çizer); yalnız şerit ve kartlar okunurluk için yarı saydam Night. */
+.masa{display:none}
+html[data-masa],html[data-masa] body{background:transparent!important;background-image:none!important}
+html[data-masa] body{overflow:hidden}
+html[data-masa] .kabuk{display:block;height:0;padding:0;overflow:visible}
+html[data-masa] #solRay,html[data-masa] #gorevYuva,html[data-masa] .sahne-cerceve,html[data-masa] #bant,html[data-masa] #cekmeceOrt{display:none!important}
+html[data-masa] :is(#profilAc,#gecmisAc,#partiKip){display:none!important}
+html[data-masa] .kabuk>header,html[data-masa] .sol,html[data-masa] .ajanlar,html[data-masa] .konsol,html[data-masa] footer.alt{display:none!important}
+html[data-masa] .masa:not([hidden]){position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,calc(100vw - 16px));
+  display:flex;flex-direction:column;gap:var(--a-2);pointer-events:none}
+.masa-serit{display:flex;align-items:center;gap:var(--a-3);padding:var(--a-2) var(--a-4) var(--a-2) var(--a-2);background:color-mix(in srgb,var(--zemin) 86%,transparent);border:1px solid var(--cizgi-2);
+  border-radius:var(--r-3);pointer-events:auto}
+.masa-cekirdek{flex:none;width:96px;height:96px;position:relative}
+html[data-masa] .masa-cekirdek .sahne{position:absolute;inset:0;min-height:0;border:0;background:none}
+html[data-masa] .masa-cekirdek .etiket,html[data-masa] .masa-cekirdek .canli{display:none}
+.masa-govde{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--a-1)}
+.masa-ust{display:flex;align-items:center;gap:var(--a-3);font:500 var(--fs-2) var(--yazi-ust);color:var(--metin-2);min-width:0}
+.masa-marka{display:flex;align-items:center;gap:10px;flex:none;color:var(--metin)}
+.masa-marka b{font:600 var(--fs-4)/1 var(--yazi-baslik)}
+#masaDurum{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.masa-isaret{margin-left:auto;display:flex;gap:6px;flex:none}
+.masa-isaret span{padding:1px 6px;border:1px solid var(--cizgi-2);border-radius:var(--r-1);color:var(--metin-3);font:600 10px/1.6 var(--yazi-ust);letter-spacing:var(--harf-etiket)}
+.masa-isaret span.acik{color:var(--hata);border-color:var(--hata-orta);background:var(--hata-zayif)}
+.masa-satir{font-size:15px;line-height:1.4;color:var(--metin);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.masa-satir[hidden]{display:none}
+#masaDuyulan{color:var(--metin-2);font-size:var(--fs-3)}
+.masa-satir.hata{color:var(--hata)}.masa-satir.uyari{color:var(--uyari)}
+/* ekran kartı (2026-12-01): sesle okunmayan bağlantı, kimlik, komut; seçilip kopyalanabilir */
+.masa-ekran{margin-top:var(--a-1);padding:6px var(--a-2);border-left:2px solid var(--vurgu);border-radius:0 var(--r-1) var(--r-1) 0;background:var(--yuzey-2);font:var(--fs-2)/1.45 var(--yazi-mono);
+  color:var(--metin);white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow-y:auto;pointer-events:auto;user-select:text}
+.masa-ekran[hidden]{display:none}
+.masa-kartlar{display:flex;flex-direction:column;gap:var(--a-2);pointer-events:auto}
+.masa-kartlar:empty{display:none}
+.onay.masa-onay{background:color-mix(in srgb,var(--yuzey-1) 94%,transparent)}
+.onay.masa-onay pre{max-height:140px}.onay.masa-onay pre.tam{max-height:40vh}
+.masa-bilgi{margin-top:var(--a-2);font-size:var(--fs-2);color:var(--metin-2)}
+.masa-onay[data-tur=posta] .masa-bilgi,.masa-onay[data-tur=her_zaman] .masa-bilgi,.masa-posta .masa-bilgi{color:var(--uyari)}
+.masa-not{margin-top:6px;font-size:var(--fs-2);color:var(--metin)}
+.masa-not[hidden]{display:none}
+/* posta kartı (izin kartı ya da taslak): kimden, kime, konu ve taslağın gövdesinden kısa düz metin parçası */
+.masa-alan{margin-top:3px;font-size:var(--fs-2);line-height:1.4;color:var(--metin);overflow-wrap:anywhere}
+.masa-alan b{font:600 10px var(--yazi-ust);letter-spacing:var(--harf-etiket);text-transform:uppercase;color:var(--metin-3);margin-right:7px}
+.masa-govde-parca{margin-top:6px;padding-left:var(--a-2);border-left:2px solid var(--cizgi-2);font-size:var(--fs-2);line-height:1.45;color:var(--metin-2);
+  max-height:84px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+
+@keyframes belir{from{opacity:0;transform:translateY(4px)}}
+
+/* ---------- orta genişlik: Sistem çekmecesinde ölçüler iki sütuna ayrılır ---------- */
+@media (max-width:1180px){
+  .sistem{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--a-4)}
+  .sistem h2{grid-column:1/-1}
+  .sistem .olcu{margin-top:var(--a-2)}
+}
+/* ---------- kısa ekran (dizüstü): dikeyi sıkıştır ---------- */
+@media (min-width:761px) and (max-height:700px){
+  :root{--bosluk:var(--a-2)}
+  .panel{padding:var(--a-3)}
+  .olcu{margin-top:var(--a-2)}
+  ul.liste li{padding:3px 0}
+  .uye{padding:4px 0}
+  header{min-height:48px;padding-bottom:var(--a-2)}
+}
+/* ---------- telefon: tek sütun, sayfa kaymaz; sahne üstte küçük şerit, sohbet kalan yüksekliğin tamamı (akış kendi içinde kayar) ---------- */
+@media (max-width:760px){
+:root{--alt-yuk:50px;--dokunma:44px}
+  html{--alt-pay:env(safe-area-inset-bottom)}
+  .kabuk{height:var(--gorunur-yuk,100dvh);margin-top:var(--gorunur-ust,0px);min-height:0;display:flex;flex-direction:column;overflow:hidden;gap:var(--a-2);padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  /* başlık iki satır: üstte marka + durum + saat, altta kısayollar (boşluk öğesi tam genişlik olup satırı böler) */
+  header{flex-wrap:wrap;gap:var(--a-2);row-gap:var(--a-2);min-height:0;padding-bottom:var(--a-3)}
+  .marka{order:0}
+  .durum{order:1}
+  .mikCanli{order:2}
+  .sesUcu{order:2}
+  .saat{order:3;margin-left:auto;padding-left:0}
+  header .bosluk{order:4;flex:0 0 100%;height:0}
+  #durumYazi{display:none}
+  header .kisayol{order:10;flex:1 1 auto;justify-content:center;padding:0 var(--a-2);min-width:0}
+  .otoAnahtar .uzun{display:none}.otoAnahtar .kisa{display:inline}
+  .orta{order:1}.konsol{order:2}
+  footer.alt{order:4;flex-direction:column-reverse;align-items:center;gap:var(--a-2);padding:var(--a-3) 0 0}
+  .ajanlar{grid-auto-columns:min(82%,260px);max-height:min(18%,96px)}
+  /* sohbet kalan yüksekliğin tamamını alır; çerçevesiz, kenardan kenara (yazma kutusu tam genişlik); ölçüler ve sistem Sistem çekmecesinde */
+  .kabuk>.orta{flex:none}
+  .konsol{flex:1 1 0;min-height:0;height:auto;padding:0;border:0;border-radius:0;background:none}
+  .sistem{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--a-4)}
+  .sistem h2{grid-column:1/-1}
+  .sistem .olcu{margin-top:var(--a-2)}
+  /* giriş kutusu tek satır kalır: dokunma hedefleri 44 px, metin alanı aradaki bütün genişliği alır */
+  .giris .ikon{width:44px;height:44px}
+  .msj.ben.sirada{padding-right:48px}.siraIptal{top:0;right:0;width:44px;height:44px}
+  .giris textarea{height:42px;padding-top:10px;padding-bottom:10px}
+}
+/* kısa telefon (360×740 vb.): kabuk aralıkları, üst boşluk ve başlık alt boşluğu küçülür; akışa 20 px kalır */
+@media (max-width:760px) and (max-height:780px){.kabuk{gap:var(--a-1);padding-top:max(6px,env(safe-area-inset-top))}header{padding-bottom:var(--a-1)}}
+/* çok dar telefon (iPhone SE, eski Android): anahtarın yazısı gizlenir, yalnız düğme kalır */
+@media (max-width:380px){.otoAnahtar .kisa{display:none}.marka .urun{display:none}}
+/* Açılış ekranı (2026-12-16): sayfa yenilenirken bağlantı kurulana dek; konsol.js s.onopen maestroAcilisBitir çağırır. Masa kipinde yok. */
+#acilis{--a-renk:var(--cekirdek);position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--a-renk) 14%,var(--zemin)) 0,var(--zemin) 42%);transition:opacity .45s var(--egri),visibility .45s}
+html[data-tema=kirmizi] #acilis{--a-renk:var(--hata)}
+html[data-masa="1"] #acilis{display:none}
+#acilis.bitti{opacity:0;visibility:hidden;pointer-events:none}
+#acilis .a-ic{display:flex;flex-direction:column;align-items:center;gap:var(--a-5)}
+#acilis .a-simge{width:132px;height:132px;overflow:visible;color:var(--a-renk);filter:drop-shadow(0 0 14px var(--a-renk))}
+#acilis .a-simge *{fill:none;stroke:currentColor;stroke-linecap:round}
+#acilis .a-yay1{stroke-width:2;stroke-dasharray:70 220;transform-origin:60px 60px;animation:acilisDon 1.6s linear infinite}
+#acilis .a-yay2{stroke-width:1.2;opacity:.55;stroke-dasharray:28 120;transform-origin:60px 60px;animation:acilisDon 2.4s linear infinite reverse}
+#acilis .a-cember{stroke-width:.8;opacity:.18}
+#acilis .a-ucgen{stroke-width:1.6;stroke-linejoin:round;stroke-dasharray:150;animation:acilisCiz 2.2s var(--egri) infinite alternate}
+#acilis .a-cekirdek{fill:currentColor!important;stroke:none;transform-origin:60px 64px;animation:acilisNabiz 1.2s ease-in-out infinite}
+#acilis .a-ad{font:600 var(--fs-5)/1 var(--yazi-govde);letter-spacing:.42em;margin-right:-.42em;color:var(--metin)}
+#acilis .a-durum{font:var(--fs-2)/1 var(--yazi-govde);letter-spacing:var(--harf-etiket);color:var(--metin-3);text-transform:uppercase}
+#acilis .a-durum::after{content:'';display:inline-block;width:1.4em;text-align:left;animation:acilisNokta 1.2s steps(4) infinite}
+@keyframes acilisDon{to{transform:rotate(360deg)}}
+@keyframes acilisCiz{from{stroke-dashoffset:150}to{stroke-dashoffset:0}}
+@keyframes acilisNabiz{50%{transform:scale(1.5);opacity:.6}}
+@keyframes acilisNokta{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="acilis" role="status" aria-live="polite" aria-label="Maestro yükleniyor">
+  <div class="a-ic">
+    <svg class="a-simge" viewBox="0 0 120 120" aria-hidden="true"><circle class="a-cember" cx="60" cy="60" r="54"/><circle class="a-yay1" cx="60" cy="60" r="54"/><circle class="a-yay2" cx="60" cy="60" r="44"/><path class="a-ucgen" d="M60 30 L86 76 L34 76 Z"/><circle class="a-cekirdek" cx="60" cy="64" r="4"/></svg>
+    <div class="a-ad">MAESTRO</div>
+    <div class="a-durum" id="acilisDurum">Bağlanıyor</div>
+  </div>
+</div>
+<script>
+// Açılış ekranı: konsol.js bağlantı açılınca kapatır; bağlantı gecikirse sayfa yüklendikten 10 sn sonra kendiliğinden kalkar.
+// Açılış görünürken arkadaki sayfa inert: klavye ve ekran okuyucu kaplamanın altına gitmesin.
+(function(){var a=document.getElementById('acilis'),k=[];window.maestroAcilisBitir=function(){if(!a||a.classList.contains('bitti'))return;a.classList.add('bitti');k.forEach(function(e){e.inert=false;});k=[];setTimeout(function(){a.remove();},600);};
+document.addEventListener('DOMContentLoaded',function(){if(!a||a.classList.contains('bitti')||getComputedStyle(a).display==='none')return;Array.prototype.forEach.call(document.body.children,function(e){if(e!==a&&!/^(SCRIPT|TEMPLATE)$/.test(e.tagName)&&!e.inert){e.inert=true;k.push(e);}});},{once:true});
+window.addEventListener('load',function(){var d=document.getElementById('acilisDurum');if(d)d.textContent='Hazırlanıyor';setTimeout(window.maestroAcilisBitir,10000);},{once:true});})();
+</script>
+<!-- Simgeler: Lucide (ISC), THIRD_PARTY_NOTICES.md -->
+<template id="uyeSimge"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></template>
+<div class="kabuk">
+  <header>
+    <button type="button" class="kisayol sol-dugme" id="solDugme" aria-controls="sol" aria-expanded="false" aria-label="Sistem / System" title="Sistem / System">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9 4.5v15"/></svg>
+    </button>
+    <div class="marka"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2424 2098" width="24" height="21" aria-hidden="true"><title>Ubden® monogram</title><path fill="#FFFFFF" fill-rule="evenodd" d="M0 0L2424 0L2424 2098L0 2098ZM75.5 75.5L2348.5 75.5L2348.5 2022.5L75.5 2022.5ZM959 777.3L959 1356L958.4 1360.6C951.3 1408.6 925.6 1451.8 886.8 1481C864.8 1497.5 838.6 1509.1 811.9 1514.3C786.7 1519.2 761.1 1518.9 736.1 1513.3C721.6 1510.1 708.7 1505.5 694.8 1498.6C676 1489.3 661.4 1478.8 646.6 1464.1C639.7 1457.2 635.2 1452.1 629.9 1445C608.1 1416.3 595.4 1382.3 592.9 1346.1C592.7 1343.3 592.5 1330.2 592.4 1317.2C592.4 1304.1 592.3 1153.3 592.3 982.1L592.3 670.8L394.3 670.8L196.4 670.8L196.5 1012.5C196.6 1261.5 196.7 1357 197 1364.5C197.9 1390.6 198.3 1397.6 199.4 1414.4C207.7 1542.1 237.6 1643.7 289.7 1721.3C317.7 1762.9 352.5 1797.3 392.2 1822.5C441.3 1853.6 498.2 1871.7 565.8 1877.4C587.2 1879.3 602.1 1879.8 637.1 1879.8C672.7 1879.8 687.4 1879.3 709.8 1877.3C785.6 1870.6 848.7 1848.1 901.4 1809C921.4 1794.1 940.6 1776.2 957.5 1756.6L959 1754.8L959 1798.5L959 1842.2L1156 1842.2L1352.9 1842.2L1353 1795.5L1353.1 1748.7L1357.9 1752.8C1437.2 1821.3 1532.1 1862.2 1635.4 1872.5C1668 1875.7 1702.8 1876.1 1736.4 1873.5C1795.3 1868.9 1852 1854.3 1905.6 1829.9C1913.8 1826.2 1931 1817.5 1939.1 1812.9C1974 1793.6 2003.9 1772 2035.1 1743.9C2045.9 1734.2 2064.5 1715.3 2075.3 1703.2C2145.5 1624.1 2194.2 1523.2 2216.9 1410C2227.4 1357.5 2232.2 1304.4 2231.6 1246.3C2231.3 1222.2 2230.6 1206.6 2228.8 1185.4C2220.6 1085.5 2192.9 991.5 2147.9 910.4C2112.1 845.9 2065.7 790.2 2011.1 746.2C1939.2 688.4 1855.5 652.4 1764.7 640.2C1740.1 636.9 1719.3 635.6 1691.4 635.6C1669.6 635.6 1655 636.3 1636.7 638.1C1581.7 643.5 1529.1 657.5 1479.3 679.9C1464.6 686.6 1444.1 697.3 1430 705.7C1405.5 720.4 1381.1 738 1359 756.9L1353.1 762L1353 480.3L1352.9 198.5L1156 198.5L959 198.5L959 777.3M1584.8 1000.2C1549.9 1001.8 1520.7 1008.2 1492 1020.7C1485.7 1023.5 1473.6 1029.7 1467.4 1033.4C1442.1 1048.4 1420.4 1067.9 1402.8 1091.3C1375 1128.4 1358.3 1174.1 1354.1 1224.8C1352.5 1243.9 1352.5 1266.8 1354.1 1286C1358.3 1336.7 1375 1382.3 1402.9 1419.4C1413.8 1434 1427 1447.7 1440.7 1458.8C1472.8 1484.7 1511.7 1501.5 1554.2 1507.7C1566 1509.4 1573.7 1510 1588.3 1510.6C1608.9 1511.3 1630.3 1510 1648.7 1506.9C1692.5 1499.5 1731.3 1481.5 1763.4 1453.5C1771.2 1446.7 1781.5 1436.1 1788.4 1427.8C1803.3 1409.9 1816.1 1388.1 1825.5 1364.9C1834.1 1343.6 1840.1 1319.4 1842.9 1294.6C1845.3 1272.7 1845.6 1245.5 1843.5 1222.8C1840.9 1193.4 1834.2 1166.2 1823.5 1140.8C1820.9 1134.8 1814.8 1122.5 1811.6 1116.8C1803.7 1102.8 1793.9 1088.9 1783.8 1077.6C1779.6 1072.7 1770.6 1063.7 1765.7 1059.3C1751.5 1046.5 1736.1 1035.9 1718.9 1027C1689.2 1011.6 1656.9 1003 1619.7 1000.5C1612.6 1000.1 1592 999.9 1584.8 1000.2"/></svg><span class="urun">Maestro</span></div>
+    <div class="durum"><span class="isik" id="isik"></span><span id="durumYazi">bağlanıyor</span></div>
+    <nav id="gezinme" aria-label="Ana gezinme / Navigation">
+      <button type="button" class="kisayol" id="merkezAc" aria-current="page" title="Merkez / Home"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.341 6.484A10 10 0 0 1 10.266 21.85"/><path d="M3.659 17.516A10 10 0 0 1 13.74 2.152"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/></svg>Merkez</button>
+    </nav>
+    <label class="kisayol otoAnahtar" title="Otomatik onay: Açıkken komutlar sorulmadan çalışır ve arayüz kırmızıya döner; seçtiğiniz süre dolunca kendiliğinden kapanır. Başkasına giden mesajların ve altyapı değişikliklerinin yine sorulup sorulmadığı panelin ayarına bağlıdır. Onay kapısına, kimliklere ve anahtarlara dokunan işler hiçbir ayarda sorulmadan çalışmaz. Altyapı betiği kartları bu anahtardan etkilenmez: her zaman Slack'ten sorulur."><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="uzun">Oto onay</span><span class="kisa">Oto</span><input type="checkbox" id="otoOnay" disabled aria-label="Otomatik onay"></label>
+    <a class="kisayol" href="/terminal/" aria-haspopup="dialog" aria-label="Terminal" title="Terminal: konsolun içinde pencerede açılır (Ctrl+tık: yeni sekme). Claude doğrudan tam yetki modunda açılır; çıkınca kabuğa düşer">Terminal</a>
+    <button type="button" class="kisayol cark" id="ayarAc" aria-label="Ayarlar / Settings" title="Ayarlar / Settings"><span class="kullanim" id="kullanimRozet" hidden></span>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
+    <button type="button" class="kisayol" id="profilAc" aria-haspopup="dialog" aria-label="Profil / Profile" title="Profil / Profile"><span aria-hidden="true" id="profilHarf">P</span></button>
+  </header>
+
+  <aside class="sol" id="sol" role="dialog" tabindex="-1" aria-label="Sistem, orkestra ve altyapı">
+    <div class="cekmece-ust"><b>Sistem durumu</b><button type="button" class="kapat" id="cekmeceKapat" aria-label="Sistem panelini kapat">&#10005;</button></div>
+    <div id="mobilBilgi"></div>
+    <div class="sol-ic" id="solIc">
+    <div class="panel sistem">
+      <h2>Sistem <span id="calisma"></span></h2>
+      <div class="olcu"><div class="ust">İşlemci <b id="cpuD">–</b></div><div class="cubuk"><i id="cpuC"></i></div></div>
+      <div class="olcu"><div class="ust">Bellek <b id="belD">–</b></div><div class="cubuk"><i id="belC"></i></div></div>
+      <div class="olcu"><div class="ust">Disk <b id="disD">–</b></div><div class="cubuk"><i id="disC"></i></div></div>
+      <div class="olcu"><div class="ust">Sıcaklık <b id="sicD">–</b></div><div class="cubuk"><i id="sicC"></i></div></div>
+    </div>
+    <div class="panel orkestra">
+      <h2>Orkestra <span id="orkS"></span></h2>
+      <ul class="uyeler" id="uyeler" aria-live="polite"></ul>
+      <div class="surec"><span>Claude süreçleri</span><span id="surecS"></span></div>
+    </div>
+    <div class="panel">
+      <h2>Altyapı <span id="not"></span></h2>
+      <ul class="liste" id="altyapi"></ul>
+    </div>
+    </div>
+  </aside>
+  <div class="cekmece-ort" id="cekmeceOrt" hidden></div>
+
+  <main class="orta">
+    <div class="sahne-cerceve">
+      <div class="sahne-ust">
+    <span class="mikCanli" title="Mikrofon açık; kapatmak için çekirdeğe ya da mikrofon düğmesine dokun"><i></i>MİK AÇIK</span>
+    <span class="sesUcu" id="sesUcu" hidden><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 20h8"/></svg><span id="sesUcuYazi">ses: televizyon</span></span>
+    <span class="kapiGos" id="kapiGos" role="status" hidden>Maestro televizyonda konuşuyor</span>
+    <span class="kapiGos dinlemeYeri" id="dinlemeYeri" role="status" title="Aynı anda yalnız bir cihaz dinler; mikrofon düğmesi dinlemeyi buraya alır" hidden>dinleme: televizyon</span>
+        <span class="holo-denetim" id="duyguPanel" title="Duygu / Emotion" role="status"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg><span id="holoDuygu">Sakin</span></span>
+        <div id="holoBicim" class="holo-denetim" role="group" aria-label="Hologram biçimi / Hologram shape">
+          <label><input type="radio" name="bicim" value="tau" checked><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.341 6.484A10 10 0 0 1 10.266 21.85"/><path d="M3.659 17.516A10 10 0 0 1 13.74 2.152"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/></svg>TAU</label>
+          <label><input type="radio" name="bicim" value="ark"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>Ark</label>
+        </div>
+        <button type="button" class="kisayol" id="odakAc" aria-pressed="false" aria-label="Odak / Focus" title="Odak / Focus"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+      </div>
+    <div class="sahne" id="sahne">
+      <div class="canli" id="canli" hidden></div>
+      <div class="etiket"><span id="cekirdek">çekirdek</span><b id="cekirdekAlt">&nbsp;</b></div>
+      <div class="pencere" id="pencere" hidden></div>
+    </div>
+      <div class="sahne-alt">
+        <div class="durum-baslik"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg><span id="sahneDurum" role="status"></span></div>
+        <span id="sahneRozet" hidden></span>
+        <div id="sahneKip" role="group" aria-label="Kip / Mode">
+          <span id="webglKip" aria-current="true" hidden></span>
+          <span class="holo-denetim" data-kip="Hazır" title="Ready"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Hazır</span>
+          <button type="button" class="kisayol" id="dinlemeAc" aria-pressed="false" title="Konuşma modu / Voice mode" data-kip="Dinleme"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>Dinleme</button>
+          <span class="holo-denetim" data-kip="Konuşma" title="Speaking"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>Konuşma</span>
+          <span class="holo-denetim" data-kip="Düşünme" title="Thinking"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18V5"/><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4"/><path d="M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5"/><path d="M17.997 5.125a4 4 0 0 1 2.526 5.77"/><path d="M18 18a4 4 0 0 0 2-7.464"/><path d="M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517"/><path d="M6 18a4 4 0 0 1-2-7.464"/><path d="M6.003 5.125a4 4 0 0 0-2.526 5.77"/></svg>Düşünme</span>
+          <button type="button" class="kisayol" id="partiKip" data-kip="Parti" aria-pressed="false" title="Partiyi başlat / Start party" disabled><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="18" r="4"/><path d="M12 18V2l7 4"/></svg>Parti</button>
+          <button type="button" class="kisayol" id="partiDurdur" title="Stop on this device" hidden>Partiyi durdur</button>
+        </div>
+      </div>
+    </div>
+    <div id="gorevYuva" hidden></div>
+    <button type="button" id="bant" aria-controls="sol" title="Orkestra / Orchestra"><strong><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>Orkestra <span id="bantSayi">–</span></strong><span id="bantUyeler"></span></button>
+    <div class="sol-ray" id="solRay" role="group" aria-label="Sistem özeti / System metrics">
+      <button type="button" class="ray-oge" data-ad="cpu" title="İşlemci / CPU" aria-controls="sol">
+        <span class="ray-ad"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>İşlemci</span><b>–</b>
+        <svg class="kivilcim" viewBox="0 0 75 22" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,21 75,21 75,22 0,22"/><polyline points="0,21 75,21"/></svg>
+      </button>
+      <button type="button" class="ray-oge" data-ad="bellek" title="Bellek / Memory" aria-controls="sol">
+        <span class="ray-ad"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12v-2"/><path d="M12 18v-2"/><path d="M16 12v-2"/><path d="M16 18v-2"/><path d="M2 11h1.5"/><path d="M20 18v-2"/><path d="M20.5 11H22"/><path d="M4 18v-2"/><path d="M8 12v-2"/><path d="M8 18v-2"/><rect x="2" y="6" width="20" height="10" rx="2"/></svg>Bellek</span><b>–</b>
+        <svg class="kivilcim" viewBox="0 0 75 22" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,21 75,21 75,22 0,22"/><polyline points="0,21 75,21"/></svg>
+      </button>
+      <button type="button" class="ray-oge" data-ad="disk" title="Disk / Disk" aria-controls="sol">
+        <span class="ray-ad"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/></svg>Disk</span><b>–</b>
+        <svg class="kivilcim" viewBox="0 0 75 22" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,21 75,21 75,22 0,22"/><polyline points="0,21 75,21"/></svg>
+      </button>
+      <button type="button" class="ray-oge" data-ad="sicaklik" title="Sıcaklık / Temperature" aria-controls="sol">
+        <span class="ray-ad"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Sıcaklık</span><b>–</b>
+        <svg class="kivilcim" viewBox="0 0 75 22" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,21 75,21 75,22 0,22"/><polyline points="0,21 75,21"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <section class="panel konsol" id="konsol">
+    <div class="ayirici" id="ayirici" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Sohbet genişliği" title="Sürükle: sohbet genişliği · çift tıkla: varsayılana dön · ok tuşları: ince ayar"></div>
+    <h2 class="sohbet-bas">Sohbet <button type="button" class="rozet yedek" id="yedekRozet" hidden title="Abonelik sınırı doldu: Maestro Anthropic API anahtarıyla (ücretli) çalışıyor. Ayrıntı ve ayar için tıkla"></button><span id="konsolDurum">bağlanıyor</span><button type="button" id="surumYeni" class="surum-yeni" hidden title="Panel güncellendi; sayfa yenilenince yeni sürüm açılır">yeni sürüm var · yenile</button><button type="button" class="okuma-dugme" id="okumaDugme" aria-pressed="true" aria-label="Geniş okuma" title="Geniş okuma: açıkken metin satırları yaklaşık 75 karakterde kalır; tablo, şema, kart ve görseller sohbetin tam genişliğini kullanır">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h11M4 14h16M4 18h9"/></svg></button>
+      <button type="button" class="kisayol" id="genisAc" aria-pressed="false" aria-label="Geniş sohbet / Expand chat" title="Geniş sohbet / Expand chat"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+      <button type="button" class="kisayol" id="gecmisAc" aria-haspopup="dialog" aria-label="Sohbet geçmişi / Chat history" title="Sohbet geçmişi / Chat history"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></button>
+      <button type="button" class="kisayol" id="yeniSohbet" aria-label="Yeni sohbet / New chat" title="Yeni sohbet / New chat"><svg class="kabuk-simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+    </h2>
+    <div class="akis" id="akis" tabindex="0" role="log" aria-label="Sohbet" aria-live="polite"></div>
+    <div class="akis-alt"><button id="altaIn" type="button" title="En alta in / Jump to latest" aria-controls="akis" hidden>↓ En alta in</button></div>
+    <div class="ajanlar" id="ajanlar" role="region" aria-label="Çalışma şeridi / Activity" aria-live="polite"></div>
+    <div class="ekler" id="ekler" hidden></div>
+    <div class="ekler" id="ekBelgeler" aria-label="Kütüphaneden eklenen belgeler" hidden></div>
+    <form class="giris" id="giris" autocomplete="off" data-bos="1">
+      <div class="ek-menu-kap">
+        <button type="button" class="ikon arti" id="ekMenuBtn" aria-label="Ekle: dosya, fotoğraf ya da Kütüphane'den belge" aria-haspopup="menu" aria-expanded="false" aria-controls="ekMenu" title="Dosya, fotoğraf ya da Kütüphane'den belge ekle">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <div class="ek-menu" id="ekMenu" role="menu" aria-label="Ekle" hidden>
+          <button type="button" role="menuitem" id="ekBtn" title="PDF, görsel ya da belge">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5 12 20a5.2 5.2 0 0 1-7.400-7.400l8.800-8.800a3.500 3.500 0 0 1 5 5l-8.700 8.700a1.800 1.800 0 0 1-2.500-2.500l7.900-7.900"/></svg>
+            Bilgisayardan yükle
+          </button>
+          <button type="button" role="menuitem" id="ekKutBtn" title="Kütüphane'deki bir belgeyi ekle (dosya kopyalanmaz)">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16M9 4v16M13 5l5 14M4 20h16"/></svg>
+            Kütüphaneden ekle
+          </button>
+          <button type="button" role="menuitem" id="kameraBtn" title="Kamerayla fotoğraf çek">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.600-2.400h6.800L17 8h3v11H4z"/><circle cx="12" cy="13.300" r="3.400"/></svg>
+            Fotoğraf çek
+          </button>
+        </div>
+      </div>
+      <input type="file" id="dosyaSec" multiple hidden accept="image/*,application/pdf,.txt,.md,.csv,.json,.log,.docx,.xlsx,.pptx">
+      <input type="file" id="kameraSec" hidden accept="image/*" capture="environment">
+      <textarea id="yazi" rows="1" placeholder="Maestro'ya yaz…" aria-label="Mesaj"></textarea>
+      <button type="button" class="ikon dur" id="dur" aria-label="Durdur" title="Durdur: süren işi ve sıradaki sözlerimi durdurur" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="ikon mik" id="mik" aria-pressed="false" aria-label="Konuşma modu" title="Konuşma modu: aç, sonra “Maestro” diye seslen">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.6a6 6 0 0 0 5-5.9Z"/></svg>
+      </button>
+      <button type="submit" class="ikon gonder" id="gonder" aria-label="Gönder" title="Gönder (Enter; yeni satır: Shift+Enter)">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+      </button>
+    </form>
+    <div class="sohbet-alt"><button type="button" class="rozet" id="otoRozet" disabled role="switch" aria-checked="false" aria-label="Otomatik onay / Auto approval" title="Otomatik onay / Auto approval">Oto onay</button><button type="button" class="rozet" id="otoUzat" hidden>Süreyi uzat</button><div class="sayac" id="sayac"></div><span id="yanitSure" title="Panel yanıt süresi / Panel response time">– ms</span></div>
+  </section>
+
+  <footer class="alt">
+    <div id="altBilgi">
+    <button type="button" class="ray-oge" data-ad="altyapi" aria-haspopup="dialog"><span class="ray-ad">Altyapı</span><b>–</b></button>
+    <div class="saat"><span id="saat" title="Bu cihazın saati / Local time">--:--:--</span><small id="tarih"></small></div>
+    <span id="surumYazi" class="sayi"></span>
+    <a class="imza" href="https://ubden.com" target="_blank" rel="noopener"><img src="/pwa/ubden-powered-lockup-on-dark.svg" alt="Powered by Ubden" width="131" height="20"></a>
+    </div>
+  </footer>
+</div>
+
+<!-- masa kipi (?masa=1): kartlar şeridin üstünde; çekirdek (#sahne) açılışta şeridin içine taşınır (konsol.js masaBaslat) -->
+<div class="masa" id="masa" hidden aria-label="Maestro masa penceresi">
+  <div class="masa-kartlar" id="masaKart" aria-live="polite"></div>
+  <div class="masa-serit">
+    <div class="masa-cekirdek" id="masaCekirdek"></div>
+    <div class="masa-govde">
+      <div class="masa-ust"><span class="masa-marka"><b>Maestro</b></span><span id="masaDurum">bağlanıyor</span>
+        <span class="masa-isaret"><span data-ad="mik" title="Mikrofon">MİK</span><span data-ad="kamera" title="Kamera (henüz yok)">KAMERA</span><span data-ad="el" title="El kontrolü (henüz yok)">EL</span><span data-ad="tv" title="Maestro'nun sesi televizyondan çıkıyor" hidden>SES: TV</span><span data-ad="kapi" title="Maestro başka cihazda konuşuyor" hidden>KONUŞUYOR</span><span data-ad="dinleme" title="Dinleme başka cihazda; çift alkış dinlemeyi buraya alır" hidden>DİNLEME: TV</span></span></div>
+      <div class="masa-satir" id="masaDuyulan" hidden></div>
+      <div class="masa-satir" id="masaSoylenen" hidden></div>
+      <div class="masa-ekran" id="masaEkran" hidden aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<dialog id="konsolBilgi" aria-labelledby="bilgiBaslik">
+  <form method="dialog"><h2 id="bilgiBaslik"></h2><button class="kisayol" aria-label="Kapat / Close">×</button></form>
+  <p id="bilgiDurum" role="status"></p>
+  <div id="bilgiIcerik"></div>
+</dialog>
+<dialog class="ayarlar" id="otoSurePencere" aria-labelledby="otoSureBaslik">
+  <form class="panel" id="otoSureForm">
+    <h2 id="otoSureBaslik">Otomatik onayı aç</h2>
+    <label class="satir dikey">İlk açılıştan itibaren toplam süre
+      <select class="secim" id="otoDakika"><option value="30">30 dakika</option><option value="120" selected>2 saat</option><option value="360">6 saat</option><option value="720">12 saat</option></select>
+    </label>
+    <p>Dışarıya giden ileti, beceri değişikliği ve onay kapısının kendisi oto onay açıkken de sorulur.</p>
+    <div class="satir"><button type="button" class="kucuk ikincil" id="otoVazgec">Vazgeç</button><button type="submit" class="kucuk" id="otoSureUygula">Aç</button></div>
+  </form>
+</dialog>
+<dialog class="ayarlar ay-pencere" id="ayarlar" aria-labelledby="ayarBaslik">
+  <!-- Ayarlar sayfası (2026-12-10, ayarlar.js + ayarlar.css): solda bölümler, sağda seçili bölümün formu; telefonda bölüm listesi →
+       ayrıntı. Ayarların kimlikleri (a*, sesliYanit, sifirla) ve davranışı eskisiyle aynıdır: bağları konsol.js, yedek.js ve mcp.js kurar. -->
+  <div class="ay-sayfa" id="aySayfa" data-gorunum="bolum">
+    <div class="ay-ust">
+      <button type="button" class="ay-geri" id="ayGeri" aria-label="Bölüm listesine dön"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Ayarlar</span></button>
+      <h2 id="ayarBaslik" tabindex="-1" autofocus>Ayarlar</h2>
+      <label class="ay-ara-kutu"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input type="search" id="ayAra" placeholder="Ayarlarda ara" aria-label="Ayarlarda ara" aria-controls="ayIcerik" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
+      <button type="button" class="kapat" id="ayarKapat" aria-label="Kapat">&#10005;</button>
+    </div>
+    <div class="ay-govde">
+      <nav class="ay-gezinti" id="ayGezinti" role="tablist" aria-orientation="vertical" aria-label="Ayar bölümleri"></nav>
+      <div class="ay-icerik" id="ayIcerik">
+      <p class="ay-bos" id="ayBos" role="status" hidden></p>
+      <section class="ay-bolum" id="ay-genel" data-bolum="genel" role="tabpanel" aria-labelledby="ayb-genel" tabindex="-1">
+        <div class="ay-bolum-ust"><h3 id="ayb-genel">Genel</h3><p>Uygulama, görünüm ve sohbet.</p></div>
+        <div class="satir"><span>Uygulama<small id="aYukleNot"></small></span><button type="button" class="kucuk" id="aYukle" hidden>Yükle</button></div>
+        <h4 class="ay-grup">Görünüm</h4>
+        <label class="satir holo-denetim"><span>Hologram kalitesi<small>Hologram quality</small></span>
+          <select id="holoKalite" class="secim"><option value="oto">Otomatik / Auto</option><option value="3">Yüksek / High</option><option value="2">Orta / Medium</option><option value="1">Düşük / Low</option><option value="0">Durağan / Still</option></select>
+        </label>
+        <label class="satir anahtar"><span>Geniş okuma<small>Sohbette metin satırları yaklaşık 75 karakterde kalır; tablo, şema, kart ve görseller sohbetin tam genişliğini kullanır. Kapalıyken metin de bütün genişliğe yayılır.</small></span><input type="checkbox" id="aOkuma"></label>
+        <label class="satir anahtar"><span>Şeritleri daralt<small>Ölçü şeridinde yalnız değerler, orkestra bandında çalışan üyeler görünür.</small></span><input type="checkbox" id="aSolDar"></label>
+        <div class="satir"><span>Sohbet genişliği<small>Sohbet ile çekirdek arasındaki çizgiyi sürükleyerek değişir; çizgiye çift tıklamak da varsayılana döndürür.</small></span><span class="ay-yan"><b id="aGenD">–</b><button type="button" class="kucuk ikincil" id="aGenSifirla">Varsayılana dön</button></span></div>
+        <h4 class="ay-grup">Sohbet</h4>
+        <label class="satir dikey"><div><span>@ etiketi</span></div><select id="aEtiket" class="secim"><option value="dogrudan">Doğrudan: tek ajan etiketiyle başlayan ileti o ajana görev olur</option><option value="ipucu">Maestro'ya ipucu: ileti Maestro'ya gider, ajan çözülmüş olarak</option></select>
+          <small>Sohbette <b>@</b> yazıp bir Engine ajanı seçin. "Doğrudan" kipinde <b>@Ad …</b> ile başlayan ileti Maestro'ya uğramadan görev olarak açılır; etiket ortadaysa ya da birden çok ajan varsa ileti yine Maestro'ya gider.</small></label>
+        <div class="satir" data-ay-satir data-ay-ara="kısayollar kısayol @ # ajan etiketi belge çağır kütüphane diyez"><span>Kısayollar<small>Yazma kutusunda <b>@</b> ajan etiketler, <b>#</b> Kütüphane'den belge ekler (ok tuşları, Enter / Tab seçer, Esc kapatır).</small></span></div>
+        <div class="satir"><span>Sohbeti sıfırla<small>Bu sohbet kapanır ve yenisi başlar. Ayarlar değişmez.</small></span><button type="button" class="tehlike" id="sifirla">Sohbeti sıfırla</button></div>
+      </section>
+      <section class="ay-bolum" id="ay-ses" data-bolum="ses" role="tabpanel" aria-labelledby="ayb-ses" tabindex="-1">
+        <div class="ay-bolum-ust"><h3 id="ayb-ses">Ses ve dinleme</h3><p>Sesli yanıt, mikrofon ve uyanma. Bu ayarlar bu tarayıcıda saklanır.</p></div>
+        <h4 class="ay-grup">Yanıt</h4>
+        <label class="satir anahtar"><span>Sesli yanıt<small>Yazarak sorduğunda da yanıtı seslendir</small></span><input type="checkbox" id="sesliYanit"></label>
+        <label class="satir dikey"><div><span>Seslendirme modeli</span></div><select id="aTts" class="secim"></select><small>Değişiklik bir sonraki sesli yanıtta geçerli olur.</small></label>
+        <div class="satir"><span>Ses</span><b id="aSes">–</b></div>
+        <div class="satir dikey"><div><span>ElevenLabs kotası</span><b id="aKota">–</b></div><div class="cubuk"><i id="aKotaC"></i></div><small id="aYenileme"></small></div>
+        <div class="satir"><span>Bu oturumda seslendirilen</span><b id="aOturum">–</b></div>
+        <h4 class="ay-grup">Mikrofon</h4>
+        <div class="satir dikey"><div><span>Mikrofon</span><b id="aMikDurum"></b></div><select id="aMik" class="secim"></select>
+          <div class="cubuk"><i id="aMikC" style="transition:none"></i></div><small id="aMikAd">Konuşma modu kapalı</small></div>
+        <div class="satir dikey"><div><span>Konuşma sonu beklemesi</span></div><select id="aBekleme" class="secim">
+          <option value="hizli">Hızlı (kısa duraksamada gönderir)</option><option value="normal">Normal</option><option value="sabirli">Sabırlı (düşünme payı uzun)</option></select>
+          <small>Sustuktan sonra sözünüzün bittiğine karar vermeden önce ne kadar beklenir. Cümle yarım görünüyorsa daha uzun beklenir.</small></div>
+        <h4 class="ay-grup">Dinleme ve uyanma</h4>
+        <label class="satir anahtar"><span>Her zaman dinle<small>Uygulama açılınca mikrofon kendiliğinden açılır ve siz kapatana kadar bekleme halinde dinler. Mikrofon düğmesiyle kapatırsanız siz yeniden açana kadar kapalı kalır.</small></span><input type="checkbox" id="aSurekli"></label>
+        <label class="satir anahtar"><span>Uyandırma sözcüğü<small>Bekleme halinde yalnız “Maestro” diye başlayan sözleri dinler. Kapalıyken her konuşmayı soru sayar.</small></span><input type="checkbox" id="aUyan"></label>
+        <label class="satir anahtar"><span>Uyandırma sözcüğünü yerelde tanı<small>Bekleme halinde duyulan sesler yalnız Maestro'nun kendi cihazında denetlenir; ElevenLabs ancak “Maestro” duyulunca devreye girer. Kapalıyken her konuşma ElevenLabs'e gider.</small></span><input type="checkbox" id="aYerel"></label>
+        <label class="satir anahtar"><span>Ses işaretleri<small>Dinlemeye başlarken ve uykuya dönerken kısa ton</small></span><input type="checkbox" id="aIsaret"></label>
+        <label class="satir anahtar"><span>Çift alkışla uyan<small>Bekleme halinde iki kez el çırpın ya da parmak şıklatın; dinlemeye geçer. Mikrofon bekleme halinde zaten açıktır.</small></span><input type="checkbox" id="aAlkis"></label>
+        <label class="satir dikey"><div><span>Alkış hassasiyeti</span><b id="aAlkisHD">8</b></div><input type="range" id="aAlkisH" class="kaydir" min="1" max="10" step="1"><small>Yüksek değer daha hafif alkışı da duyar, yanlış uyanma olasılığı artar.</small></label>
+      </section>
+      <section class="ay-bolum" id="ay-model" data-bolum="model" role="tabpanel" aria-labelledby="ayb-model" tabindex="-1">
+        <div class="ay-bolum-ust"><h3 id="ayb-model">Model ve API yedeği</h3><p>Sohbet modeli, abonelik kullanımı ve acil durum API yedeği.</p></div>
+        <label class="satir dikey"><div><span>Sohbet modeli</span></div><select id="aModel" class="secim"></select><small>Anında geçerli olur; sohbet geçmişi korunur. Alt ajanlar kendi modelleriyle çalışır.</small></label>
+        <div class="satir dikey"><div><span>Claude kullanımı</span></div><div id="aKullanim"></div></div>
+        <div class="satir dikey" id="aYedek">
+          <div><span>API yedeği</span></div>
+          <small>Abonelik sınırı dolunca Maestro, sıfırlanana kadar kurulumun Anthropic API anahtarıyla (ücretli, aynı model) sürer. Yalnız acil durum içindir.</small>
+          <small id="aYedekDurum"></small>
+          <div class="cubuk"><i id="aYedekC"></i></div>
+          <label class="satir anahtar" style="border-top:0;padding-bottom:0"><span>API yedeği açık<small>Kapalıyken sınır dolarsa Maestro abonelik sıfırlanana kadar bekler.</small></span><input type="checkbox" id="aYedekAcik"></label>
+          <div class="yd-alan">
+            <label>Günlük uyarı eşiği (dolar)<input type="text" inputmode="decimal" id="aYedekGunluk" autocomplete="off"></label>
+            <label>Aylık tavan (dolar)<input type="text" inputmode="decimal" id="aYedekAylik" autocomplete="off"></label>
+          </div>
+          <small>Günlük eşik aşılınca yalnız uyarılır. Aylık tavanın yüzde 80'inde uyarılır, tavanda API kullanımı durur.</small>
+          <small id="aYedekAnahtar"></small>
+          <div id="aYedekKomutKutu" hidden><small>Anahtar bu sayfadan girilmez. Kendi bilgisayarınızda şu komutu çalıştırın (anahtarı gizli girişle sorar ve Infisical'e yazar):</small><code id="aYedekKomut"></code></div>
+          <div class="yd-dugme">
+            <button type="button" class="dugme birincil" id="aYedekKaydet">Kaydet</button>
+            <button type="button" class="dugme" id="aYedekDon" title="Aboneliği en küçük istekle yoklar; hazırsa Maestro aboneliğe döner">Şimdi aboneliğe dön</button>
+            <button type="button" class="dugme" id="aYedekSina" title="API anahtarıyla en küçük isteği gönderir; sonucu ve maliyetini gösterir (çok küçük bir ücret harcar)">API yedeğini sına</button>
+            <button type="button" class="dugme" id="aYedekYokla" title="Anahtarın Infisical'de olup olmadığına yeniden bakar">Anahtarı yokla</button>
+          </div>
+          <small id="aYedekSonuc" aria-live="polite"></small>
+        </div>
+      </section>
+      <section class="ay-bolum" id="ay-izinler" data-bolum="izinler" role="tabpanel" aria-labelledby="ayb-izinler" tabindex="-1">
+        <div class="ay-bolum-ust"><h3 id="ayb-izinler">İzinler ve onaylar</h3><p>Maestro hangi işi sormadan yapar, hangisinde onayınızı bekler.</p></div>
+        <div class="satir"><span>İzin modu<small id="aIzinAlt"></small></span><b id="aIzin">–</b></div>
+        <label class="satir anahtar"><span>Otomatik onay<small id="aOtoNot">Açıkken komutlar sorulmadan çalışır ve arayüz kırmızıya döner; seçtiğiniz süre dolunca kendiliğinden kapanır. Başkasına giden mesajların ve altyapı değişikliklerinin yine sorulup sorulmadığı panelin ayarına bağlıdır. Onay kapısına, kimliklere ve anahtarlara dokunan işler hiçbir ayarda sorulmadan çalışmaz. Altyapı betiği kartları bu anahtardan etkilenmez: her zaman Slack'ten sorulur. Yalnız doğrulanmış sahibin oturumundan açılır.</small></span><input type="checkbox" id="aOto" aria-describedby="aOtoNot"></label>
+        <div class="satir"><span>Onaylar ve kurallar<small>Bekleyen onaylar, otomatik onay kuralları, öğrenilen yollar ve kullanım.</small></span><a class="kucuk ikincil" href="#onaylar" data-ay-git="#onaylar">Aç</a></div>
+      </section>
+      <section class="ay-bolum" id="ay-baglantilar" data-bolum="baglantilar" role="tabpanel" aria-labelledby="ayb-baglantilar" tabindex="-1">
+        <div class="ay-bolum-ust"><h3 id="ayb-baglantilar">Bağlantılar</h3><p>Maestro'nun cihazında tanımlı MCP sunucuları ve canlı durumları.</p></div>
+        <div class="ay-mcp" id="ayMcp" data-ay-satir data-ay-ara="MCP sunucuları bağlantı araç sunucusu giriş yoklama"></div>
+      </section>
+      <section class="ay-bolum" id="ay-bildirimler" data-bolum="bildirimler" role="tabpanel" aria-labelledby="ayb-bildirimler" tabindex="-1">
+        <div class="ay-bolum-ust"><h3 id="ayb-bildirimler">Bildirimler</h3><p>Uygulama kapalıyken yanıtlar ve onay istekleri bu cihaza bildirilir.</p></div>
+        <label class="satir anahtar"><span>Bildirimler<small id="aBildirimNot"></small></span><input type="checkbox" id="aBildirim"></label>
+        <button type="button" class="kucuk tam" id="aBildirimDene" hidden>Deneme bildirimi gönder</button>
+      </section>
+      <section class="ay-bolum" id="ay-cihazlar" data-bolum="cihazlar" role="tabpanel" aria-labelledby="ayb-cihazlar" tabindex="-1">
+        <div class="ay-bolum-ust"><h3 id="ayb-cihazlar">Cihazlar</h3><p>Maestro'nun bağlı olduğu bilgisayarlar, televizyonlar ve ses uçları.</p></div>
+        <div class="satir"><span>Cihaz ajanları<small><span data-genel="ana_pc">Ana PC</span>, sunucular, televizyonlar ve SENSEI: çevrimiçi durumu, eşleştirme, izinler, kısayollar ve kumanda. Engine ekibi Ofis sayfasındadır.</small></span><a class="kucuk ikincil" href="#ajanlar" data-ay-git="#ajanlar">Aç</a></div>
+        <div class="satir"><span>Bu cihazın mikrofonu<small>Mikrofon seçimi ve dinleme ayarları “Ses ve dinleme” bölümündedir.</small></span><a class="kucuk ikincil" href="#ayarlar/ses">Git</a></div>
+        <div class="satir"><span>Terminal<small>Maestro'nun cihazında tarayıcı terminali; konsolun içinde pencerede açılır (Ctrl+tık: yeni sekme). Claude doğrudan tam yetki modunda açılır.</small></span><a class="kucuk ikincil" href="/terminal/">Aç</a></div>
+      </section>
+      <section class="ay-bolum" id="ay-kurulum" data-bolum="kurulum" role="tabpanel" aria-labelledby="ayb-kurulum" tabindex="-1">
+        <div class="ay-bolum-ust"><h3 id="ayb-kurulum">Kurulum</h3><p>Bu kurulumun adresleri, bütünleşmeleri ve sınırları. Varsayılanlar cihazın ortamından gelir; buradan değiştirilen değer onların önüne geçer.</p></div>
+        <div id="ayKurulum"><p class="ay-bos">yükleniyor…</p></div>
+      </section>
+      <section class="ay-bolum" id="ay-hakkinda" data-bolum="hakkinda" role="tabpanel" aria-labelledby="ayb-hakkinda" tabindex="-1">
+        <div class="ay-bolum-ust"><h3 id="ayb-hakkinda">Hakkında</h3><p>Sürüm ve yapı bilgisi.</p></div>
+        <div class="satir"><span>Maestro sürümü<small id="aSurumNot"></small></span><b id="aSurum">–</b></div>
+        <div class="satir" id="aKuruluSatir" hidden><span>Kurulu sürüm<small id="aKuruluNot"></small></span><b id="aKurulu"></b></div>
+        <div class="satir"><span>Konsol yapısı<small>Bu sayfanın yüklendiği yapı işareti.</small></span><b id="aYapi">–</b></div>
+        <div class="satir"><span>Sayfayı yenile<small id="aYenileNot">Panel güncellendiyse yeni sürüm sayfa yenilenince açılır.</small></span><button type="button" class="kucuk ikincil" id="aYenile">Yenile</button></div>
+        <div class="satir"><span>Ubden<small>Maestro'yu Ubden geliştirir.</small></span><a class="kucuk ikincil" href="https://ubden.com" target="_blank" rel="noopener">ubden.com</a></div>
+      </section>
+      </div>
+    </div>
+  </div>
+</dialog>
+<script>
+// İlk yükleme (2026-12-10 v5): app.js (çekirdek görseli; three.js 163 KB) artık öbür modülleri BEKLETMEZ (async): sohbet, three.js inmeden çalışır.
+// app.js geç gelirse kaçıracağı SON durum olayları burada tutulur; app.js açılışta bunları uygular (orkestra üyeleri, tema).
+(function(){var b=window.maestroIlkOlay={};['maestro-orkestra','tema'].forEach(function(ad){window.addEventListener(ad,function(e){b[ad]=e.detail;});});})();
+if (document.documentElement.dataset.holo === '1') {
+  window.addEventListener('load', () => {
+    if (window.maestroCekirdek?.holo) return;
+    const geri = document.createElement('button');
+    geri.type = 'button';
+    geri.className = 'kisayol';
+    geri.textContent = 'Hologram yüklenemedi · WebGL’e dön / Return to WebGL';
+    geri.addEventListener('click', () => {
+      const adres = new URL(location.href);
+      adres.searchParams.set('cekirdek', 'webgl');
+      location.assign(adres);
+    });
+    document.querySelector('.sahne-alt').append(geri);
+  }, {once: true});
+}
+</script>
+<script type="module" async src="hologram.js"></script>
+<script type="module" async src="app.js"></script>
+<script type="module" src="pencere.js"></script>
+<script type="module" src="posta.js"></script>
+<script type="module" src="ag.js"></script>
+<script type="module" src="onaylar.js"></script>
+<script type="module" src="ofis.js"></script>
+<script type="module" src="tembel.js"></script><!-- Kütüphane, Terminal, Sağlayıcılar: ilk gerektiğinde yüklenir (tembel.js) -->
+<script type="module" src="duzen.js"></script>
+<script type="module" src="ayarlar.js"></script>
+<script type="module" src="mcp.js"></script>
+<script type="module" src="yedek.js"></script>
+<script type="module" src="ekart.js"></script><!-- eylem kartları (2026-12-14): olaylar konsol.js'ten maestro-ekart ile; konsol.js içe almaz -->
+<script type="module" src="akilli.js"></script><!-- akıllı eylemler (2026-12-14): kapanmış yanıt balonu konsol.js'ten maestro-balon ile -->
+<script type="module" src="gorevler.js"></script><!-- Görevler paneli (2026-12-14, 3. aşama): olaylar konsol.js'ten maestro-gorev ile; konsol.js içe almaz -->
+<script type="module" src="bekleyenler.js"></script><!-- Bekleyenler şeridi ve kartı (4. aşama, Paket F): gorevler.js'ten sonra (şerit Görevler'in üstüne), konsol.js'ten önce -->
+<script type="module" src="konsol.js"></script>
+</body>
+</html>

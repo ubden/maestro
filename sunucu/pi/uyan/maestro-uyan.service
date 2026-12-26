@@ -1,0 +1,15 @@
+[Unit]
+Description=Maestro yerel uyandirma sozcugu taniyicisi (whisper.cpp tiny, 127.0.0.1:8083)
+
+[Service]
+WorkingDirectory=%h/maestro-uyan
+ExecStart=%h/maestro-uyan/venv/bin/python uyan.py
+# Konsolu ve ses hattini etkilemesin
+CPUQuota=200%
+Nice=5
+MemoryMax=600M
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

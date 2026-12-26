@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""gelen/ klasöründeki ANLIK GÖRÜNTÜLERİ (ekran, kamera, tarayıcı, televizyon) kısa sürede siler.
+
+Anlık görüntü: adı kamera-, ekran-, tarayici-, tv- ile başlayan ya da adında "ekran" / "kamera" geçen görsel;
+ya da yanında ekran aracının üst veri dosyası (<ad>.json, içinde "monitor" ve "sha256") bulunan dosya.
+Bunlar 60 dakika sonra silinir (üst veri dosyasıyla birlikte). Diğer dosyalar bu betiğin işi değildir:
+onları gece bakımı (maestro-hafiza bakim, 04:15) 7 gün sonra siler.
+
+Kullanım: maestro-gelen-temizle [--dakika N] [--kuru] [--hepsi]
+  --kuru   silmez, yalnız neyi sileceğini yazar
+  --hepsi  yaşa bakmadan bütün anlık görüntüleri siler (sahibi "hepsini sil" dediğinde)
+  -h, --help  bu metni yazar; hiçbir şey silmez (başka bayrakla birlikte verilse de)
+Çıkış: silinen dosya sayısı tek satır. Dosya adları günlüğe yazılır, içerik okunmaz.
+"""
+import json
+import os
+import re
+import sys
+import time
+
+GELEN = os.path.expanduser(os.environ.get("MAESTRO_GELEN", "~/maestro/gelen"))
+GORSEL = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif")
+AD = re.compile(r"^(kamera|ekran|tarayici|tv)[-_]|ekran|kamera", re.I)
+
+
+def ust_veri_mi(yol):
+    try:
+        with open(yol, encoding="utf-8") as f:
+            d = json.load(f)
+        return isinstance(d, dict) and "sha256" in d and ("monitor" in d or "alan" in d)
+    except Exception:
+        return False
+
+
+def anlik_mi(klasor, ad):
+    if ad.lower().endswith(".json"):
+        return False                                    # üst veri dosyası asıl dosyasıyla birlikte ele alınır
+    if not ad.lower().endswith(GORSEL):
+        return False
+    if AD.search(ad):
+        return True
+    return ust_veri_mi(os.path.join(klasor, ad + ".json"))
+
+
+def main(argv):
+    if "-h" in argv or "--help" in argv:                # yardım silmez (önce bayrağı tanımaz, silme turunu çalıştırırdı)
+        print(__doc__.strip())
+        return 0
+    dakika, kuru, hepsi = 60, "--kuru" in argv, "--hepsi" in argv
+    if "--dakika" in argv:
+        dakika = max(1, int(argv[argv.index("--dakika") + 1]))
+    if not os.path.isdir(GELEN):
+        print("silinen: 0 (klasör yok)")
+        return 0
+    simdi, silinen = time.time(), []
+    for ad in sorted(os.listdir(GELEN)):
+        yol = os.path.join(GELEN, ad)
+        if not os.path.isfile(yol) or os.path.islink(yol) or not anlik_mi(GELEN, ad):
+            continue
+        if not hepsi and simdi - os.path.getmtime(yol) < dakika * 60:
+            continue
+        for hedef in (yol, yol + ".json"):
+            if os.path.isfile(hedef) and not os.path.islink(hedef):
+                if not kuru:
+                    os.remove(hedef)
+                silinen.append(os.path.basename(hedef))
+    # sahipsiz kalmış üst veri dosyaları (asıl dosya elle silinmiş)
+    for ad in sorted(os.listdir(GELEN)):
+        yol = os.path.join(GELEN, ad)
+        if ad.lower().endswith(".json") and os.path.isfile(yol) and not os.path.exists(yol[:-5]) and ust_veri_mi(yol):
+            if not kuru:
+                os.remove(yol)
+            silinen.append(ad)
+    print("%s: %d%s" % ("silinecek" if kuru else "silinen", len(silinen), (" (" + ", ".join(silinen) + ")") if silinen else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,19 @@
+Kütüphane görüntüleyicilerinin yerel (vendor) kitaplıkları. 2026-12-10'da cdn.jsdelivr.net/npm üzerinden indirildi; çalışma anında dış adrese gidilmez.
+Sürüm yükseltirken: yeni klasör aç (ad = paket-sürüm), kt/gor-*.js içindeki yol sabitini değiştir, aşağıdaki iki dokunuşu yinele, sınamaları çalıştır.
+
+highlight-11.11.1/   @highlightjs/cdn-assets@11.11.1 (highlight.js 11.11.1 hazır derlemesi) · BSD-3-Clause (LICENSE.txt)
+  highlight.min.js   es/highlight.min.js (yaygın diller)        127 394 bayt · gzip 42,8 KB · sha256 7865839949f0764d…
+  dockerfile.min.js  es/languages/dockerfile.min.js                 510 bayt
+  powershell.min.js  es/languages/powershell.min.js               4 438 bayt
+  Dokunulmadı. Kullanan: kt/gor-metin.js (yalnız vurgulanacak dosya açılınca).
+
+three-0.187.0/       three@0.187.0 · MIT (LICENSE.txt)
+  build/three.module.min.js   392 185 bayt · gzip 89,4 KB    } paket küçültülmüş dosya yayımlamıyor: jsDelivr'ın build/three.module.js ve
+  build/three.core.min.js     422 062 bayt · gzip 105,4 KB   } build/three.core.js için ürettiği Terser çıktısı (içerik aynı, yalnız küçültülmüş)
+  examples/jsm/controls/OrbitControls.js, loaders/GLTFLoader.js, loaders/STLLoader.js, loaders/OBJLoader.js,
+  examples/jsm/utils/BufferGeometryUtils.js, utils/SkeletonUtils.js (GLTFLoader'ın bağımlılıkları)
+  İKİ DOKUNUŞ (import map gerekmesin diye):
+    1) examples/jsm/**/*.js: `from 'three';` → `from '../../../build/three.module.min.js';`
+    2) build/three.module.min.js: `"./three.core.js"` → `"./three.core.min.js"` (2 yer)
+  Kullanan: kt/gor-model3d.js (yalnız 3B model açılınca; yalnız gereken yükleyici).
+  Not: static/three.module.min.js (r160) ana ekranın küresi içindir (app.js); ayrıdır, dokunulmadı.

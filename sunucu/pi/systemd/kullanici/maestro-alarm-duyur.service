@@ -1,0 +1,11 @@
+[Unit]
+Description=Maestro sunucu alarmi duyurusu (Zabbix -> SENSEI ekrani; Zabbix salt okunur)
+
+[Service]
+Type=oneshot
+# Kume kapaliyken atlanir: birim basarisiz gorunmez, sonraki turda yine bakilir
+ExecCondition=/usr/bin/python3 -I /usr/local/lib/maestro/ayar.py kume zabbix
+ExecStart=/usr/local/bin/maestro-alarm-duyur
+# 0: tamam ya da gecici okuma hatasi (tur bos gecer); 1: art arda 5 tur okunamadi (sahibine tek uyari gitti)
+TimeoutStartSec=120
+Nice=10

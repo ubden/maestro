@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""maestro-sensei-ayar: SENSEI'nin sesle ilgili iki ayarı, kartsız dar yol (SENSEI'deki sensei-ayar'a gider; 2026-12-03 gece).
+
+  maestro-sensei-ayar pencere 20|40|60        # dinleme penceresi (sn): "Sensei"/dokunuştan ve her yanıttan sonra hitapsız söz
+                                             # bu kadar sn kabul edilir (varsayılan 40). Sahibi "bekleme süresini kırk saniye
+                                             # yapalım" derse bu çalışır.
+  maestro-sensei-ayar duyarlilik dusuk|orta|yuksek
+                                             # mikrofon duyarlılığı: SENSEI'nin USB mikrofonunun kazancı 8 / 12 / 16
+                                             # ("SENSEI beni zor duyuyor" → yuksek; "her şeyi duyuyor, yanlış uyanıyor" → dusuk)
+  maestro-sensei-ayar durum                  # {"pencere_sn", "duyarlilik", "kazanc"}
+  maestro-sensei-ayar --kuru pencere 60      # SENSEI'ye gitmez: gidecek komutu yazar
+
+Bu ayarlar SENSEI cihazındadır (ayar.json; ayarlar → SES ekranıyla aynı yazma yolu, ses istemcisine hemen bildirilir); panel
+kodunda aranmaz. SENSEI'nin kod dosyaları cihazda elle düzenlenmez. Yalnız SENSEI ajanına ve yalnız `sensei-ayar` ikilisine gider;
+SENSEI'de `sensei-ayar <işlem> [değer] --json` çalışır, çıktı SENSEI'nin JSON satırıdır.
+
+Çıkış kodları: sensei-ayar'ınkiler (0 tamam, 1 hata, 2 geçersiz girdi, 3 ekran servisi çalışmıyor) ve maestro-ajan'ınkiler
+(72 SENSEI ajanı yok ya da belirsiz, 74 çevrimdışı, 76 zaman aşımı); 2 kullanım hatası (hiçbir şey gönderilmez); 127 SENSEI'de
+sensei-ayar yok (SENSEI 0.7.1'den eski).
+"""
+import argparse
+import os
+import sys
+
+_BURA = os.path.dirname(os.path.realpath(__file__))
+for _d in (os.path.join(_BURA, "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "sensei_kopru.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+import sensei_kopru as sk  # noqa: E402
+
+ISLEMLER = ("pencere", "duyarlilik", "durum")
+PENCERELER = ("20", "40", "60")
+DUYARLILIKLAR = ("dusuk", "orta", "yuksek")
+ZAMAN_ASIMI = 30
+
+
+def uzak_komut(a):
+    if a.islem not in ISLEMLER:
+        raise sk.Hata(sk.CIKIS_KULLANIM, "işlem pencere, duyarlilik ya da durum olmalı")
+    if a.islem == "durum":
+        if a.deger is not None:
+            raise sk.Hata(sk.CIKIS_KULLANIM, "durum değer almaz")
+        return "sensei-ayar durum --json", ZAMAN_ASIMI
+    d = str(a.deger or "").strip().lower().replace("ü", "u").replace("ş", "s")
+    if a.islem == "pencere" and d not in PENCERELER:
+        raise sk.Hata(sk.CIKIS_KULLANIM, "pencere 20, 40 ya da 60 (sn) olmalı")
+    if a.islem == "duyarlilik" and d not in DUYARLILIKLAR:
+        raise sk.Hata(sk.CIKIS_KULLANIM, "duyarlılık dusuk, orta ya da yuksek olmalı")
+    return "sensei-ayar %s %s --json" % (a.islem, d), ZAMAN_ASIMI
+
+
+def ayristirici():
+    p = argparse.ArgumentParser(prog="maestro-sensei-ayar", description=__doc__.split("\n\n")[0],
+                                epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("islem", choices=ISLEMLER)
+    p.add_argument("deger", nargs="?", help="pencere: 20|40|60; duyarlilik: dusuk|orta|yuksek")
+    p.add_argument("--kuru", action="store_true", help="SENSEI'ye gönderme; gidecek komutu yaz")
+    return p
+
+
+def ana(argv=None, calistir=None, cikis=None, hata_cikis=None):
+    import subprocess
+    return sk.ana_calistir("maestro-sensei-ayar", "sensei-ayar", uzak_komut, argv, ayristirici(),
+                           calistir=calistir or subprocess.run, cikis=cikis or sys.stdout, hata_cikis=hata_cikis or sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.exit(ana())

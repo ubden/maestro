@@ -1,0 +1,23 @@
+#!/bin/sh
+# Ortak defter (Maestro + Engine ajanlarinin paylastigi). Komutlar: bugun, hafta [gun], listele, goster <id>,
+# donem-kapat, kanit-ekle, taahhut ekle|kapat|listele, yetki denetle, eslestir, ozet --json
+# Ornek: maestro-defter bugun   |   maestro-defter hafta 14   |   maestro-defter listele --sirket "Kuzey Yildizi"
+# Yardim: TEK arguman -h ya da --help asagidaki "#>" satirlarini basar, 0 ile cikar (maestro-secret'a ve istemciye gidilmez; kimlik, ag yok).
+#> Kullanim: maestro-defter <komut> [secenekler]      (Ortak defter: Maestro ve Engine ajanlari ayni kayda bakar; her biri --json alir)
+#>   bugun [--limit N]                      gecikmis + bugun vadeli + dikkat isteyenler (en acil once)
+#>   hafta [gun]                            onumuzdeki N gunun acik vadeleri (varsayilan 7)
+#>   listele [--sirket AD] [--tur T] [--durum D] [--limit N]     kalemler ve guncel donemleri
+#>   goster <id>                            kalemin (ya da kalem#N / N donemin) ayrintisi, donemleri ve kanitlari
+#>   ekle ...                               yeni kalem (ve ilk donemi); --guncelle ile var olani degistir
+#>   donem-kapat <id> --durum ... [--kanit ...]       donem durumunu degistir; odendi/beyan_edildi kanit ister
+#>   kanit-ekle <id> --kanit ...            doneme kanit ilistir (durumu degistirmez)
+#>   eslestir ... [--uygula]                posta ust verisini acik donemle eslestir (--uygula olmadan yazmaz)
+#>   taahhut ekle | kapat <id> | listele    sozler ve beklenen yanitlar
+#>   yetki denetle | ekle | iptal <id> | listele        kalici yetki kayitlari ve gonderim kapisi
+#>   eylem ekle | listele                   eylem gunlugu (yalniz ekleme)
+#>   ozet --json                            sabah ozeti icin sayilar ve listeler
+#>   araclar                                bu kimligin gorebildigi araclar
+#> Ornek: maestro-defter bugun   |   maestro-defter hafta 14   |   maestro-defter listele --sirket "Kuzey Yildizi"
+#> Ayrinti: defter becerisi.
+case "$#:${1-}" in 1:-h|1:--help) while IFS= read -r s; do case "$s" in '#>'*) s=${s#??}; printf '%s\n' "${s# }" ;; esac; done < "$0"; exit 0 ;; esac
+exec /usr/bin/python3 -I /usr/local/lib/maestro/ayar.py calistir ortak -- /usr/local/lib/maestro/ortak/maestro-defter "$@"

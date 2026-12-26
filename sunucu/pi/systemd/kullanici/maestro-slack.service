@@ -1,0 +1,22 @@
+[Unit]
+Description=Maestro Slack dinleyicisi (Socket Mode)
+After=network-online.target
+# Kararlilik (2026-12-01): 10 dk'da en cok 3 baslatma; sonra systemd vazgecer (Result=start-limit-hit) ve
+# maestro-bekci kendi sinirli butcesiyle dener, o da bitince durur ve sahibine haber verir (bekci.py).
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+WorkingDirectory=%h/maestro-slack
+# Iki belirtec 'slack' kumesinden, calisma aninda gelir; diske yazilmaz. Kume kapaliysa birim atlanir.
+ExecCondition=/usr/bin/python3 -I /usr/local/lib/maestro/ayar.py kume slack
+ExecStart=/usr/bin/python3 -I /usr/local/lib/maestro/ayar.py calistir slack -- %h/maestro-panel/venv/bin/python %h/maestro-slack/slack.py
+Nice=5
+MemoryMax=2G
+Restart=always
+RestartSec=20
+# 78: ayar eksik; yeniden baslatmak duzeltmez
+RestartPreventExitStatus=78
+
+[Install]
+WantedBy=default.target

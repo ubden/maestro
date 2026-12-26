@@ -1,0 +1,3 @@
+UYARI: Bu satır PowerShell'in başka çıktısıdır; yok sayılmalı.
+#< CLIXML
+MAESTRO-KORUMA {"surum":"5.1.26100.9278","av":[],"komut":true,"durum":{"rtp":true,"kurcalama":false,"mod":"Normal","am_servis":true,"antivirus":true},"islem":"ekle","islem_hata":{"kategori":"PermissionDenied","hresult":-2146233088,"tur":"Microsoft.Management.Infrastructure.CimException","kimlik":"HRESULT 0x80070005,Add-MpPreference","cim":"2"},"dislamalar":["%ProgramFiles%\\Baska"],"av_hata":{"kategori":"MetadataError","hresult":-2146233088,"tur":"Microsoft.Management.Infrastructure.CimException","kimlik":"HRESULT 0x8004100e,Microsoft.Management.Infrastructure.CimCmdlets.GetCimInstanceCommand","cim":"3"}}

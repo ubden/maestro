@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""maestro-rutin: Maestro rutinleri (liste | goster <ad> | calistir <ad> [--kuru] | dogrula <dosya> | dogrula --metin '<json>' | zaman-denetle).
+Rutin dosyaları ~/maestro/rutinler/<ad>.json; kurallar /usr/local/lib/maestro/rutin.py başında."""
+import os
+import sys
+
+for d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(d, "rutin.py")):
+        sys.path.insert(0, os.path.abspath(d))
+        break
+import rutin  # noqa: E402
+
+sys.exit(rutin.ana())

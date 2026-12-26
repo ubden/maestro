@@ -1,0 +1,6 @@
+# Panelin Python bağımlılıkları. Elle güncellenir; CI aynı dosyayla kurar.
+aiohttp==3.14.5
+cryptography==51.0.1
+pillow==13.0.0
+py-vapid==1.9.6
+pywebpush==2.5.0

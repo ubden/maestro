@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Bir görsele kurumun resmî logosunu yerleştirir (logo asla yeniden çizilmez; marka kitindeki dosya kullanılır).
+
+Kullanım: maestro-logo <gelen/görsel> [--konum sol-ust|sag-ust|sol-alt|sag-alt|orta-alt] [--zemin koyu|acik|oto]
+                        [--tur yatay|birincil|monogram] [--genislik 0.26] [--jpg]
+Çıktı: gelen/<ad>-logolu.png (ya da .jpg) yolunu yazar. Logo çevresinde marka kitinin istediği boşluk bırakılır.
+- --zemin oto: logonun geleceği bölgenin parlaklığına bakar; koyu zeminde beyaz, açık zeminde koyu logo seçer.
+- --tur yatay: sloganı olmayan yatay logo (varsayılan); birincil: sloganlı; monogram: yalnız simge.
+Logo dosyaları MAESTRO_MARKA_DIZINI dizinindedir; adları /usr/local/lib/maestro/marka.json'da: {"logo": {"yatay": {"koyu": "…", "acik": "…"}}}.
+"""
+import argparse, json, os, sys
+
+for d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(d, "ayar.py")):
+        sys.path.insert(0, os.path.abspath(d))
+        break
+import ayar  # noqa: E402
+from PIL import Image, ImageStat
+
+
+def marka(alan):
+    """(marka dizini, marka.json'daki `alan`): MAESTRO_MARKA_DIZINI boşsa ya da dosya yoksa ("", {})."""
+    dizin = os.path.expanduser(ayar.al("MAESTRO_MARKA_DIZINI", ""))
+    try:
+        with open("/usr/local/lib/maestro/marka.json", encoding="utf-8") as f:
+            return (dizin, dict(json.load(f)[alan])) if dizin else ("", {})
+    except FileNotFoundError:
+        return "", {}
+
+
+KOK = os.path.expanduser("~/maestro")
+p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument("gorsel")
+p.add_argument("--konum", default="sag-alt", choices=("sol-ust", "sag-ust", "sol-alt", "sag-alt", "orta-alt"))
+p.add_argument("--zemin", default="oto", choices=("koyu", "acik", "oto"))
+p.add_argument("--tur", default="yatay", choices=("yatay", "birincil", "monogram"))
+p.add_argument("--genislik", type=float, default=0.0, help="logonun görsel genişliğine oranı (yatay 0.26, monogram 0.11 varsayılan)")
+p.add_argument("--jpg", action="store_true", help="JPEG olarak kaydet (Instagram için)")
+a = p.parse_args()
+yol = os.path.realpath(a.gorsel if os.path.isabs(a.gorsel) else os.path.join(KOK, a.gorsel))
+if not yol.startswith(os.path.realpath(KOK) + "/gelen/") or not os.path.isfile(yol):
+    sys.exit("yalnız gelen/ altındaki görseller işlenir: " + a.gorsel)
+MARKA, DOSYA = marka("logo")
+if not {"koyu", "acik"} <= set(DOSYA.get(a.tur) or ()):
+    print("logo ayarlı değil: MAESTRO_MARKA_DIZINI ve marka.json (%s)" % a.tur, file=sys.stderr)
+    sys.exit(ayar.KAPALI_KOD)
+g = Image.open(yol).convert("RGBA")
+W, H = g.size
+oran = a.genislik or (0.11 if a.tur == "monogram" else 0.30 if a.tur == "birincil" else 0.26)
+lw = max(96, int(W * oran))                       # marka kiti: yatay logo en az 96 px
+kenar = int(min(W, H) * 0.055)                    # kenar boşluğu; logonun x-yüksekliğinden büyük
+
+
+def kutu(lh):
+    x = kenar if a.konum.startswith("sol") else (W - lw) // 2 if a.konum.startswith("orta") else W - lw - kenar
+    y = kenar if a.konum.endswith("ust") else H - lh - kenar
+    return x, y
+
+
+zemin = a.zemin
+ornek = Image.open(os.path.join(MARKA, DOSYA[a.tur]["koyu"]))
+lh = int(lw * ornek.size[1] / ornek.size[0])
+x, y = kutu(lh)
+if zemin == "oto":
+    bolge = g.crop((max(0, x - 10), max(0, y - 10), min(W, x + lw + 10), min(H, y + lh + 10))).convert("L")
+    zemin = "koyu" if ImageStat.Stat(bolge).mean[0] < 140 else "acik"
+logo = Image.open(os.path.join(MARKA, DOSYA[a.tur][zemin])).convert("RGBA").resize((lw, lh), Image.LANCZOS)
+g.alpha_composite(logo, (x, y))
+kok = os.path.splitext(yol)[0]
+if a.jpg:
+    hedef = kok + "-logolu.jpg"
+    g.convert("RGB").save(hedef, quality=93, optimize=True)
+else:
+    hedef = kok + "-logolu.png"
+    g.save(hedef)
+print("logo eklendi: gelen/%s (%dx%d, %s zemin logosu, %s)" % (os.path.basename(hedef), W, H, zemin, a.konum))

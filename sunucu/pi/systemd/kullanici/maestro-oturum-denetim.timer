@@ -1,0 +1,10 @@
+[Unit]
+Description=Maestro Claude girisinin bitis denetimi (gunluk)
+
+[Timer]
+OnCalendar=*-*-* 09:00:00
+OnBootSec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

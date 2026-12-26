@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""maestro-senaryo calistir [--katman a|b] [--kuru] [--k 3] [--yalniz ID] [--json] [--sesli] [--kayit YOL|-] | liste: altın senaryo seti. Katman a LLM'siz
+ve yan etkisizdir; katman b gerçek Maestro oturumuna yazılı söz gönderir (yalnız elle, sahibi uyanıkken). Asıl kod
+/usr/local/lib/maestro/senaryo.py ve senaryolar.json (depoda sunucu/pi/lib)."""
+import os
+import sys
+
+for _d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "senaryo.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+
+import senaryo  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(senaryo.ana())

@@ -1,0 +1,7 @@
+[Unit]
+Description=Maestro Claude girisinin bitis denetimi
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/maestro-oturum-denetim

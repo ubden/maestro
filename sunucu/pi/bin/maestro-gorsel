@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Görsel üretir: Codex CLI'nin yerleşik görsel aracı, patronun ChatGPT aboneliğiyle (API anahtarı yok).
+
+Kullanım: maestro-gorsel "<görselin tarifi>" [--ad <dosya-adı>] [--oran kare|yatay|dikey] [--referans <dosya> ...]
+  --referans: görsel modeline girdi olarak verilecek dosyalar (logo, ürün fotoğrafı, önceki taslak). Model bunları
+              sahneye tarifteki biçimde uygular: logoyu 3B yapmak, tabelaya işlemek, maskota dönüştürmek, bir taslağı düzeltmek.
+              Kısa adlar: logo, logo-koyu, logo-acik, monogram, monogram-spektrum, dikey
+              (MAESTRO_MARKA_DIZINI'ndeki dosyalar; adları marka.json'da).
+Çıktı: ~/maestro/gelen/<ad>.png yolunu yazar (konsolda önizlemesi görünür). Her görsel ChatGPT plan kotasından düşer.
+"""
+import argparse, json, os, re, subprocess, sys, time
+
+for d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(d, "ayar.py")):
+        sys.path.insert(0, os.path.abspath(d))
+        break
+import ayar  # noqa: E402
+
+
+def marka(alan):
+    """(marka dizini, marka.json'daki `alan`): MAESTRO_MARKA_DIZINI boşsa ya da dosya yoksa ("", {})."""
+    dizin = os.path.expanduser(ayar.al("MAESTRO_MARKA_DIZINI", ""))
+    try:
+        with open("/usr/local/lib/maestro/marka.json", encoding="utf-8") as f:
+            return (dizin, dict(json.load(f)[alan])) if dizin else ("", {})
+    except FileNotFoundError:
+        return "", {}
+
+p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument("tarif")
+p.add_argument("--ad", default="")
+p.add_argument("--oran", default="kare", choices=("kare", "yatay", "dikey"))
+p.add_argument("--referans", nargs="*", default=[])
+a = p.parse_args()
+KOK = os.path.expanduser("~/maestro")
+klasor = os.path.join(KOK, "gelen")
+os.makedirs(klasor, exist_ok=True)
+ad = re.sub(r"[^a-z0-9]+", "-", (a.ad or "gorsel").lower()).strip("-")[:40] or "gorsel"
+dosya = "%s-%s.png" % (time.strftime("%Y%m%d-%H%M%S"), ad)
+oran = {"kare": "square (1:1)", "yatay": "landscape (3:2)", "dikey": "portrait (2:3)"}[a.oran]
+MARKA, KISA = marka("kisa")
+import shutil
+ref_adlar = []
+for i, r in enumerate(a.referans):
+    kaynak = os.path.join(MARKA, KISA[r]) if r in KISA else os.path.realpath(r if os.path.isabs(r) else os.path.join(KOK, r))
+    if not os.path.isfile(kaynak) or not (r in KISA or kaynak.startswith(os.path.realpath(KOK) + "/")):
+        print("referans dosyası bulunamadı: " + r, file=sys.stderr)
+        sys.exit(1)
+    hedef_ad = "ref-%d-%s" % (i + 1, os.path.basename(kaynak))
+    shutil.copyfile(kaynak, os.path.join(klasor, hedef_ad))       # Codex çalışma klasöründen okuyabilsin
+    ref_adlar.append(hedef_ad)
+ref_metni = ""
+if ref_adlar:
+    ref_metni = ("Reference image files are in the current directory: " + ", ".join("./" + x for x in ref_adlar) + " . "
+                 "Pass them to the image tool as input/reference images. "
+                 "When the description asks for a logo or mark from a reference, reproduce its shapes, letterforms and proportions faithfully "
+                 "(do not invent a different logo, do not misspell it); it may be rendered in the style the description asks for "
+                 "(flat, 3D, embossed, signage, neon, mascot, etc.). ")
+istem = ("Use your built-in image generation tool to create exactly ONE image and save it in the current directory as ./" + dosya + " . "
+         "Aspect ratio: " + oran + ". Do not write code, do not use any other tool, do not create other files. "
+         + ref_metni +
+         "If image generation is unavailable in this session, reply with the single line IMAGE_TOOL_UNAVAILABLE and the reason. "
+         "Image description (may be in Turkish; render any text in the image exactly as written):\n\n" + a.tarif)
+basla = time.time()
+try:
+    r = subprocess.run(["codex", "exec", "-C", klasor, "-s", "workspace-write", "--skip-git-repo-check", istem],
+                       capture_output=True, text=True, timeout=420)
+except subprocess.TimeoutExpired:
+    print("görsel üretimi 7 dakikada bitmedi", file=sys.stderr)
+    sys.exit(1)
+yol = os.path.join(klasor, dosya)
+if not os.path.isfile(yol):
+    # Codex görseli kendi klasörüne kaydeder; bu çalıştırmada oluşan en yeni görseli hedefe kopyala
+    import glob, shutil
+    adaylar = [f for f in glob.glob(os.path.expanduser("~/.codex/generated_images/**/*"), recursive=True)
+               if os.path.isfile(f) and f.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) and os.path.getmtime(f) >= basla - 2]
+    if adaylar:
+        kaynak = max(adaylar, key=os.path.getmtime)
+        uz = os.path.splitext(kaynak)[1].lower()
+        dosya = os.path.splitext(dosya)[0] + uz
+        yol = os.path.join(klasor, dosya)
+        shutil.copyfile(kaynak, yol)
+for x in ref_adlar:                                   # referans kopyalarını temizle
+    try:
+        os.remove(os.path.join(klasor, x))
+    except OSError:
+        pass
+if os.path.isfile(yol) and os.path.getsize(yol) > 1000:
+    print("görsel hazır: gelen/%s (%d KB)" % (dosya, os.path.getsize(yol) // 1024))
+    sys.exit(0)
+son = (r.stdout or "").strip().splitlines()[-6:] + (r.stderr or "").strip().splitlines()[-4:]
+print("görsel üretilemedi. Codex çıktısı:\n" + "\n".join(son)[-900:], file=sys.stderr)
+if "login" in (r.stdout + r.stderr).lower() or "not logged in" in (r.stdout + r.stderr).lower():
+    print("Codex girişi yok: patronun `codex login --device-auth` ile ChatGPT hesabına giriş yapması gerekiyor.", file=sys.stderr)
+sys.exit(1)

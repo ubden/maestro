@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+// Maestro'nun Claude girisinin bitis tarihini denetler; bitise ESIK gun kala alarm kanalina (MAESTRO_SLACK_KANAL_ALARM)
+// haber verir; kanal bossa ya da Slack bagli degilse yalniz gunluge yazar.
+// 2026-12-07'den beri Maestro bir yillik anahtarla (claude setup-token) calisir: bitis ~/.config/maestro/claude.env icindeki
+// MAESTRO_ANAHTAR_BITIS satirindan okunur (esik 30 gun; MAESTRO_OTURUM_ESIK). O satir yoksa eski yol: claude.ai girisinin loginExpiresAt alani (esik 7 gun).
+// Durum degisince yeni mesaj atmaz, ilk mesaji gunceller; giris yenilenince mesaji "cozuldu" yapar.
+// Calistiran: maestro-oturum-denetim.timer (gunluk). Durum: ~/.local/state/maestro-oturum.json
+// Yardim: -h ya da --help (herhangi bir yerde) kisa kullanimi basar, 0 ile cikar: hicbir dosya okunmaz ya da yazilmaz, Slack'e gidilmez.
+if (process.argv.slice(2).some((a) => a === '-h' || a === '--help')) {
+  console.log("Kullanim: maestro-oturum-denetim      (arguman almaz)\n" +
+    "  Maestro'nun Claude girisinin bitis tarihini denetler; bitise az kala alarm kanalina haber verir, giris yenilenince\n" +
+    "  mesaji \"cozuldu\" yapar. Zamanlayici (maestro-oturum-denetim.timer, gunluk) calistirir.");
+  process.exit(0);
+}
+const { execFileSync } = require('node:child_process'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const ayar = (arg, sec) => execFileSync('/usr/bin/python3', ['-I', '/usr/local/lib/maestro/ayar.py', ...arg], { encoding: 'utf8', ...sec });
+// Belirtecli cocuk: maestro-oturum-denetim --slack <yol>, govde standart girdiden; belirtec yalniz bu surecin ortaminda
+if (process.argv[2] === '--slack') {
+  const yol = process.argv[3];
+  if (!['/api/chat.postMessage', '/api/chat.update'].includes(yol)) process.exit(2);
+  fetch('https://slack.com' + yol, { method: 'POST', body: fs.readFileSync(0), signal: AbortSignal.timeout(30000),
+    headers: { Authorization: 'Bearer ' + process.env.SLACK_BOT_TOKEN, 'Content-Type': 'application/json; charset=utf-8' } })
+    .then((y) => y.text()).then((m) => console.log(m), (h) => { console.error('Slack: ' + h.name); process.exit(1); });
+} else denetle();
+
+function denetle() {
+const A = JSON.parse(ayar(['al', '--json', 'MAESTRO_SLACK_KANAL_ALARM', 'MAESTRO_OTURUM_ESIK', 'MAESTRO_IS_SAAT_DILIMI', 'MAESTRO_SAAT_DILIMI']));
+const KANAL = A.MAESTRO_SLACK_KANAL_ALARM;
+const DURUM = path.join(os.homedir(), '.local/state/maestro-oturum.json');
+const oku = () => { try { return JSON.parse(fs.readFileSync(DURUM, 'utf8')); } catch { return {}; } };
+const yaz = (d) => { fs.mkdirSync(path.dirname(DURUM), { recursive: true }); fs.writeFileSync(DURUM, JSON.stringify(d)); };
+const slack = (yol, govde) => {
+  if (!KANAL) return { ok: false, error: 'alarm kanali ayarli degil (MAESTRO_SLACK_KANAL_ALARM)' };
+  try {
+    return JSON.parse(ayar(['calistir', 'slack', '--sir', 'SLACK_BOT_TOKEN', '--', process.execPath, __filename, '--slack', yol], { input: JSON.stringify(govde) }));
+  } catch (h) { if (h.status === 78) return { ok: false, error: 'Slack bagli degil' }; throw h; }
+};
+const gun = (t) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: A.MAESTRO_IS_SAAT_DILIMI || A.MAESTRO_SAAT_DILIMI || undefined });
+
+let bitis = null, anahtar = false;
+try { const m = fs.readFileSync(path.join(os.homedir(), '.config/maestro/claude.env'), 'utf8').match(/^MAESTRO_ANAHTAR_BITIS=(\d{4}-\d{2}-\d{2})/m); if (m) { bitis = m[1] + 'T00:00:00Z'; anahtar = true; } } catch {}
+const ESIK = Number(A.MAESTRO_OTURUM_ESIK || (anahtar ? 30 : 7));
+if (!bitis) try { bitis = JSON.parse(execFileSync(path.join(os.homedir(), '.local/bin/claude'), ['auth', 'status'], { encoding: 'utf8' })).loginExpiresAt || null; } catch {}
+const d = oku();
+if (!bitis) { console.log('bitis tarihi okunamadi'); process.exit(d.ts ? 0 : 0); }
+const kalan = (new Date(bitis) - Date.now()) / 864e5, erken = new Date(bitis) - (anahtar ? 0 : 3) * 864e5;
+const seviye = kalan <= 0 ? 'bitti' : kalan <= (anahtar ? 7 : 3) ? 'yakin' : kalan <= ESIK ? 'uyari' : 'iyi';
+const G = { bitti: ['🚨', '#E01E5A', 'Maestro\'nun Claude girişi bitti'], yakin: ['🔴', '#E01E5A', 'Maestro\'nun Claude girişi her an bitebilir'],
+  uyari: ['🟠', '#F2994A', 'Maestro\'nun Claude girişi yakında bitiyor'], iyi: ['✅', '#2EB67D', 'Maestro\'nun Claude girişi yenilendi'] }[seviye];
+const mesaj = (not) => ({ channel: KANAL, text: G[0] + ' ' + G[2],
+  blocks: [{ type: 'context', elements: [{ type: 'mrkdwn', text: '*Maestro Bekçi · Oturum*' }] }],
+  attachments: [{ color: G[1], blocks: [
+    { type: 'section', text: { type: 'mrkdwn', text: G[0] + ' *' + (seviye === 'iyi' ? '~' + (d.baslik || 'Maestro\'nun Claude girişi bitiyor') + '~  yenilendi' : G[2]) + '*' + (not ? '  _' + not + '_' : '') } },
+    { type: 'context', elements: [{ type: 'mrkdwn', text: '🖥️ maestro   ·   🕐 Bitiş: ' + gun(erken) + ' – ' + gun(bitis) + (seviye === 'iyi' ? '' : '   ·   🔑 Yenileme: Pi\'de `claude auth login`') }] }] }] });
+
+if (seviye === 'iyi') {
+  if (d.ts) { const y = slack('/api/chat.update', { ...mesaj(), ts: d.ts }); console.log('cozuldu olarak guncellendi:', y.ok, y.error || ''); }
+  yaz({ bitis }); console.log('iyi: bitise', kalan.toFixed(1), 'gun var');
+} else if (!d.ts) {
+  const y = slack('/api/chat.postMessage', mesaj()); console.log('uyari gonderildi:', y.ok, y.error || '');
+  if (y.ok) yaz({ ts: y.ts, seviye, bitis, baslik: G[2] });
+} else if (d.seviye !== seviye) {
+  const y = slack('/api/chat.update', { ...mesaj('durum değişti'), ts: d.ts }); console.log('uyari guncellendi:', y.ok, y.error || '');
+  if (y.ok) yaz({ ...d, seviye, bitis });
+} else console.log('degisiklik yok:', seviye);
+}

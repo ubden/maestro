@@ -1,0 +1,45 @@
+#!/bin/sh
+''''exec "$HOME/maestro-panel/venv/bin/python" "$0" "$@" # '''
+"""Konsolun otomatik onayını kapatır ya da durumunu söyler.
+
+Kullanım: maestro-oto-onay kapat | durum
+Otomatik onayı AÇMAK buradan yapılamaz: yalnız patron, konsoldaki "Oto onay" anahtarıyla açar (kimliği
+doğrulanmış tarayıcı). Panel de doğrulanmamış bağlantıdan gelen açma isteğini yok sayar. Konsolda seçilen süre dolunca
+kendiliğinden kapanır.
+"""
+import asyncio, json, sys
+import aiohttp
+
+KOMUT = sys.argv[1] if len(sys.argv) > 1 else ""
+if KOMUT == "ac":
+    sys.exit("Otomatik onay bu komutla açılamaz. Yalnız patron açabilir: konsolda üst çubuktaki "
+             "\"Oto onay\" anahtarı. Bunu patrondan iste; kapatmak için: maestro-oto-onay kapat")
+if KOMUT not in ("kapat", "durum"):
+    sys.exit("kullanım: maestro-oto-onay kapat|durum  (açmak yalnız konsoldaki anahtarla)")
+
+
+async def main():
+    async with aiohttp.ClientSession() as s:
+        async with s.ws_connect("http://127.0.0.1:8081/ws") as ws:
+            if KOMUT == "kapat":
+                await ws.send_str(json.dumps({"t": "oto_onay", "acik": False}))
+            son = None
+            try:
+                while True:
+                    m = await ws.receive(timeout=2)
+                    if m.type != aiohttp.WSMsgType.TEXT:
+                        break
+                    j = json.loads(m.data)
+                    if j.get("t") == "oto":
+                        son = j
+            except asyncio.TimeoutError:
+                pass
+    if son is None:
+        sys.exit("konsoldan durum gelmedi")
+    if son["acik"]:
+        print(f"otomatik onay AÇIK, kalan {son['kalan'] // 60} dakika")
+    else:
+        print("otomatik onay KAPALI")
+
+
+asyncio.run(main())

@@ -1,0 +1,7 @@
+#!/bin/sh
+# sensei-duyur: SENSEI ekranına duyuru (bilgi | uyari | kritik). Her dizinden çağrılır.
+# kur.sh bu şablona depo kökünü koyup /usr/local/bin/sensei-duyur olarak yazar.
+# Ayrıntı: sensei-duyur --help, @KOK@/BENIOKU.md "Komutlar".
+PYTHONPATH="@KOK@${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH
+exec /usr/bin/python3 -P -m sensei.duyuru "$@"

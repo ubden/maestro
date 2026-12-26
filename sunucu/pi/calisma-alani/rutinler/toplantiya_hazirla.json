@@ -1,0 +1,14 @@
+{
+  "ad": "toplantiya_hazirla",
+  "baslik": "Toplantıya hazırla",
+  "aciklama": "Televizyon uyanıksa uyutur, SENSEI'yi 90 dakika sessiz kipe alır; Maestro sıradaki toplantının saatini ve bağlantısını söyler, bağlantıyı Ana PC'de açar. Medya duraklatma adımı varsayılan kapalı: Ana PC'de oynat/duraklat tek tuştur, çalan bir şey yoksa oynatmayı BAŞLATIR ve durum okunamıyor.",
+  "tetik": ["toplantıya hazırla", "toplantıya hazırlan", "toplantıya giriyorum", "toplantı modu", "toplantı modunu aç"],
+  "sure_siniri": 90,
+  "adimlar": [
+    {"tur": "kosul", "kosul": {"tv_uyanik": "salon"}, "atla": 1, "aciklama": "televizyon açık mı"},
+    {"tur": "komut", "komut": ["maestro-ajan", "tv", "uyut", "salon"], "aciklama": "televizyonu uyut", "zaman_asimi": 40},
+    {"tur": "komut", "komut": ["maestro-ajan", "kisayol", "Ana PC", "medya_oynat_duraklat"], "aciklama": "Ana PC'de medyayı duraklat", "zaman_asimi": 30, "etkin": false},
+    {"tur": "komut", "komut": ["maestro-sensei-kip", "sessiz", "--sure", "90"], "aciklama": "SENSEI'yi toplantı boyunca sessiz kipe al", "zaman_asimi": 30},
+    {"tur": "maestro_turu", "istem": "Takvimdeki sıradaki toplantının saati ve bağlantısı; bağlantı varsa Ana PC'de aç (maestro-ajan kisayol \"Ana PC\" adres_ac --hedef <adres>) ve açıldığını doğrula. Kısa söyle.", "istege_bagli": true}
+  ]
+}

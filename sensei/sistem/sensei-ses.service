@@ -1,0 +1,45 @@
+# SENSEI ses istemcisi. kur.sh @KOK@ ve @KULLANICI@ yerlerini doldurup /etc/systemd/system/sensei-ses.service
+# olarak yazar ve ETKİNLEŞTİRİR (etkin uç: SENSEI dinler ve konuşur). Kapatmak:
+# sudo systemctl disable --now sensei-ses (kur.sh'ye SENSEI_SES_KAPALI=1 verilirse dokunmaz).
+#
+# Bekçi (0.5.0): Type=notify + WatchdogSec=60; olay döngüsü 5 sn'de bir nabız atar (sensei/ses/__main__.py).
+# Tek çökme 10 sn sonra yeniden başlatılır (OnFailure çalışmaz, RestartMode=direct); 10 dk içinde 3 başlatma hakkı
+# dolunca durur, OnFailure= sensei-ariza@ ile günlüğe ve /run/sensei/ariza dosyasına yazar.
+[Unit]
+Description=SENSEI ses istemcisi (Maestro etkin uç: mikrofon, yerel uyandırma, konuşma tanıma)
+Documentation=file://@KOK@/BENIOKU.md
+After=sensei-ekran.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=3
+OnFailure=sensei-ariza@%N.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+WatchdogSec=60
+TimeoutStartSec=60
+User=@KULLANICI@
+Group=@KULLANICI@
+SupplementaryGroups=audio
+WorkingDirectory=@KOK@
+# /run/sensei: ekranla ortak (ses.sock burada); ekran servisiyle aynı ayarlar, servis durunca silinmez
+RuntimeDirectory=sensei
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -m sensei.ses
+Restart=on-failure
+# direct: tek yeniden başlatmada "failed" durumuna uğranmaz, OnFailure= yalnız sınır aşılınca çalışır (systemd 254+)
+RestartMode=direct
+RestartSec=10
+Nice=-2
+# Servis yetki yükseltmez (sudo yok; ses aygıtına audio grubuyla erişir). PrivateTmp: servis /tmp'yi başka görür;
+# elle verilen dosyalar (ör. ses.komut ses-dene) /tmp dışında olmalı.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

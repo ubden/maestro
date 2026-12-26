@@ -1,0 +1,14 @@
+{
+  "ad": "ise_basliyorum",
+  "baslik": "İşe başlıyorum",
+  "aciklama": "Ana PC çevrimdışıysa uyandırır, SENSEI'yi normal kipe alıp selam verdirir; Maestro takvimi, açık sorunları ve bekleyen destek konuşması sayısını kısaca söyler.",
+  "tetik": ["işe başlıyorum", "mesaiye başlıyorum", "çalışmaya başlıyorum", "mesai başladı", "işe başlama rutini"],
+  "sure_siniri": 90,
+  "adimlar": [
+    {"tur": "kosul", "kosul": {"ajan_cevrimdisi": "Ana PC"}, "atla": 1, "aciklama": "Ana PC kapalı mı"},
+    {"tur": "komut", "komut": ["maestro-ajan", "uyandir", "Ana PC", "--bekle", "0"], "aciklama": "Ana PC'yi uyandır", "zaman_asimi": 30},
+    {"tur": "komut", "komut": ["maestro-sensei-kip", "normal"], "aciklama": "SENSEI'yi normal kipe al", "zaman_asimi": 30},
+    {"tur": "komut", "komut": ["maestro-sensei-soyle", "Hadi bakalım efendim, mesai başladı!"], "aciklama": "SENSEI selam versin", "zaman_asimi": 40},
+    {"tur": "maestro_turu", "istem": "Bugünün takvimi, açık kritik sunucu sorunları ve bekleyen (açık) destek konuşması sayısı; kısa.", "istege_bagli": true}
+  ]
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="g" cx="50%" cy="45%" r="62%"><stop offset="0" stop-color="#134a63"/><stop offset="1" stop-color="#04080d"/></radialGradient></defs><rect width="512" height="512" fill="url(#g)"/><g transform="translate(256 256) scale(.7) translate(-256 -256)"><g fill="none" stroke="#5ce1ff" stroke-linecap="round" stroke-linejoin="round">
+ <circle cx="256" cy="256" r="182" stroke-width="6" stroke-dasharray="230 80 130 96" opacity=".5"/>
+ <circle cx="256" cy="256" r="150" stroke-width="5" stroke-dasharray="310 130" opacity=".85" transform="rotate(38 256 256)"/>
+ <polygon points="256,148 349,202 349,310 256,364 163,310 163,202" stroke-width="10"/>
+ <path d="M256 148V364M163 202l186 108M349 202L163 310" stroke-width="5" opacity=".65"/>
+ <polygon points="256,194 310,256 256,318 202,256" stroke-width="8" stroke="#d9f4fb"/>
+</g><circle cx="256" cy="256" r="15" fill="#d9f4fb"/></g></svg>

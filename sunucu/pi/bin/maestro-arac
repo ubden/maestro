@@ -1,0 +1,11 @@
+#!/bin/sh
+# Ortak'in genel arac kapisi (maestro-ortak arac): yetkili olunan her Ortak aracini adiyla cagirir (WhatsApp, bildirim kurallari,
+# muhasebe, posta, kullanim ...). Ornek: maestro-arac liste --ara whatsapp | maestro-arac bilgi whatsapp_gonder |
+# maestro-arac whatsapp_gonder --girdi-dosya gecici/wa.json
+# Girdi tek JSON nesnesi: --girdi-dosya YOL, --girdi '<JSON>' ya da standart girdi (sudo, maestro-kimlikli, infisical.mjs run ve env
+# standart girdiyi istemciye aynen gecirir). Gizli deger icin bu komut degil: maestro-gizli. gizli_deger_* ve karar araclari
+# (onay_karar, yol_karar, yol_emekli, oto_onay_kapat, *_karar) ve posta_gonder istemcide reddedilir: sunucuya hic gitmez.
+# Adres ve belirtec 'ortak' kumesinden gelir (ayar.py calistir): ORTAK_TOKEN bu surecin ortamina girmez, kume kapaliysa cikis 78.
+# Argumanlar "arac"tan sonra aynen gider: alt komutu, adresi ya da kimligi degistiremez. -h ya da argumansiz: istemcinin yardimi (kimlik cozulmez).
+case "${1-}" in ""|-h|--help) exec /usr/local/lib/maestro/ortak/maestro-ortak arac -h ;; esac
+exec /usr/bin/python3 -I /usr/local/lib/maestro/ayar.py calistir ortak -- /usr/local/lib/maestro/ortak/maestro-ortak arac "$@"

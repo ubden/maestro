@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""maestro-medya: Ortak'ın video / ses / görsel araçlarına Maestro kimliğiyle ince REST istemcisi.
+
+Render bu cihazda YAPILMAZ: çizim Ortak'ın render konteynerinde (HyperFrames + ffmpeg), seslendirme ElevenLabs'te yapılır.
+Kullanım `medya` skill'inde (~/maestro/.claude/skills/medya/SKILL.md).
+
+  maestro-medya <araç> [alan=değer …] [--govde-dosya gecici/x.json] [--json]
+        araçlar: ses_listele, video_durum, belge_sablon_listele, artefakt_ara, artefakt_oku   (ücretsiz, okuma)
+                 video_uret, gorsel_uret, ses_uret, ses_efekt, muzik_uret, artefakt_guncelle (yazar; ses / müzik / efekt ElevenLabs kredisi harcar)
+        alan=değer: değer JSON gibi çözülür (12 → sayı, true → mantık, {"…"} → nesne), olmazsa düz metin. Gövde dosyası önce, alan=değer üstüne yazar.
+  maestro-medya indir <a_…> <hedef dosya> [--bicim mp4|mp3|kisa|png|webp]    Kütüphanedeki dosyayı indirir (Ana PC'de miksaj için).
+  maestro-medya yukle <dosya> --baslik … [--gorev ABC-1] [--etiket …]        Diskteki dosyayı artefakt yapar (maestro-ortak artefakt yukle).
+
+Örnekler: maestro-medya ses_listele dil=tr cinsiyet=erkek · maestro-medya video_durum id=a_… · maestro-medya belge_sablon_listele sablon=aciklayici
+Çıkış kodları (maestro-ortak ile aynı): 0 tamam · 1 ağ/çalışma · 2 kullanım · 3 kimlik/kapsam/kapı · 4 kayıt yok · 5 bütünlük · 6 çakışma · 78 Ortak bağlı değil. Token hiçbir çıktıya yazılmaz.
+Adres cihaz ayarıdır (ops.env ORTAK_URL): çağıranın ORTAK_URL ortam değişkeni yok sayılır, belirteç başka adrese gitmez.
+"""
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+for _d in (os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"), "/usr/local/lib/maestro"):
+    if os.path.isfile(os.path.join(_d, "ayar.py")):
+        sys.path.insert(0, os.path.abspath(_d))
+        break
+import ayar  # noqa: E402
+
+PYTHON = ["/usr/bin/python3", "-I"]                # belirteçli süreçlerin yorumlayıcısı sabit (sys.executable değil; -I: PYTHON* ve kullanıcı paketi yok)
+AYAR = "/usr/local/lib/maestro/ayar.py"            # mutlak yol: PATH'teki ~/.local/bin'e konan aynı adlı dosya çalışmaz
+ORTAK_ISTEMCI = "/usr/local/lib/maestro/ortak/maestro-ortak"
+OKUMA = ("ses_listele", "video_durum", "belge_sablon_listele", "artefakt_ara", "artefakt_oku")
+YAZMA = ("video_uret", "gorsel_uret", "ses_uret", "ses_efekt", "muzik_uret", "artefakt_guncelle")
+UZUN = {"ses_uret": 150, "ses_efekt": 120, "muzik_uret": 180, "video_uret": 90, "gorsel_uret": 90, "artefakt_guncelle": 90}
+
+
+def _sar():
+    """Token ortamda yoksa kendini `ayar.py calistir ortak` altında yeniden çalıştırır (değer yalnız süreç ortamında durur)."""
+    if os.environ.get("ORTAK_TOKEN"):
+        return
+    if os.environ.get("MAESTRO_MEDYA_SARILI"):
+        sys.stderr.write("hata: ORTAK_TOKEN çözülemedi (ayar.py calistir ortak)\n")
+        sys.exit(3)
+    oz = os.path.realpath(sys.argv[0])
+    os.execv(PYTHON[0], PYTHON + [AYAR, "calistir", "ortak", "--", "/usr/bin/env", "MAESTRO_MEDYA_SARILI=1"] + PYTHON + [oz] + sys.argv[1:])
+
+
+def _adres():
+    """Ortak'ın adresi: yalnız cihaz ayarı (ops.env); çağıranın ortamındaki ORTAK_URL okunmaz."""
+    return ayar.al("ORTAK_URL", "").rstrip("/")
+
+
+def _istek(yontem, yol, govde=None, sn=60, ek=None):
+    b = {"Authorization": "Bearer " + os.environ["ORTAK_TOKEN"], "Accept": "application/json", "User-Agent": "maestro-medya/1"}
+    veri = None
+    if govde is not None:
+        veri, b["Content-Type"] = json.dumps(govde, ensure_ascii=False).encode("utf-8"), "application/json"
+    b.update(ek or {})
+    return urllib.request.urlopen(urllib.request.Request(_adres() + yol, data=veri, headers=b, method=yontem), timeout=sn)
+
+
+def _deger(v):
+    try:
+        return json.loads(v)
+    except ValueError:
+        return v
+
+
+def _cikis(y, json_mi):
+    hata = y.get("tamam") is False
+    if json_mi:
+        sys.stdout.write(json.dumps(y, ensure_ascii=False) + "\n")
+    else:
+        (sys.stderr if hata else sys.stdout).write(str(y.get("metin") or "") + "\n")
+    return int(y.get("kod") or 1) if hata else 0
+
+
+def arac(ad, argv):
+    json_mi, govde, i = False, {}, 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--json":
+            json_mi = True
+        elif a == "--govde-dosya" and i + 1 < len(argv):
+            i += 1
+            try:
+                with open(argv[i], encoding="utf-8") as f:
+                    g = json.load(f)
+            except (OSError, ValueError) as e:
+                return _cikis({"tamam": False, "kod": 2, "metin": "hata: gövde dosyası okunamadı: %s" % e}, json_mi)
+            if not isinstance(g, dict):
+                return _cikis({"tamam": False, "kod": 2, "metin": "hata: gövde dosyası bir JSON nesnesi olmalı"}, json_mi)
+            govde.update(g)
+        elif "=" in a and not a.startswith("-"):
+            k, v = a.split("=", 1)
+            govde[k] = _deger(v)
+        else:
+            return _cikis({"tamam": False, "kod": 2, "metin": "hata: anlaşılmayan bağımsız değişken: %s" % a}, json_mi)
+        i += 1
+    try:
+        with _istek("POST", "/api/v1/" + ad, govde, sn=UZUN.get(ad, 60)) as r:
+            y = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            y = {"tamam": False, "kod": 3, "metin": "hata: kimlik doğrulanamadı (token geçersiz ya da iptal)"}
+        else:
+            try:
+                y = json.loads(e.read().decode("utf-8"))
+            except ValueError:
+                y = {"tamam": False, "kod": 1, "metin": "hata: servis HTTP %d döndü" % e.code}
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        y = {"tamam": False, "kod": 1, "metin": "hata: servise ulaşılamadı: %s" % getattr(e, "reason", e)}
+    return _cikis(y, json_mi)
+
+
+def indir(argv):
+    bicim = None
+    if "--bicim" in argv:
+        n = argv.index("--bicim")
+        bicim = argv[n + 1] if n + 1 < len(argv) else None
+        argv = argv[:n] + argv[n + 2:]
+    if len(argv) != 2 or not argv[0].replace("artefakt:", "").startswith("a_"):
+        sys.stderr.write("kullanım: maestro-medya indir <a_…> <hedef dosya> [--bicim mp4|mp3|kisa|png|webp]\n")
+        return 2
+    aid, hedef = urllib.parse.quote(argv[0].replace("artefakt:", ""), safe=""), argv[1]
+    yol = "/api/v1/konsol/artefakt/%s/icerik" % aid + ("?bicim=" + urllib.parse.quote(bicim) if bicim else "")
+    try:
+        with _istek("GET", yol, sn=300) as r, open(hedef + ".parca", "wb") as f:
+            n = 0
+            for p in iter(lambda: r.read(1 << 20), b""):
+                f.write(p)
+                n += len(p)
+            tur = r.headers.get("Content-Type", "")
+        os.replace(hedef + ".parca", hedef)
+    except urllib.error.HTTPError as e:
+        sys.stderr.write("hata: indirilemedi (HTTP %d)\n" % e.code)
+        return 4 if e.code == 404 else 3 if e.code in (401, 403) else 1
+    except (urllib.error.URLError, OSError) as e:
+        sys.stderr.write("hata: indirilemedi: %s\n" % getattr(e, "reason", e))
+        return 1
+    print("indirildi: %s | %d bayt | %s" % (hedef, n, tur))
+    return 0
+
+
+def ana():
+    for akis in (sys.stdout, sys.stderr):
+        if hasattr(akis, "reconfigure"):
+            try:
+                akis.reconfigure(encoding="utf-8")
+            except (OSError, ValueError):
+                pass
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "yardim"):
+        sys.stdout.write(__doc__)
+        return 0
+    ad, argv = sys.argv[1], sys.argv[2:]
+    if ad not in OKUMA + YAZMA + ("indir", "yukle"):
+        sys.stderr.write("hata: bilinmeyen araç %r (okuma: %s · yazma: %s · indir · yukle)\n" % (ad, ", ".join(OKUMA), ", ".join(YAZMA)))
+        return 2
+    _sar()
+    if not _adres():
+        sys.stderr.write("hata: Ortak bağlı değil (ORTAK_URL boş)\n")
+        return ayar.KAPALI_KOD
+    if ad == "indir":
+        return indir(argv)
+    if ad == "yukle":                                # istemci ORTAK_URL'yi ortamdan okur: cihaz ayarı verilir
+        os.execve(PYTHON[0], PYTHON + [ORTAK_ISTEMCI, "artefakt", "yukle"] + argv, dict(os.environ, ORTAK_URL=_adres()))
+    return arac(ad, argv)
+
+
+if __name__ == "__main__":
+    sys.exit(ana())

@@ -1,0 +1,17 @@
+# Sürüm etiketlerini (vX.Y.Z, pi-YYYYAAGG-N) imzalayan açık anahtarlar (git gpg.ssh.allowedSignersFile biçimi).
+#
+# Satır biçimi:  maestro-surum namespaces="git" ssh-ed25519 <açık anahtar>
+#                maestro-surum-yedek namespaces="git" ssh-ed25519 <açık anahtar>
+#
+# Bu dosya GÜVEN KAYNAĞI DEĞİLDİR: maestro-guncelle buradan okumaz. Cihaz yalnız root'un /etc/maestro/guncelle-imzacilar dosyasına
+# güvenir. İlk kurulumda, orada anahtar yoksa kur.sh bu listeyi koyar; var olan listeye dokunmaz. Parmak izlerini başka bir yoldan
+# doğrulayın (sunucu/pi/BENIOKU.md, "Güven dosyası").
+#
+# Parmak izleri (ssh-keygen -l):
+#   maestro-surum        SHA256:eZGlaLJIsjmw0JLN5f5CTKTnV8PKgONRKoTJuvoUpgg
+#   maestro-surum-yedek  SHA256:5DIj7vovNip68CInce/mExnZtOtRX8UA5kCzqZ+Ops0
+#
+# Çatal: iki satırı kendi anahtarınızla değiştirin. Anahtar satırı kalmazsa liste boş sayılır; güven dosyasında imza "zorunlu" iken
+# maestro-guncelle hiçbir şey çekmez ve kurmaz: çıkış 2, "imzacılar dosyası boş".
+maestro-surum namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOgkFqE9/+3df3V7gzx9tWT2aDgPzipHiVoM+TFqzslO
+maestro-surum-yedek namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPblDacN5C7XjTBqNkctd6p6JRA3Ryurbeb2STHwUdWO
