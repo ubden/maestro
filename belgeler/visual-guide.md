@@ -404,11 +404,11 @@ Maestro runs on our own Pi every day; the [Status table in the README](../README
 | Answers of the panel and the hub, `maestro-guncelle fark` and `durum`, pairing code | Tried in the same container |
 | Registering a Linux agent, running commands | Tried in the same container; not installed as a service, over `http://127.0.0.1` |
 | Clean installation on arm64, starting from the SD card | **Not tried** |
-| First start of the systemd services | **Not tried**; the container had no systemd |
+| Start of the systemd services, also after a restart | Tried on a clean Ubuntu 24.04 (amd64, WSL) with the published `v0.8.0` |
 | Signing in to Claude Code | **Not tried**; written from Claude Code's documentation |
-| Downloading the hub from a GitHub release | **Not tried**; the container used a hub built from source. The download does not work until the first release is published |
+| Downloading the hub from a GitHub release | Tried on the same Ubuntu |
 | Step 6 with a new Cloudflare account | **Not tried**; the menu names come from Cloudflare's documentation |
-| Installing the agent as a service on a fresh installation, `geri-al` | **Not tried**; written from the code |
+| Installing the Linux agent as a service, `geri-al` | Tried on the same Ubuntu, over `http://127.0.0.1`. `geri-al` stops if the only installation is the first one: there is nothing older to go back to |
 
 The screenshots show the real console; the names and data in them are invented.
 
