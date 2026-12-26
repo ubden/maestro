@@ -36,6 +36,7 @@ const (
 	islemSuresi    = 8000 // ms
 	cagriSuresi    = 25 * time.Second
 	enCokTakilan   = 3
+	enCokDonmeyen  = 8                       // ayni anda donmemis basma (kutu acik bekleyen programlar)
 	basSabri       = 1500 * time.Millisecond // bundan uzun suren basma cagirana birakilir (Sonuc.Suren)
 	saklananPencer = 8
 )
@@ -450,6 +451,9 @@ func (i *istemci) yap(t string, is Is, basla func() error) (Sonuc, error) {
 		return s, err
 	}
 	cagir := func(kimlik, yontem int, ne string) error {
+		if donmeyen.Load() >= enCokDonmeyen {
+			return errors.New("önceki basmaların çoğu hâlâ dönmedi: açık kalan kutuları kapatın")
+		}
 		k, err := taze.kalip(kimlik)
 		if err != nil {
 			return err
@@ -457,7 +461,9 @@ func (i *istemci) yap(t string, is Is, basla func() error) (Sonuc, error) {
 		// Nesneler cok parcacikli dairededir (MTA): cagri baska bir
 		// parcaciktan da yapilabilir. Uzun surerse okuma parcacigi serbest kalir.
 		c := make(chan error, 1)
+		donmeyen.Add(1)
 		go func() {
+			defer donmeyen.Add(-1)
 			runtime.LockOSThread()
 			defer runtime.UnlockOSThread()
 			if r, _, _ := pCoInitializeEx.Call(0, 0 /* COINIT_MULTITHREADED */); int32(r) >= 0 {
@@ -537,6 +543,7 @@ var (
 	kilit    sync.Mutex
 	simdiki  *isci
 	takilan  int
+	donmeyen atomic.Int32 // suren basmalar
 	errKurma error
 )
 
@@ -576,7 +583,6 @@ func isciKur() (*isci, error) {
 	}
 }
 
-// calistir, f'yi UIA parcaciginda calistirir; parcacik takilirsa birakir.
 // tekKarar, isin ya yapilacagina ya vazgecildigine tek kez karar verdirir:
 // zaman asimindan sonra is yapilmaz, baslamis isten vazgecilmis sayilmaz.
 type tekKarar struct{ d atomic.Int32 }
@@ -585,7 +591,7 @@ func (t *tekKarar) basla() bool  { return t.d.CompareAndSwap(0, 1) }
 func (t *tekKarar) vazgec() bool { return t.d.CompareAndSwap(0, 2) }
 
 // calistir, isi UIA parcaciginda yapar. karar (nil olabilir), zaman asiminda
-// kilit birakilmadan once vazgecilir.
+// kilit birakilmadan once vazgecilir; takilan parcacik birakilir.
 func calistir(ctx context.Context, karar *tekKarar, f func(*istemci)) error {
 	kilit.Lock()
 	defer kilit.Unlock()
@@ -598,6 +604,9 @@ func calistir(ctx context.Context, karar *tekKarar, f func(*istemci)) error {
 		}
 		w, err := isciKur()
 		if err != nil {
+			if errors.Is(err, ErrYanitsiz) {
+				takilan++
+			}
 			return err
 		}
 		simdiki = w

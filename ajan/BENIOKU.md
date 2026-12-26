@@ -113,7 +113,7 @@ maestro-ajan kisayol "Ana PC" ses_kis
 
 - Her ekran görüntüsü tek karedir; canlı yayın ve dönemli yakalama yoktur. Görüntü ajanın diskine yazılmaz.
 - `ogeler` bir pencerenin düğmelerini ve alanlarını numaralarıyla okur, `adim` birkaç işi tek görevde sırayla yapar (0.9.0+). Düğmeye koordinatla değil kendisiyle basar: imleç oynamaz, pencere öne gelmez. Parola alanı okunmaz ve yazılmaz.
-- "Gönder", "Satın al", "Sil" gibi düğmelere `adim` basmaz (114); `adim-onayli` basar, düğmenin tam adını ister ("Öde 1.250 TL") ve otomatik onay açıkken bile size sorulur. Tanıma düğmenin adına (adı yoksa kimliğine) göredir; `tus`, `tikla`, `fare` ve `yaz` içindeki satır sonu (Enter) bu ayrımı bilmez.
+- "Gönder", "Satın al", "Onayla", "Kabul et", "Sil" gibi düğmelere `adim` basmaz (114); `adim-onayli` basar, düğmenin tam adını ister ("Öde 1.250 TL") ve otomatik onay açıkken bile size sorulur. Tanıma düğmenin adına (adı yoksa kimliğine) göredir; `tus`, `tikla`, `fare` ve `yaz` içindeki satır sonu (Enter) bu ayrımı bilmez.
 - Bakmak (`ekran`, `pencereler`, `ogeler`) kartsız çalışır. `fare`, `klavye` ve `adim` kart ister. Ses, medya ve pencere düzeni kısayolları kendi ajan adınız için kartsız açılabilir.
 - Kilitli oturumda ve UAC penceresinde ne görür ne yazar. Yönetici olarak çalışan pencereye girdi göndermez (88). Ctrl+Alt+Del üretmez; kilitlemek için `kilitle` vardır.
 - Siz fareyi ya da klavyeyi kullanırsanız sürükleme ve yazma durur (89).

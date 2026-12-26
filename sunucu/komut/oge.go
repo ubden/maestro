@@ -41,7 +41,7 @@ const ogeKullanim = `Ögeler ve adımlar (Windows ajanı 0.9.0+): koordinat yeri
         tus ctrl+s | tus tab 3 | tikla X Y [cift|sag|orta] | kaydir -5 [X Y]
         bekle durul [3s] | bekle 500ms | bekle var "Ad" [10s] | bekle yok "Ad" [10s]
       Örnek: maestro-ajan adim "Ana PC" --surec notepad 'yaz "Merhaba"' 'tus ctrl+s' 'yaz "Dosya adı" "not.txt"' 'bas "Kaydet"'
-  adim-onayli ...  aynı, ama "Gönder", "Sil", "Satın al" gibi düğmelere de basar (adı adımda yazılmalı).
+  adim-onayli ...  aynı, ama "Gönder", "Sil", "Satın al", "Onayla" gibi düğmelere de basar (adı adımda yazılmalı).
   Seçici: --surec S | --baslik B | --tutamac H; yoksa ön plandaki pencere.
 `
 

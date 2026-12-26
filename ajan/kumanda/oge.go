@@ -3,6 +3,7 @@ package kumanda
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -190,6 +191,10 @@ func adimDenetle(a protokol.Adim) *hata {
 	case protokol.AdimYaz:
 		if a.Oge <= 0 && a.Ad == "" && a.Metin == "" {
 			return gecersiz("yazılacak metin boş")
+		}
+		if a.Metin != "" { // alana yazma da klavyeye dusebilir: yazilamayan karakter bastan bulunur
+			_, h := klavyeDenetle(protokol.KlavyeArg{Islem: protokol.KlavyeYaz, Metin: a.Metin})
+			return h
 		}
 	case protokol.AdimTus:
 		_, h := klavyeDenetle(protokol.KlavyeArg{Islem: protokol.KlavyeTus, Tuslar: a.Tuslar, Tekrar: a.Tekrar})
@@ -697,6 +702,9 @@ func (k *Kumanda) surenBekle(ctx context.Context, d *dizi, p *protokol.PencereBi
 			return nil
 		}
 		if err := k.a.Uyu(ctx, surenAralik); err != nil {
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) { // basma basladi: yapilmis olabilir
+				err = oge.ErrYanitsiz
+			}
 			return hataCevir(err, protokol.HataIptal)
 		}
 	}

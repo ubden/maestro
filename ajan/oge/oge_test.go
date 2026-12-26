@@ -136,13 +136,18 @@ func TestRiskli(t *testing.T) {
 		"Kaydet": false, "Gönderilmiş Öğeler": false, "Silinmiş Öğeler": false, "Ödemeler": false, "Paylaşılanlar": false, "Sonraki": false, "": false,
 		"Öde 1.250 TL": true, "Sil 3 öge": true, "Pay $49": true, "Send message": true, "Gönder \u202a(Ctrl-Enter)\u202c": true, "Sil\tDel": true,
 		"Onayla ve öde": true, "Şimdi satın al": true, "Kaldır": true, "Format": true, "Filtreyi kaldır": false, "Format Painter": false, "Reset zoom": false,
+		"Submit": true, "Submit order": true, "Onayla": true, "ONAYLA": true, "İşlemi onayla": true, "Onaylıyorum": true, "Confirm": true, "Confirm payment": true, "Approve": true,
+		"Kabul et": true, "Tümünü kabul et": true, "Accept": true, "Accept all": true, "İmzala": true, "E-imzala": true, "Sign": true, "Sign document": true,
+		"Abone ol": true, "Subscribe": true, "Remove": true, "Purchase": true,
+		"Onaylananlar": false, "Onay geçmişi": false, "Submitted": false, "Confirmation": false, "Kabul": false, "Sign in": false, "Sign out": false, "Remove filter": false,
+		"Abonelikler": false, "Subscriptions": false, "Purchase history": false, "İmzalar": false, "Tamam": false, "OK": false,
 		"Payment": false, "Posta": false, "Silme geçmişi": false,
 	} {
 		if v, _ := Riskli(Ham{Ad: ad}); v != b {
 			t.Errorf("%q: %v", ad, v)
 		}
 	}
-	for kimlik, b := range map[string]bool{"send": true, "btnSendMail": true, "send_button": true, "SendButton": true, "btnKaydet": false, "resend": false, "": false} {
+	for kimlik, b := range map[string]bool{"send": true, "btnSendMail": true, "send_button": true, "SendButton": true, "btnKaydet": false, "btnSubmit": true, "confirmButton": true, "resend": false, "": false} {
 		if v, _ := Riskli(Ham{Otomasyon: kimlik}); v != b {
 			t.Errorf("kimlik %q: %v", kimlik, v)
 		}

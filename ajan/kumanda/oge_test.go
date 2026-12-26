@@ -1,6 +1,7 @@
 package kumanda
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -431,5 +432,33 @@ func TestAdimlarTikAltindaRiskli(t *testing.T) {
 	sn.s.OgeListesi[defter][1].Bolge.Sol = 310
 	if r, _ := sn.adimlar(a); r.kod != 0 || len(sn.kayitlar("fare bas")) != 1 {
 		t.Fatalf("altında değil: %+v %v", r, sn.s.Kayitlar())
+	}
+}
+
+// Bozuk adim varsa dizi hic baslamaz: yazilamayan karakter de bastan bulunur.
+func TestAdimlarYazilamayanMetin(t *testing.T) {
+	for _, yaz := range []protokol.Adim{{Is: protokol.AdimYaz, Metin: "a\x07b"}, {Is: protokol.AdimYaz, Ad: "Metin düzenleyici", Metin: "a\x1bb"}} {
+		sn := ogeli(t)
+		r, a := sn.adimlar(protokol.AdimlarArg{Adimlar: []protokol.Adim{{Is: protokol.AdimBas, Ad: "Kaydet"}, yaz}})
+		if r.hata != protokol.HataGecersizArg || len(a.Adimlar) != 0 || len(sn.s.Kayitlar()) != 0 {
+			t.Fatalf("%+v %+v %v", r, a, sn.s.Kayitlar())
+		}
+	}
+}
+
+// Dizinin suresi donmeyen basmada dolarsa sonuc "yapilmis olabilir"dir, sahibinin durdurmasi ise iptaldir.
+func TestSurenBekleSuresiDolunca(t *testing.T) {
+	sn := ogeli(t)
+	p := &sn.s.PencereListe[0]
+	for bekle, kod := range map[time.Duration]string{20 * time.Millisecond: protokol.HataUygYanitsz, time.Hour: protokol.HataIptal} {
+		ctx, kes := context.WithTimeout(context.Background(), bekle)
+		if bekle == time.Hour {
+			kes()
+		}
+		h := sn.k.surenBekle(ctx, &dizi{}, p, sn.s.PencereListe, make(chan error), &protokol.AdimSonucu{})
+		kes()
+		if h == nil || h.kod != kod {
+			t.Errorf("%v: %+v", bekle, h)
+		}
 	}
 }
