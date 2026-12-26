@@ -116,7 +116,7 @@ Maestro runs every day in its maintainers' own setup. The rows below say what ha
 
 ## Install
 
-**First time?** The [visual installation guide](belgeler/visual-guide.md) goes from an empty SD card to your first approval and your first connected computer, with pictures. The steps below are the short version. We have tried a clean installation in a Debian 13 container and, with the published `v0.8.0` release, on Ubuntu 24.04 (amd64), but not yet on an empty Raspberry Pi: [what we tried and what we did not](belgeler/visual-guide.md#what-we-tried-and-what-we-did-not).
+**First time?** The [visual installation guide](belgeler/visual-guide.md) goes from an empty SD card to your first approval and your first connected computer, with pictures. The steps below are the short version. We have tried a clean installation in a Debian 13 container and, with the published `v0.8.0` release, on Ubuntu 24.04 (amd64, WSL), but not yet on an empty Raspberry Pi: [what we tried and what we did not](belgeler/visual-guide.md#what-we-tried-and-what-we-did-not).
 
 ### What you need
 

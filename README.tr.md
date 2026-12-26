@@ -116,7 +116,7 @@ Maestro, geliştirenlerin kendi kurulumunda her gün çalışıyor. Aşağıdaki
 
 ## Kurulum
 
-**İlk kez mi kuruyorsunuz?** [Görsel kurulum kılavuzu](belgeler/gorsel-kilavuz.md) boş SD karttan ilk onaya ve ilk bağlı bilgisayara kadar resimlerle anlatır. Aşağıdaki adımlar kısa yoldur. Temiz kurulumu Debian 13 kabında ve yayımlanan `v0.8.0` ile Ubuntu 24.04'te (amd64) denedik, boş bir Raspberry Pi'de henüz denemedik: [neyi denedik, neyi denemedik](belgeler/gorsel-kilavuz.md#neyi-denedik-neyi-denemedik).
+**İlk kez mi kuruyorsunuz?** [Görsel kurulum kılavuzu](belgeler/gorsel-kilavuz.md) boş SD karttan ilk onaya ve ilk bağlı bilgisayara kadar resimlerle anlatır. Aşağıdaki adımlar kısa yoldur. Temiz kurulumu Debian 13 kabında ve yayımlanan `v0.8.0` ile Ubuntu 24.04'te (amd64, WSL) denedik, boş bir Raspberry Pi'de henüz denemedik: [neyi denedik, neyi denemedik](belgeler/gorsel-kilavuz.md#neyi-denedik-neyi-denemedik).
 
 ### Gerekenler
 

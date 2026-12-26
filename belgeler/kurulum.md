@@ -149,7 +149,7 @@ Kendi çatalınızdan kurmak için depo adresini ve imza kipini `/etc/maestro/gu
 |---|---|
 | `kur.sh: kullanıcı oturumu yok` | `su` ya da `sudo -u` ile girmişsiniz. Doğrudan o kullanıcıyla, örneğin SSH ile girin |
 | `imzacılar dosyası yok … Hiçbir şey çekilmedi, kurulmadı` | Klonda imza anahtarı yok. `git -C ~/maestro-kaynak pull` ile yenileyip `kur.sh`'yi yeniden çalıştırın |
-| `geçerli imzalı etiket yok; hiçbir şey kurulmadı` | Depoda henüz imzalı sürüm yok; ilk sürümü bekleyin |
+| `geçerli imzalı etiket yok; hiçbir şey kurulmadı` | Güncelleyici, Pi'nizin güvendiği bir anahtarla imzalanmış etiket bulamadı. Kendi çatalınızı izliyorsanız etiketi sizin imzalamanız gerekir: [Çatallar](guncelleme.md#çatallar) |
 | `kur.sh: sürüm özetleri alınamadı` | Yayımlanmış sürüm yok ya da GitHub'a ulaşılamıyor. Merkezi kaynaktan derleyip `--merkez-ikili` ile verin |
 | `kur.sh: venv kurulamadı` | `sudo apt install python3-venv` |
 | `kur.sh: sürümde linux/… merkezi yok` | Sürüm o mimariyi içermiyor. Kaynaktan derleyip `--merkez-ikili` ile verin |
