@@ -1,4 +1,4 @@
-"""Göstererek öğretme (Otonom Aşama 3, 2026-12-11): Ana PC'de sahibinin Chrome'unda alınan Playwright kaydını (playwright-cli
+"""Göstererek öğretme (2026-12-11): Ana PC'de sahibinin Chrome'unda alınan Playwright kaydını (playwright-cli
 recording-stop çıktısı) tekrar edilebilir, parametreli ve kapılı bir betiğe çevirir. Saf işlevler (sınanır: test_ogretme.py);
 komut satırı bin/maestro-ogren.
 

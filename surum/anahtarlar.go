@@ -28,8 +28,8 @@ import (
 // gelistirme surumudur: kendini yalniz geri dongudeki merkezden gunceller
 // (GelistirmeAnahtari'nin ozel yarisi depodadir, onunla herkes imzalayabilir).
 const (
-	BirincilAcikAnahtar = "RQHtKKaK3OOV8OfqnzOa+c6zbNg3r6Codi7xMDxOlgQ="
-	YedekAcikAnahtar    = "u3C6Kt0gk3vncTmT0iCTbw13OM+m68KMiHFtbBJzYMQ="
+	BirincilAcikAnahtar = "u3C6Kt0gk3vncTmT0iCTbw13OM+m68KMiHFtbBJzYMQ="
+	YedekAcikAnahtar    = "iTl9SLVc2gMVZoBzZ3758dTg4aDefe2KJOoP0mi7vxs="
 )
 
 // Anahtar adlari.

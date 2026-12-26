@@ -926,7 +926,7 @@ def mikrofon_istegi(deger):
 # {masa, dinleme, el}) ve merkez + panel tarafından zorlanır; ajana güvenilmez. Panel izni merkezin ajan listesinin
 # (GET /yerel/ajanlar) satırından okur. Satırda alan yoksa (eski merkez) ya da ajan listede yoksa "hepsi açık" sayılır:
 # birincil kapı merkezdir (izin kapalı ajana bilet vermez, biletleri ve masa bağlantılarını keser); panel ikinci kapıdır.
-# 2026-12-11 (Otonom Aşama 3, göstererek öğretme): "ogretme" = Maestro bu cihazda sahibinin tarayıcıda gösterdiği işi
+# 2026-12-11 (göstererek öğretme): "ogretme" = Maestro bu cihazda sahibinin tarayıcıda gösterdiği işi
 # kaydedebilir mi. Varsayılan KAPALI (eski merkezde de kapalı sayılır); kapıyı merkez tutar (403 ogretme_kapali).
 IZIN_ADLARI = ("masa", "dinleme", "el", "ogretme")
 VARSAYILAN_IZIN = {"masa": True, "dinleme": True, "el": True, "ogretme": False}

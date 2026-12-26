@@ -1,4 +1,4 @@
-// Paket tarayici, Otonom Asama 3'un (gostererek ogretme) ajan tarafidir:
+// Paket tarayici, gostererek ogretmenin ajan tarafidir:
 // sahibinin Chrome'unda gosterdigi isi playwright-cli ile kaydeder
 // (recording-start/stop) ve Pi'nin isledigi betigi ayni Chrome'da tekrar
 // eder (run-code). Chrome'a "Playwright Extension" uzerinden baglanilir

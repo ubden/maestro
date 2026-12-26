@@ -60,7 +60,7 @@ func GerekenYetenek(tur string) string {
 		return YetenekTv
 	case TurBildirim: // Asama 13.8
 		return YetenekBildirim
-	case TurTarayici: // Otonom Asama 3 (gostererek ogretme)
+	case TurTarayici: // gostererek ogretme
 		return YetenekTarayici
 	}
 	return ""
@@ -782,7 +782,7 @@ func KullanimOzeti(tur string, arg json.RawMessage) (ozet string, gizli bool) {
 			return bozuk, false
 		}
 		return fmt.Sprintf("bildirim: %d karakter", utf8.RuneCountInString(a.Metin)), false
-	case TurTarayici: // Otonom Asama 3
+	case TurTarayici: // gostererek ogretme
 		return TarayiciOzeti(arg)
 	}
 	return tur, false
