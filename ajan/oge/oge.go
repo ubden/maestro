@@ -481,8 +481,9 @@ func AdTam(h Ham, ad string) bool {
 	return a != "" && (k == a || strings.HasPrefix(k, a+" (") || strings.HasPrefix(k, a+"("))
 }
 
-// riskliKokler, basildiginda disariya ileti gonderen, para harcayan ya da
-// geri alinamaz sekilde silen dugmelerin sozleridir (Katla'dan gecmis). tam:
+// riskliKokler, basildiginda disariya ileti gonderen, para harcayan,
+// onaylayan, kabul eden, imzalayan ya da geri alinamaz sekilde silen
+// dugmelerin sozleridir (Katla'dan gecmis). tam:
 // baska anlami da sik olan soz, yalniz adin tamamiysa ("Kaldır" evet,
 // "Filtreyi kaldır" hayir); otekiler adin basinda ya da sonunda da aranir
 // ("Öde 1.250 TL", "Onayla ve öde").
