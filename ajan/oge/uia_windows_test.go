@@ -52,8 +52,6 @@ var (
 	})
 )
 
-var ekCocuk int
-
 type deneme struct{ ana, ad, parola, dugme, onay uintptr }
 
 func u16(s string) uintptr { p, _ := windows.UTF16PtrFromString(s); return uintptr(unsafe.Pointer(p)) }
@@ -88,9 +86,6 @@ func denemePenceresi(t *testing.T) deneme {
 		d.parola = cocuk("EDIT", "cok-gizli-deger", 0x00800000|0x20 /* ES_PASSWORD */, 86, 103)
 		d.dugme = cocuk("BUTTON", "Kaydet", 0, 118, 101)
 		d.onay = cocuk("BUTTON", "Hatırla", 3 /* BS_AUTOCHECKBOX */, 148, 104)
-		for i := 0; i < ekCocuk; i++ {
-			cocuk("BUTTON", "Düğme", 0, uintptr(180+i), uintptr(200+i))
-		}
 		pShowWindow.Call(d.ana, 8 /* SW_SHOWNA */)
 		hazir <- d
 		var m [64]byte

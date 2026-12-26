@@ -1,6 +1,6 @@
 ---
 name: ekran
-description: Patronun Windows bilgisayarının ekranını görme ve fare/klavye ile kullanma. Patron "PC'nin ekranına bak", "ekranda ne var", "şu pencereyi öne getir / küçült / öbür monitöre al", "Not Defteri'ni aç ve şunu yaz", "şu düğmeye tıkla", "şu formu doldur", "şu programda şunu yap", "sesi kıs", "müziği durdur", "masaüstünü göster", "panoya şunu koy" dediğinde kullan.
+description: Patronun Windows bilgisayarının ekranını görme ve fare/klavye ile kullanma. Patron "PC'nin ekranına bak", "ekranda ne var", "şu pencereyi öne getir / küçült / öbür monitöre al", "Not Defteri'ni aç ve şunu yaz", "şu düğmeye tıkla", "şu formu doldur", "sesi kıs", "müziği durdur", "masaüstünü göster", "panoya şunu koy" dediğinde kullan.
 ---
 
 # Ekran ve girdi: Windows bilgisayarını görmek ve kullanmak
