@@ -139,7 +139,7 @@ Both services must be `active (running)`. The second command prints `{"ok":true,
 | Message | What to do |
 |---|---|
 | `imzacılar dosyası yok … Hiçbir şey çekilmedi, kurulmadı` ("no signers file, nothing installed") | Your clone is old and has no signing key. Refresh it with `git -C ~/maestro-kaynak pull` and try again |
-| `geçerli imzalı etiket yok; hiçbir şey kurulmadı` ("no valid signed tag, nothing installed") | The repository has no signed release yet; wait for the first one |
+| `geçerli imzalı etiket yok; hiçbir şey kurulmadı` ("no valid signed tag, nothing installed") | The updater found no tag signed with a key your Pi trusts. If you follow your own fork, you have to sign the tag yourself: [Forks](guncelleme.md#çatallar) (Turkish) |
 | `kur.sh: sürüm özetleri alınamadı` ("could not get the release checksums") | There is no published release, or GitHub cannot be reached. You can [build the hub from source](kurulum.md#kaynaktan-derleme-ve-çatal) (Turkish) |
 | `bu klon ~/maestro klasöründe` ("this clone is in ~/maestro") | That folder is the assistant's workspace: `mv ~/maestro ~/maestro-kaynak` |
 | Any other message | [Troubleshooting table](kurulum.md#sorun-giderme) (Turkish) |

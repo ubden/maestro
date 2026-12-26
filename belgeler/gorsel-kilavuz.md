@@ -129,7 +129,7 @@ curl -s http://127.0.0.1:8085/pwa/ajan/saglik
 | Yazan | Yapılacak |
 |---|---|
 | `imzacılar dosyası yok … Hiçbir şey çekilmedi, kurulmadı` | Klonunuz eski, imza anahtarı yok. `git -C ~/maestro-kaynak pull` ile yenileyip yeniden deneyin |
-| `geçerli imzalı etiket yok; hiçbir şey kurulmadı` | Depoda henüz imzalı sürüm yok; ilk sürümü bekleyin |
+| `geçerli imzalı etiket yok; hiçbir şey kurulmadı` | Güncelleyici, Pi'nizin güvendiği bir anahtarla imzalanmış etiket bulamadı. Kendi çatalınızı izliyorsanız etiketi sizin imzalamanız gerekir: [Çatallar](guncelleme.md#çatallar) |
 | `kur.sh: sürüm özetleri alınamadı` | Yayımlanmış sürüm yok ya da GitHub'a ulaşılamıyor. Merkezi [kaynaktan derleyebilirsiniz](kurulum.md#kaynaktan-derleme-ve-çatal) |
 | `bu klon ~/maestro klasöründe` | Orası asistanın çalışma alanıdır: `mv ~/maestro ~/maestro-kaynak` |
 | Başka bir ileti | [Sorun giderme tablosu](kurulum.md#sorun-giderme) |
