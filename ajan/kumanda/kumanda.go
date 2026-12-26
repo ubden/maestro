@@ -31,6 +31,7 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"math/rand/v2"
 	"net/http"
 	"strings"
 	"sync"
@@ -39,6 +40,7 @@ import (
 	"github.com/ubden/maestro/ajan/ekran"
 	"github.com/ubden/maestro/ajan/fare"
 	"github.com/ubden/maestro/ajan/klavye"
+	"github.com/ubden/maestro/ajan/oge"
 	"github.com/ubden/maestro/aktarim"
 	"github.com/ubden/maestro/protokol"
 )
@@ -102,6 +104,12 @@ type Arka interface {
 	EkranKapat() error
 	Parlaklik(deger *int) (int, error)
 	UygulamaAc(hedef, arg string) (uint32, error)
+	// IzlemeKaresi, yalniz degisim olcmek icindir (disari cikmaz).
+	IzlemeKaresi(b protokol.Dikdortgen) (*ekran.Kare, error)
+	// Ogeler ve OgeYap (0.9.0), pencerenin ogelerini okur ve daha once
+	// okunmus ogeye is yaptirir (ajan/oge).
+	Ogeler(ctx context.Context, tutamac string) (oge.Okuma, error)
+	OgeYap(ctx context.Context, tutamac string, is oge.Is) (oge.Sonuc, error)
 }
 
 // Durum, tepside gosterilen kullanim durumudur.
@@ -109,7 +117,7 @@ type Durum struct {
 	// Kullaniyor, bir girdi gorevinin surdugunu soyler ("Maestro bu
 	// bilgisayari kullaniyor").
 	Kullaniyor bool
-	Tur        string // fare | klavye | kisayol | pencere
+	Tur        string // fare | klavye | kisayol | pencere | adimlar
 	Ozet       string // gizli metin icermez
 	SonGirdi   time.Time
 	SonEkran   time.Time
@@ -153,6 +161,7 @@ type Kumanda struct {
 	durum Durum
 	f     *fare.Fare
 	konak string // merkezin konagi (MerkezAyarla)
+	depo  *oge.Depo
 }
 
 // Yeni, kumandayi kurar.
@@ -171,7 +180,7 @@ func Yeni(a Ayar) *Kumanda {
 		tr.ResponseHeaderTimeout = 2 * time.Minute
 		a.HTTP = &http.Client{Transport: tr}
 	}
-	return &Kumanda{a: a, sem: make(chan struct{}, 1)}
+	return &Kumanda{a: a, sem: make(chan struct{}, 1), depo: oge.YeniDepo(1000 + rand.IntN(8000))}
 }
 
 func uyu(ctx context.Context, d time.Duration) error {
@@ -211,12 +220,14 @@ func (k *Kumanda) Gorevler() map[string]Yurutucu {
 		protokol.TurFare:           k.fareYurut,
 		protokol.TurKlavye:         k.klavyeYurut,
 		protokol.TurKisayol:        k.kisayolYurut,
+		protokol.TurOgeler:         k.ogelerYurut,
+		protokol.TurAdimlar:        k.adimlarYurut,
 	}
 }
 
 // Yetenekler, bu kumandanin bildirdigi yeteneklerdir.
 func Yetenekler() []string {
-	return []string{protokol.YetenekEkran, protokol.YetenekPencere, protokol.YetenekGirdi, protokol.YetenekKisayol}
+	return []string{protokol.YetenekEkran, protokol.YetenekPencere, protokol.YetenekGirdi, protokol.YetenekKisayol, protokol.YetenekOge}
 }
 
 // Kapat, basili birakilmis fare dugmesini birakir.
@@ -278,6 +289,16 @@ func hataCevir(err error, yedek string) *hata {
 		return hataYap(protokol.HataOturumKilitli, "%v", err)
 	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
 		return hataYap(protokol.HataIptal, "görev kesildi")
+	case errors.Is(err, oge.ErrYok), errors.Is(err, oge.ErrDegisti):
+		return hataYap(protokol.HataOgeYok, "%v; ögeleri yeniden okuyun", err)
+	case errors.Is(err, oge.ErrKapali), errors.Is(err, oge.ErrIslemYok):
+		return hataYap(protokol.HataOgeIslem, "%v", err)
+	case errors.Is(err, oge.ErrParola):
+		return hataYap(protokol.HataOgeParola, "%v", err)
+	case errors.Is(err, oge.ErrYanitsiz):
+		return hataYap(protokol.HataUygYanitsz, "%v; yinelemeden önce ögeleri yeniden okuyun", err)
+	case errors.Is(err, oge.ErrDesteklenmiyor):
+		return hataYap(protokol.HataDesteklenmiyor, "%v", err)
 	case errors.Is(err, klavye.ErrYasak):
 		return hataYap(protokol.HataYasakKisayol, "%v", err)
 	case errors.Is(err, klavye.ErrSinir):
@@ -755,21 +776,28 @@ func (k *Kumanda) fareYurut(ctx context.Context, ham json.RawMessage, cikti func
 		return bitir(cikti, nil, h)
 	}
 	defer birakKilit()
+	s, h := k.fareCalistir(ctx, a, dugme, sayi, ozet)
+	return bitir(cikti, s, h)
+}
+
+// fareCalistir, denetlenmis fare isini girdi kilidi tutulurken yapar (fare
+// gorevi ve adimlar dizisi ortak).
+func (k *Kumanda) fareCalistir(ctx context.Context, a protokol.FareArg, dugme fare.Dugme, sayi int, ozet string) (protokol.FareSonuc, *hata) {
+	s := protokol.FareSonuc{Islem: a.Islem}
 	iz, h := k.izle(a.KullaniciGirdisi, a.Islem == protokol.FareSurukle)
 	if h != nil {
-		return bitir(cikti, nil, h)
+		return s, h
 	}
 	defer iz.durdur()
 	f, err := k.fareAl()
 	if err != nil {
-		return bitir(cikti, nil, hataCevir(err, protokol.HataIcHata))
+		return s, hataCevir(err, protokol.HataIcHata)
 	}
 	f.AnaAnahtar(true, "yeni görev") // gercek imlec konumu yeniden okunur
 	mon, _, _ := k.a.Arka.Monitorler()
-	s := protokol.FareSonuc{Islem: a.Islem}
 	if _, h := k.onPlanDenetle(mon); h != nil { // 0.7.11: Maestro'nun onay yuzeyi on plandayken fare yok
 		k.gunluk("fare: %s → %s", ozet, hataMetni(h))
-		return bitir(cikti, s, h)
+		return s, h
 	}
 	once := f.Durum().Sayac.Girdi()
 	hh := k.fareIslem(ctx, f, a, dugme, sayi, iz, mon, &s)
@@ -788,7 +816,7 @@ func (k *Kumanda) fareYurut(ctx context.Context, ham json.RawMessage, cikti func
 		hh.sonuc = s
 	}
 	k.gunluk("fare: %s → %s", ozet, hataMetni(hh))
-	return bitir(cikti, s, hh)
+	return s, hh
 }
 
 func abs(x int) int {
@@ -985,33 +1013,9 @@ func (k *Kumanda) klavyeYurut(ctx context.Context, ham json.RawMessage, cikti fu
 	if h := argCoz(ham, &a); h != nil {
 		return bitir(cikti, nil, h)
 	}
-	s := protokol.KlavyeSonuc{Islem: a.Islem}
-	var akor klavye.Akor
-	switch a.Islem {
-	case protokol.KlavyeYaz:
-		if a.Metin == "" {
-			return bitir(cikti, nil, hataYap(protokol.HataGecersizArg, "yazılacak metin boş"))
-		}
-		if _, err := klavye.MetinOlaylari(a.Metin); err != nil {
-			return bitir(cikti, nil, hataCevir(err, protokol.HataGecersizArg))
-		}
-		if a.GecikmeMs < 0 || time.Duration(a.GecikmeMs)*time.Millisecond > klavye.EnCokGecikme {
-			return bitir(cikti, nil, hataYap(protokol.HataSinirAsildi, "gecikme 0-%d ms olmalı", klavye.EnCokGecikme.Milliseconds()))
-		}
-	case protokol.KlavyeTus:
-		var err error
-		if akor, err = klavye.AkorCoz(a.Tuslar); err != nil {
-			return bitir(cikti, nil, hataCevir(err, protokol.HataGecersizArg))
-		}
-		if y, neden := klavye.YasakMi(akor); y {
-			return bitir(cikti, nil, hataYap(protokol.HataYasakKisayol, "%s", neden))
-		}
-		if a.Tekrar < 0 || a.Tekrar > klavye.EnCokTekrar {
-			return bitir(cikti, nil, hataYap(protokol.HataSinirAsildi, "tekrar 1-%d olmalı", klavye.EnCokTekrar))
-		}
-		s.Tuslar = akor.Adlar()
-	default:
-		return bitir(cikti, nil, hataYap(protokol.HataGecersizArg, "bilinmeyen klavye işlemi: %q (yaz, tus)", a.Islem))
+	akor, h := klavyeDenetle(a)
+	if h != nil {
+		return bitir(cikti, nil, h)
 	}
 	if h := k.oturumDenetle(); h != nil {
 		return bitir(cikti, nil, h)
@@ -1022,31 +1026,73 @@ func (k *Kumanda) klavyeYurut(ctx context.Context, ham json.RawMessage, cikti fu
 		return bitir(cikti, nil, h)
 	}
 	defer birakKilit()
+	s, h := k.klavyeCalistir(ctx, a, akor, ozet)
+	return bitir(cikti, s, h)
+}
+
+// klavyeDenetle, klavye argumanini denetler; tus isinde akoru cozer.
+func klavyeDenetle(a protokol.KlavyeArg) (klavye.Akor, *hata) {
+	var akor klavye.Akor
+	switch a.Islem {
+	case protokol.KlavyeYaz:
+		if a.Metin == "" {
+			return nil, hataYap(protokol.HataGecersizArg, "yazılacak metin boş")
+		}
+		if _, err := klavye.MetinOlaylari(a.Metin); err != nil {
+			return nil, hataCevir(err, protokol.HataGecersizArg)
+		}
+		if a.GecikmeMs < 0 || time.Duration(a.GecikmeMs)*time.Millisecond > klavye.EnCokGecikme {
+			return nil, hataYap(protokol.HataSinirAsildi, "gecikme 0-%d ms olmalı", klavye.EnCokGecikme.Milliseconds())
+		}
+	case protokol.KlavyeTus:
+		var err error
+		if akor, err = klavye.AkorCoz(a.Tuslar); err != nil {
+			return nil, hataCevir(err, protokol.HataGecersizArg)
+		}
+		if y, neden := klavye.YasakMi(akor); y {
+			return nil, hataYap(protokol.HataYasakKisayol, "%s", neden)
+		}
+		if a.Tekrar < 0 || a.Tekrar > klavye.EnCokTekrar {
+			return nil, hataYap(protokol.HataSinirAsildi, "tekrar 1-%d olmalı", klavye.EnCokTekrar)
+		}
+	default:
+		return nil, hataYap(protokol.HataGecersizArg, "bilinmeyen klavye işlemi: %q (yaz, tus)", a.Islem)
+	}
+	return akor, nil
+}
+
+// klavyeCalistir, denetlenmis klavye isini girdi kilidi tutulurken yapar
+// (klavye gorevi ve adimlar dizisi ortak).
+func (k *Kumanda) klavyeCalistir(ctx context.Context, a protokol.KlavyeArg, akor klavye.Akor, ozet string) (protokol.KlavyeSonuc, *hata) {
+	s := protokol.KlavyeSonuc{Islem: a.Islem}
+	if a.Islem == protokol.KlavyeTus {
+		s.Tuslar = akor.Adlar()
+	}
 	bas := k.a.Simdi()
 	mon, _, _ := k.a.Arka.Monitorler()
 	on, hk := k.onPlanDenetle(mon)
 	s.Pencere = on
 	if hk != nil { // 0.7.11: Maestro'nun onay yuzeyine tus gitmez (Enter ile onay olmasin)
 		k.gunluk("klavye: %s → %s", ozet, hataMetni(hk))
-		return bitir(cikti, s, hk)
+		return s, hk
 	}
 	if on != nil && on.Yukseltilmis {
-		return bitir(cikti, s, hataYap(protokol.HataYukseltilmis, "ön plandaki pencere yükseltilmiş (yönetici) bir sürecin (%s); Windows klavye girdisini engeller", on.Surec))
+		return s, hataYap(protokol.HataYukseltilmis, "ön plandaki pencere yükseltilmiş (yönetici) bir sürecin (%s); Windows klavye girdisini engeller", on.Surec)
 	}
 	surucu := k.a.Arka.KlavyeSurucu()
 	birakilan, hh := k.degistiricileriDenetle(ctx, surucu, a.TakilanlariBirak)
 	s.Birakilan = birakilan
 	if hh != nil {
-		return bitir(cikti, s, hh)
+		return s, hh
 	}
 	iz, hh := k.izle(a.KullaniciGirdisi, a.Islem == protokol.KlavyeYaz)
 	if hh != nil {
-		return bitir(cikti, s, hh)
+		return s, hh
 	}
 	defer iz.durdur()
 	kl, err := klavye.Yeni(klavye.Ayar{Surucu: surucu, Bekle: k.a.Uyu})
 	if err != nil {
-		return bitir(cikti, s, hataCevir(err, protokol.HataIcHata))
+		return s, hataCevir(err, protokol.HataIcHata)
 	}
 	defer kl.Kapat()
 	odak := ""
@@ -1108,7 +1154,7 @@ func (k *Kumanda) klavyeYurut(ctx context.Context, ham json.RawMessage, cikti fu
 		hh2 = hataCevir(err, protokol.HataIcHata)
 	}
 	k.gunluk("klavye: %s → %s", ozet, hataMetni(hh2))
-	return bitir(cikti, s, hh2)
+	return s, hh2
 }
 
 var (

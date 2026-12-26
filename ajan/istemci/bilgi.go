@@ -37,7 +37,7 @@ func (i *Istemci) OturumYetenekleri() []string {
 	}
 	var l []string
 	gorulen := map[string]bool{}
-	for _, tur := range []string{protokol.TurEkranGoruntusu, protokol.TurPencereler, protokol.TurPencere, protokol.TurFare, protokol.TurKlavye, protokol.TurKisayol, protokol.TurBildirim, protokol.TurTarayici} {
+	for _, tur := range []string{protokol.TurEkranGoruntusu, protokol.TurPencereler, protokol.TurPencere, protokol.TurFare, protokol.TurKlavye, protokol.TurKisayol, protokol.TurBildirim, protokol.TurTarayici, protokol.TurOgeler, protokol.TurAdimlar} {
 		if y, var_ := i.ayar.OturumGorevleri[tur]; !var_ || y == nil {
 			continue
 		}

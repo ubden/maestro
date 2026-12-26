@@ -187,7 +187,7 @@ class Izinler(unittest.TestCase):
         allow = self.p["allow"]
         self.assertEqual([s for s in allow if s.startswith("Bash(ps")],
                          ["Bash(ps aux)", "Bash(ps -ef)", "Bash(ps aux --sort=-%cpu)", "Bash(ps aux --sort=-%mem)"], "ortam gösteren ps biçimi yok")
-        for on_ek in ("WebFetch", "Bash(maestro-ajan fare", "Bash(maestro-ajan klavye", "Bash(maestro-tv-kamera goruntu", "Bash(maestro-tv-kamera canli",
+        for on_ek in ("WebFetch", "Bash(maestro-ajan fare", "Bash(maestro-ajan klavye", "Bash(maestro-ajan adim", "Bash(maestro-tv-kamera goruntu", "Bash(maestro-tv-kamera canli",
                       "Bash(maestro-tv-nobet ac", "Bash(maestro-tarayici ac", "Bash(maestro-tarayici oku", "Bash(maestro-ayar yaz",
                       "Bash(maestro-ayar varsayilana-don", "Bash(maestro-ayar:"):
             self.assertEqual([s for s in allow if s.startswith(on_ek)], [], on_ek)

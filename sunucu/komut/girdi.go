@@ -193,6 +193,12 @@ func asama9Kodu(b *protokol.Bitti) (int, error, bool) {
 		protokol.HataKabukPenceresi:  {CikisPencereYok, "masaüstü ya da görev çubuğu bu işleme açık değil"},
 		protokol.HataGirdiMesgul:     {CikisMesgul, "bu oturumda başka bir fare/klavye görevi sürüyor"},
 		protokol.HataKorunanPencere:  {CikisKorunanPencere, "hedef Maestro'nun kendi onay yüzeyi (masa penceresi ya da konsol sekmesi); fare ve klavye oraya girdi vermez"},
+		protokol.HataOgeYok:          {CikisOgeYok, "öge yok, değişti ya da beklenen görünmedi; ögeleri yeniden okuyun"},
+		protokol.HataCokOge:          {CikisCokOge, "ada birden çok öge uydu; numarasıyla (#N) seçin"},
+		protokol.HataOgeIslem:        {CikisOgeIslem, "öge etkin değil ya da bu işi desteklemiyor"},
+		protokol.HataOgeParola:       {CikisOgeIslem, "parola alanına ögeyle yazılmaz; parolayı sahibi girer"},
+		protokol.HataOnayGerek:       {CikisOnayGerek, "bu düğme gönderir, para harcar ya da siler: adim-onayli ile, adını yazarak (sahibine sorulur)"},
+		protokol.HataUygYanitsz:      {CikisUygYanitsz, "uygulama yanıt vermedi; iş yapılmış olabilir, yinelemeden önce ögeleri okuyun"},
 	}
 	if v, var_ := ileti[b.Hata]; var_ {
 		return 0, hataYap(v.kod, "%s", v.ileti), true

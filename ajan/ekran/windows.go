@@ -177,6 +177,20 @@ type simgeBilgisi struct {
 // Yakala, sanal masaustunun b bolgesini yakalar (imlec verilirse imleci de
 // cizer). Imlecin sanal px konumu okunabildiyse doner.
 func Yakala(b protokol.Dikdortgen, imlec bool) (*Kare, *protokol.Nokta, error) {
+	// Bindirme: el hologrami Maestro'nun goruntusunde cikmasin (kanca.go).
+	geriAl := yakalamaOncesi()
+	defer geriAl()
+	return yakala(b, imlec)
+}
+
+// IzlemeKaresi, yalniz degisim olcmek icin alinan karedir: imlecsizdir,
+// yakalama kancasini cagirmaz ve ajandan disari hic cikmaz.
+func IzlemeKaresi(b protokol.Dikdortgen) (*Kare, error) {
+	k, _, err := yakala(b, false)
+	return k, err
+}
+
+func yakala(b protokol.Dikdortgen, imlec bool) (*Kare, *protokol.Nokta, error) {
 	if b.Bos() || b.Genislik > EnBuyukKenar || b.Yukseklik > EnBuyukKenar {
 		return nil, nil, fmt.Errorf("geçersiz bölge %v", b)
 	}
@@ -185,9 +199,6 @@ func Yakala(b protokol.Dikdortgen, imlec bool) (*Kare, *protokol.Nokta, error) {
 		konum *protokol.Nokta
 		err   error
 	)
-	// Bindirme: el hologrami Maestro'nun goruntusunde cikmasin (kanca.go).
-	geriAl := yakalamaOncesi()
-	defer geriAl()
 	PMv2(func() {
 		ekran, _, _ := pGetDC.Call(0)
 		if ekran == 0 {
@@ -424,6 +435,7 @@ func (o *pencereOkuyucu) oku(h uintptr) protokol.PencereBilgisi {
 		p.Monitor = MonitorBul(o.monitorler, gorunen)
 	}
 	sahip, _, _ := pGetWindow.Call(h, gwSahip)
+	p.Sahipli = sahip != 0
 	ex := exStil(h)
 	p.Uygulama = p.Baslik != "" && ex&wsExAracPenceresi == 0 && (sahip == 0 || ex&wsExUygulama != 0) &&
 		(ex&wsExEtkinlesmez == 0 || ex&wsExUygulama != 0) && !KabukPenceresi(p.Sinif)

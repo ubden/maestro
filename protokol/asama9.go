@@ -62,6 +62,8 @@ func GerekenYetenek(tur string) string {
 		return YetenekBildirim
 	case TurTarayici: // gostererek ogretme
 		return YetenekTarayici
+	case TurOgeler, TurAdimlar: // 0.9.0
+		return YetenekOge
 	}
 	return ""
 }
@@ -72,7 +74,7 @@ func GerekenYetenek(tur string) string {
 // oturum parcasinda calisir (tepsi balonu) ve ayni yoldan gider.
 func Asama9Turu(tur string) bool {
 	switch tur {
-	case TurEkranGoruntusu, TurPencereler, TurPencere, TurFare, TurKlavye, TurKisayol, TurBildirim, TurTarayici:
+	case TurEkranGoruntusu, TurPencereler, TurPencere, TurFare, TurKlavye, TurKisayol, TurBildirim, TurTarayici, TurOgeler, TurAdimlar:
 		return true
 	}
 	return false
@@ -81,7 +83,7 @@ func Asama9Turu(tur string) bool {
 // Asama9Yetenegi, adin bu asamanin yeteneklerinden biri oldugunu soyler.
 func Asama9Yetenegi(y string) bool {
 	switch y {
-	case YetenekEkran, YetenekPencere, YetenekGirdi, YetenekKisayol, YetenekBildirim, YetenekTarayici:
+	case YetenekEkran, YetenekPencere, YetenekGirdi, YetenekKisayol, YetenekBildirim, YetenekTarayici, YetenekOge:
 		return true
 	}
 	return false
@@ -192,6 +194,9 @@ type PencereBilgisi struct {
 	// Uygulama, pencerenin Alt+Tab'da ve gorev cubugunda gorunen bir
 	// uygulama penceresi oldugunu soyler (listeleme varsayilan olarak yalniz bunlari verir).
 	Uygulama bool `json:"uygulama,omitempty"`
+	// Sahipli, pencerenin baska bir pencereye bagli oldugunu soyler (iletisim
+	// kutusu, menu). Yalniz ajanin icinde kullanilir, disari yazilmaz.
+	Sahipli bool `json:"-"`
 }
 
 // KullaniciEtkinligi, gorev surerken sahibinin fare/klavye kullanimidir.
@@ -784,6 +789,22 @@ func KullanimOzeti(tur string, arg json.RawMessage) (ozet string, gizli bool) {
 		return fmt.Sprintf("bildirim: %d karakter", utf8.RuneCountInString(a.Metin)), false
 	case TurTarayici: // gostererek ogretme
 		return TarayiciOzeti(arg)
+	case TurOgeler:
+		var a OgelerArg
+		if !coz(&a) {
+			return bozuk, false
+		}
+		s := "ögeler " + seciciOzeti(a.PencereSecici)
+		if a.Ara != "" {
+			s += " ~" + kisalt(a.Ara, 40)
+		}
+		return s, false
+	case TurAdimlar:
+		var a AdimlarArg
+		if !coz(&a) {
+			return bozuk, false
+		}
+		return adimlarOzeti(a)
 	}
 	return tur, false
 }
@@ -841,6 +862,8 @@ func GizliAlanlariKaldir(tur string, ham json.RawMessage) (json.RawMessage, bool
 		}
 	case TurTv: // Asama 10: televizyonun ekran goruntusu (sonuc.ekran.veri)
 		degisti = tvGizliKaldir(m)
+	case TurOgeler, TurAdimlar:
+		degisti = ogeGizliKaldir(tur, m)
 	}
 	if !degisti {
 		return ham, false

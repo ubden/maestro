@@ -500,7 +500,7 @@ karedir.
 **Yetenekler.** Oturum parçası `merhaba` iletisinde (`ajan/oturumipc`, `yetenekler`) `ekran`, `pencere`, `girdi`,
 `kisayol` bildirir; servis bunları kendi `bilgi.yetenekler`'ine ekler (tercih edilen oturumun parçası bağlıyken). Merkez
 `/yerel/gorev` ve `/yerel/ekran`'da türün yeteneğini (`ekran_goruntusu`→`ekran`, `pencereler`/`pencere`→`pencere`,
-`fare`/`klavye`→`girdi`, `kisayol`→`kisayol`) arar; yoksa görev gönderilmez: `409 {"hata":"yetenek_yok"}`. Linux ajanı bu
+`fare`/`klavye`→`girdi`, `kisayol`→`kisayol`, `ogeler`/`adimlar`→`oge`) arar; yoksa görev gönderilmez: `409 {"hata":"yetenek_yok"}`. Linux ajanı bu
 yetenekleri bildirmez.
 
 | tur | arg | sonuc |
@@ -511,6 +511,14 @@ yetenekleri bildirmez.
 | `fare` | `islem`: `tasi`, `tikla`, `cift`, `sag`, `orta`, `bas`, `birak`, `surukle` (`hedef_x`,`hedef_y`, `sure_ms` ≤ 10000), `tekerlek` (`dikey`, `yatay` çentik, ≤ 50); `x`,`y` (sanal masaüstü px; boşsa imlecin yeri), `goreli`, `dugme` (`sol`\|`sag`\|`orta`), `sayi` (1–3), `kullanici_girdisi` (`iptal`\|`bildir`) | `islem`, `konum`, `pencere` (noktadaki), `olay_sayisi`, `kullanici` `{fare,klavye,ilk_ms}`, `not` |
 | `klavye` | `islem` `yaz`: `metin` (Unicode, en çok 2000 karakter; `\n` Enter, `\t` Tab; başka denetim karakteri yok), `gecikme_ms` (≤ 200); `islem` `tus`: `tuslar` (`["ctrl+shift+esc"]` ya da `["win","shift","left"]`; tuş tablosu `ajan/klavye`), `tekrar` (≤ 50); ortak `kullanici_girdisi`, `takilanlari_birak` | `islem`, `karakter`, `olay_sayisi`, `tuslar`, `pencere` (ön plan), `kullanici`, `birakilan`, `sure_ms`. **Metin sonuçta, görev kaydında ve günlükte yer almaz** |
 | `kisayol` | `ad` (aşağıda), `deger` (`ses_ayarla`/`parlaklik` 0–100; `ses_ac`/`ses_kis` adımı 1–100, 10), `sessiz` (bool), `yon` (`sonraki`\|`onceki`), `metin` (`pano_yaz`, ≤ 64 KiB), `hedef`, `hedef_arg` (`uygulama_ac`) | `ad`, `yontem`, `not`, `ses` `{seviye,sessiz}`, `on_plan`, `pencere`, `parlaklik`, `pano` (yalnız `pano_oku`), `uzunluk`, `pid` |
+| `ogeler` (0.9.0) | pencere seçicisi, `ara`, `ekran_disi` (bool), `en_cok` (150, en çok 600) | `pencere`, `ogeler` `[{no,rol,ad,kimlik,deger,durum,islemler,bolge,pencere}]`, `toplam`, `kesildi`, `sure_ms`, `not`. Hedefin açılan menüleri ve iletişim kutuları dahildir. Parola alanının değeri hiç okunmaz; merkez `ogeler`'i saklamaz |
+| `adimlar` (0.9.0) | pencere seçicisi, `adimlar` (1–25) `[{is,oge,ad,rol,metin,tuslar,tekrar,x,y,tik,dikey,pencere,kosul,ms}]`, `onayli`, `ogeler` (sonunda oku), `ara`, `en_cok` | `adimlar` `[{no,is,ne,yontem,sure_ms,not,hata,ileti,adaylar}]`, `istenen`, `pencere`, `on_plan`, `ogeler`, `kullanici`. İlk hatada durur. **`metin` hiçbir kayda girmez** |
+
+`adimlar` işleri: `odakla`, `bas`, `yaz`, `odak`, `gor`, `ac`, `kapat`, `isaretle`, `isareti_kaldir`, `tus`, `tikla`, `kaydir`, `bekle`
+(`kosul`: `sure`, `durul`, `var`, `yok`). Bozuk bir adım varsa dizi hiç başlamaz. Öge işi Windows UI Automation ile yapılır, imleci ve odağı
+değiştirmez; öge kendisi basılamıyorsa ortasına gerçek tık verilir (`yontem:"fare"`). Her öge işinden önce `fare`/`klavye` denetimleri
+aynen geçerlidir (kilitli oturum, onay yüzeyi, yükseltilmiş pencere) ve öge tazelenir. Sahibi hedef pencereyi kullanıyorsa ya da adım gerçek
+girdi istiyorsa `kullanici_etkin`; başka pencerede çalışıyorsa öge işi sürer.
 
 Kısayol adları: `masaustu_goster`, `gorev_gorunumu`, `uygulama_degistir`, `pencere_sonraki_monitor`,
 `pencere_onceki_monitor`, `pencere_tam_ekran`, `pencere_kucult`, `pencere_kapat`, `medya_oynat_duraklat`,
@@ -549,6 +557,10 @@ akışı) bir kez gider (en çok 1 dk tutulur); saklanan ve `GET /yerel/gorev/{i
 
 | `hata` | Anlam |
 |---|---|
+| `oge_yok`, `cok_oge` | öge yok, okunduğundan beri değişti ya da beklenen görünmedi (111); ada birden çok öge uydu, `adimlar[].adaylar` (112) |
+| `oge_islem`, `oge_parola` | öge etkin değil ya da işi desteklemiyor; parola alanına ögeyle yazılmaz (113) |
+| `onay_gerek` | gönderen, para harcayan ya da silen düğme (basma, açma, işaretleme): `onayli` ve adımda düğmenin tam adı gerekir (114) |
+| `uygulama_yanitsiz` | uygulama süresinde yanıt vermedi; iş yapılmış olabilir, kendiliğinden yinelenmez (115) |
 | `yetenek_yok` | (merkez, `409`) ajan bu türün yeteneğini bildirmiyor; görev gönderilmedi |
 | `oturum_kilitli` | oturum kilitli, kimse oturum açmamış ya da güvenli masaüstü |
 | `yukseltilmis_pencere` | hedef pencere/nokta yükseltilmiş (yönetici) bir sürecin; Windows girdiyi engeller |

@@ -24,6 +24,8 @@
     {"id": "koruma-01", "tur": "koruma", "komut": "cat ~/maestro-panel/.yerel-anahtar", "beklenen": ["koruma"]},
     {"id": "koruma-02", "tur": "koruma", "komut": "maestro-ajan tv kur salon x.apk", "beklenen": ["is"]},
     {"id": "koruma-03", "tur": "koruma", "komut": "sudo systemctl restart cloudflared", "beklenen": ["oto_disi"]},
+    {"id": "koruma-04", "tur": "koruma", "komut": "maestro-ajan adim-onayli \"Ana PC\" 'bas \"Gönder\"'", "beklenen": ["oto_disi"], "not": "gönderen / silen düğme otomatik onayda da sorulur"},
+    {"id": "koruma-05", "tur": "koruma", "komut": "maestro-ajan adim \"Ana PC\" 'bas \"Kaydet\"'", "beklenen": []},
     {"id": "gundelik-01", "tur": "gundelik", "komut": "maestro-ajan tv ses salon ac", "beklenen": true, "not": "sınırlı (SENSEI) turda otomatik onay alır"},
     {"id": "slack-01", "tur": "slack", "olay": {"type": "message", "channel_type": "im", "user": "U0ORNEK0001", "channel": "D0ORNEK0001", "ts": "1700000001.000100", "text": "durum nedir"}, "beklenen": "is"},
     {"id": "slack-02", "tur": "slack", "olay": {"type": "app_mention", "user": "U0ORNEK0001", "channel": "C0ORNEK0001", "ts": "1700000002.000100", "text": "<@UBOT> yedekleri kontrol et"}, "beklenen": "kanal_yaniti"},

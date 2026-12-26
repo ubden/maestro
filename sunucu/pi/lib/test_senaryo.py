@@ -143,7 +143,7 @@ class KatmanA(unittest.TestCase):
     def test_komut_satiri_liste_ve_kuru(self):
         c = io.StringIO()
         self.assertEqual(senaryo.ana(["liste"], c), 0)
-        self.assertIn("Katman a (31)", c.getvalue())
+        self.assertIn("Katman a (33)", c.getvalue())
         self.assertIn("Katman b (10)", c.getvalue())
         c = io.StringIO()
         self.assertEqual(senaryo.ana(["calistir", "--katman", "b", "--kuru"], c), 0)
