@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""maestro-ogren: göstererek öğretme (Otonom Aşama 3, 2026-12-11). Patron bir web işini Ana PC'deki kendi Chrome'unda BİR KEZ
+"""maestro-ogren: göstererek öğretme. Patron bir web işini Ana PC'deki kendi Chrome'unda BİR KEZ
 gösterir; ajan kaydeder (playwright-cli + Playwright Extension), ben kaydı parametreli ve onay kapılı betiğe çeviririm, sonra
 aynı Chrome'da (patronun oturumuyla, aynı cihazda; çerez cihazdan çıkmaz) tekrar ederim.
 
@@ -344,7 +344,7 @@ def kos(a, kuru):
 
 
 def ana(argv=None):
-    p = argparse.ArgumentParser(prog="maestro-ogren", description="Göstererek öğretme (Otonom Aşama 3)")
+    p = argparse.ArgumentParser(prog="maestro-ogren", description="Göstererek öğretme")
     alt = p.add_subparsers(dest="komut", required=True)
 
     def ajanli(x):
