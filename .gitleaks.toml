@@ -130,7 +130,7 @@ regexTarget = "match"
 paths = ['''(?:^|/)test_[^/]+\.(?:py|mjs)$''', '''\.test\.mjs$''', '''_test\.go$''']
 regexes = [
   '''(?i)(?:0?123456789|abcdef0?123|abcdefghij|sinama-belirte|Sifre99|gizli123)''',
-  '''\bproje(?:@prod)?/klasor/AD\b''',
+  '''(?:^|[^0-9A-Za-z_/.-])proje(?:@prod)?/klasor/AD(?:[\x60'"\s;]|\\[nr])?$''',
   '''AKIAABCDEF|eyJzdWIi|ghs_A1b2C3d''',
 ]
 

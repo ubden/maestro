@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""maestro-kalip: kayıtsız öğrenme (Aşama 3.1, 2026-12-11). Maestro'nun kendi tur geçmişinden tekrar eden işleri bulur,
+"""maestro-kalip: kayıtsız öğrenme (2026-12-11). Maestro'nun kendi tur geçmişinden tekrar eden işleri bulur,
 rutin ya da beceri adayı önerir. KENDİLİĞİNDEN KAYIT YOK: rutin taslağı yalnız önerilir; rutin dosyasını Maestro, sahibinin
 açık onayından sonra `rutinler` skill'indeki akışla yazar (kart çıkar). Beceri adayı `beceri-ocagi` skill'ine girdi olur.
 

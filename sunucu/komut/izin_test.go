@@ -89,7 +89,7 @@ func TestIzinKomutu(t *testing.T) {
 	if kod != 0 || !strings.Contains(out, "konuşma (masa) kapalı · dinleme (çift alkış) kapalı · el kontrolü (kamera) kapalı · göstererek öğretme (tarayıcı kaydı) kapalı — yalnız yönetilir") {
 		t.Fatalf("yeni ajan hepsi kapali gorunmeli: %d %s", kod, out)
 	}
-	// Otonom Asama 3: ogretme izni ayri acilir, digerlerine dokunmaz.
+	// Ogretme izni ayri acilir, digerlerine dokunmaz.
 	kod, out, _ = calis("izin", "ayşe", "ogretme", "acik")
 	if kod != 0 || !strings.Contains(out, "el kontrolü (kamera) kapalı · göstererek öğretme (tarayıcı kaydı) açık") {
 		t.Fatalf("ogretme acma: %d %s", kod, out)

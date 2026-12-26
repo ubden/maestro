@@ -1524,7 +1524,7 @@ def bayat_bakim():
 
 
 def kalip_bakim():
-    """Kayıtsız öğrenme (Aşama 3.1, 2026-12-11): tur günlüğünden tekrar eden araç dizileri → rutin / beceri ADAYI (kalip.py).
+    """Kayıtsız öğrenme (2026-12-11): tur günlüğünden tekrar eden araç dizileri → rutin / beceri ADAYI (kalip.py).
     Kendiliğinden kayıt yok; çıktı hafiza/bekleyen.md'de [gece-bakimi:kalip] satırı. Kapatmak: ops.env MAESTRO_KALIP=0."""
     if ayar.al("MAESTRO_KALIP", "1").strip().lower() in ("0", "hayir", "hayır", "false", "kapali", "kapalı"):
         print("kalıp taraması kapalı (MAESTRO_KALIP=0)")

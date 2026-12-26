@@ -30,7 +30,7 @@ type AjanIzinleri struct {
 	Dinleme bool `json:"dinleme"`
 	// El: kamerayla el kontrolu bu cihazda kullanilabilir mi.
 	El bool `json:"el"`
-	// Ogretme (Otonom Asama 3, 2026-12-11): "gostererek ogretme"; Maestro bu
+	// Ogretme (2026-12-11): "gostererek ogretme"; Maestro bu
 	// cihazda sahibinin tarayicida gosterdigi isi kaydedebilir mi
 	// (tarayici/kayit_baslat). Varsayilan KAPALI; mevcut ajanlarin gecisinde
 	// de kapali kalir (TumuAcik onu acmaz). Tekrar bu izne bagli degildir.

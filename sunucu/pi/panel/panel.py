@@ -10203,7 +10203,7 @@ async def api_masa_komut(req):
 
 
 async def api_masa_kayit(req):
-    """POST /api/masa-kayit {ajan, durum: basladi|bitti, ad?, bitis?} (Otonom Aşama 3, göstererek öğretme; 2026-12-11): o ajanın
+    """POST /api/masa-kayit {ajan, durum: basladi|bitti, ad?, bitis?} (göstererek öğretme; 2026-12-11): o ajanın
     açık masa pencerelerine görünür kayıt göstergesi (kırmızı rozet + kalan süre) yollar. Yalnız cihazın içinden (yerel anahtar;
     maestro-ogren çağırır). Süre sınırını ajan zorlar; bu uç yalnız gösterir. Açık pencere yoksa 200 + pencere 0 (tepsi balonu
     ve Chrome'daki kırmızı sekme grubu yine görünür)."""

@@ -47,7 +47,7 @@ const (
 	CikisOrtakAgYok     = 84  // hedefle ayni agda cevrimici ajan yok
 	CikisUyanmadi       = 85  // hedef bekleme suresinde cevrimici olmadi
 	CikisOturumYok      = 86  // servis kipindeki ajanda kullanici oturumu (parca) yok
-	CikisOgretmeKapali  = 120 // ajanin gostererek ogretme izni kapali (Otonom Asama 3)
+	CikisOgretmeKapali  = 120 // ajanin gostererek ogretme izni kapali
 	CikisAracYok        = 121 // ajanda playwright-cli ya da Chrome'da Playwright Extension yok
 	CikisKayitDurumu    = 122 // kayit zaten suruyor ya da surmekte kayit yok
 	CikisBetikHatasi    = 123 // tekrar betigi hatayla bitti

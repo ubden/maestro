@@ -83,7 +83,7 @@ func kumandaKancasi(b oturum.KumandaBaglami) *oturum.KumandaKancalari {
 	if !b.Tepsisiz {
 		// Asama 13.8: alicida gorunur bildirim (firlatma); tepsi simgesi gerekir.
 		gorevler[protokol.TurBildirim] = bildirimYurut
-		// Otonom Asama 3 (gostererek ogretme): sahibinin Chrome'unda kayit ve
+		// Gostererek ogretme: sahibinin Chrome'unda kayit ve
 		// tekrar (playwright-cli + Playwright Extension). Kayit gorunur olmali:
 		// tepsi balonu gerekir, bu yuzden yalniz tepsili parcada.
 		ta := tarayici.GercekAyar()
