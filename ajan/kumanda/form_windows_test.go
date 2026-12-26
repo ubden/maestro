@@ -42,14 +42,18 @@ func TestFormGercek(t *testing.T) {
 	if os.Getenv("CI") == "" && os.Getenv("OGE_FORM") == "" {
 		t.Skip("masaüstünde pencere açar: CI'da ya da OGE_FORM=1 ile")
 	}
+	atla := t.Skipf
+	if os.Getenv("CI") != "" {
+		atla = t.Fatalf // CI'da sessizce atlanmasin
+	}
 	kabuk, err := exec.LookPath("powershell.exe")
 	if err != nil {
-		t.Skip("Windows PowerShell yok")
+		atla("Windows PowerShell yok")
 	}
 	k := Yeni(Ayar{Arka: Gercek(), AltYok: true})
 	defer k.Kapat()
 	if err := k.a.Arka.Oturum(); err != nil {
-		t.Skipf("etkileşimli oturum yok: %v", err)
+		atla("etkileşimli oturum yok: %v", err)
 	}
 	dizin := t.TempDir()
 	tutamac, betik := filepath.Join(dizin, "tutamac.txt"), filepath.Join(dizin, "form.ps1")
@@ -61,7 +65,7 @@ func TestFormGercek(t *testing.T) {
 	defer iptal()
 	form := exec.CommandContext(ctx, kabuk, "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-File", betik)
 	if err := form.Start(); err != nil {
-		t.Skipf("form açılamadı: %v", err)
+		atla("form açılamadı: %v", err)
 	}
 	defer func() { _ = form.Process.Kill(); _ = form.Wait() }()
 	h := 0
@@ -71,7 +75,7 @@ func TestFormGercek(t *testing.T) {
 		time.Sleep(200 * time.Millisecond)
 	}
 	if h == 0 {
-		t.Skip("form 40 saniyede açılmadı")
+		atla("form 40 saniyede açılmadı")
 	}
 	sec := protokol.PencereSecici{Tutamac: fmt.Sprintf("0x%x", h)}
 	dizi := func(a ...protokol.Adim) (string, protokol.AdimlarSonuc) {
