@@ -14,6 +14,8 @@
 
 You talk to Maestro in a web console. It runs [Claude Code](https://code.claude.com/docs/en/overview) on a Raspberry Pi and carries out work through small agents on your Windows and Linux machines: it runs commands, moves files and looks at the screen. Anything that changes something important waits for your approval on a card.
 
+Claude Code is all it needs. If you want a multi-agent setup, you can also use [Harness](https://github.com/harness/harness) alongside it; this is optional and Maestro has no ready-made connection to it.
+
 It is for one person who has a Raspberry Pi and a few computers and wants an assistant that runs at home. It is not a multi-user product or a hosted service.
 
 <table>
@@ -29,6 +31,8 @@ It is for one person who has a Raspberry Pi and a few computers and wants an ass
 <td><b>SENSEI</b> (optional) is a second Raspberry Pi with a 3.5" screen: a face that speaks, with timers, alarms and announcements. <a href="sensei/BENIOKU.md">Guide</a> (Turkish).</td>
 </tr>
 </table>
+
+> **Ubden Engine.** Maestro works together with the Ubden Engine infrastructure, our platform for teams of AI agents. You can [request a demo here](https://www.ubden.com/services/software-development/products/engine).
 
 > **Language.** The interface, the assistant's instructions, code comments and detailed docs are in Turkish. This README, the [visual installation guide](belgeler/visual-guide.md), the security policy and the contribution guide are also in English. Issues and pull requests are welcome in either language.
 

@@ -123,13 +123,14 @@ keywords = ["/home/", "users"]
 # Yol ve değer birlikte tutmalı: aynı dosyaya konan başka bir değer yine bulgudur.
 
 [[allowlists]]
-description = "Ardışık haneli ya da adı üstünde sınama belirteçleri"
+description = "Ardışık haneli ya da adı üstünde sınama belirteçleri, kasa yolu yer tutucusu"
 targetRules = ["generic-api-key", "curl-auth-header", "curl-auth-user", "github-app-token", "jwt", "aws-access-token"]
 condition = "AND"
 regexTarget = "match"
 paths = ['''(?:^|/)test_[^/]+\.(?:py|mjs)$''', '''\.test\.mjs$''', '''_test\.go$''']
 regexes = [
   '''(?i)(?:0?123456789|abcdef0?123|abcdefghij|sinama-belirte|Sifre99|gizli123)''',
+  '''\bproje(?:@prod)?/klasor/AD\b''',
   '''AKIAABCDEF|eyJzdWIi|ghs_A1b2C3d''',
 ]
 

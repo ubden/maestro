@@ -14,6 +14,8 @@
 
 Maestro'yla web konsolundan konuşursunuz. Maestro, Raspberry Pi üzerinde [Claude Code](https://code.claude.com/docs/en/overview) çalıştırır ve işi Windows ve Linux makinelerinizdeki küçük ajanlarla yapar: komut çalıştırır, dosya taşır, ekrana bakar. Önemli bir şeyi değiştiren her iş onay kartında sizi bekler.
 
+Çalışması için Claude Code yeterlidir. İsterseniz çoklu ajan yapısı için yanında [Harness](https://github.com/harness/harness) da kullanabilirsiniz; bu isteğe bağlıdır, Maestro'da hazır bağlantısı yoktur.
+
 Bir Raspberry Pi'si ve birkaç bilgisayarı olan, asistanı kendi evinde çalışsın isteyen tek kişi içindir. Çok kullanıcılı bir ürün ya da barındırılan bir hizmet değildir.
 
 <table>
@@ -29,6 +31,8 @@ Bir Raspberry Pi'si ve birkaç bilgisayarı olan, asistanı kendi evinde çalı�
 <td><b>SENSEI</b> (isteğe bağlı), 3,5" ekranlı ikinci bir Raspberry Pi'dir: konuşan bir yüz, zamanlayıcı, alarm ve duyuru. <a href="sensei/BENIOKU.md">Kılavuzu</a>.</td>
 </tr>
 </table>
+
+> **Ubden Engine.** Maestro, yapay zekâ ajan ekipleri için geliştirdiğimiz Ubden Engine altyapısıyla birlikte çalışır. [Buradan demo talep edebilirsiniz](https://www.ubden.com/services/software-development/products/engine).
 
 > **Dil.** Arayüz, asistanın talimatları, kod yorumları ve ayrıntılı belgeler Türkçedir. README, [görsel kurulum kılavuzu](belgeler/gorsel-kilavuz.md), güvenlik politikası ve katkı kılavuzu İngilizce de vardır. Kayıt ve PR'ları iki dilde de açabilirsiniz.
 
