@@ -30,6 +30,8 @@ It is for one person who has a Raspberry Pi and a few computers and wants an ass
 </tr>
 </table>
 
+> **Ubden Engine and agent harness technology.** Maestro works together with the Ubden Engine infrastructure and an agent harness (Claude Code). If you are building your own multi-agent setup, [Harness Open Source](https://github.com/harness/harness), a code hosting and CI/CD platform, is one place to get ideas; for Ubden Engine you can [request a demo here](https://www.ubden.com/services/software-development/products/engine).
+
 > **Language.** The interface, the assistant's instructions, code comments and detailed docs are in Turkish. This README, the [visual installation guide](belgeler/visual-guide.md), the security policy and the contribution guide are also in English. Issues and pull requests are welcome in either language.
 
 ## Look around without installing

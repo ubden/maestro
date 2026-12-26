@@ -30,6 +30,8 @@ Bir Raspberry Pi'si ve birkaç bilgisayarı olan, asistanı kendi evinde çalı�
 </tr>
 </table>
 
+> **Ubden Engine ve harness teknolojisi.** Maestro, Ubden Engine altyapısı ve ajan harness teknolojisi (Claude Code) ile birlikte çalışır. Kendi çoklu ajan yapınızı kurarken bir kod barındırma ve CI/CD platformu olan [Harness Open Source](https://github.com/harness/harness) deposundan bilgi alabilir ya da Ubden Engine için [buradan demo talep edebilirsiniz](https://www.ubden.com/services/software-development/products/engine).
+
 > **Dil.** Arayüz, asistanın talimatları, kod yorumları ve ayrıntılı belgeler Türkçedir. README, [görsel kurulum kılavuzu](belgeler/gorsel-kilavuz.md), güvenlik politikası ve katkı kılavuzu İngilizce de vardır. Kayıt ve PR'ları iki dilde de açabilirsiniz.
 
 ## Kurmadan bakın
