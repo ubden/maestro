@@ -135,6 +135,12 @@ type Ham struct {
 	Secili       bool
 	Deger        string // yalniz DegerOkunur ise
 
+	// WinForms, Tiklanir: yalniz is yapilmadan once okunur. WinForms ogesinin
+	// Invoke cagrisi actigi iletisim kutusu kapanana dek programda kalir ve o
+	// sure programin hicbir penceresi okunamaz; Tiklanir, ogenin tik iletisi
+	// (BM_CLICK) alan kendi penceresi oldugunu soyler.
+	WinForms, Tiklanir bool
+
 	// Korunan, okundugunda penceresinin Maestro'nun onay yuzeyi oldugunu
 	// tasir (cagiran doldurur): tarayici sekmesi sonradan degisse de ona is
 	// yaptirilmaz.
@@ -193,6 +199,7 @@ type Is struct {
 // Yontemler: isin nasil yapilacagi / yapildigi.
 const (
 	YontemBas      = "bas"      // InvokePattern
+	YontemIleti    = "ileti"    // dugmenin penceresine tik iletisi (beklemez)
 	YontemIsaret   = "isaret"   // TogglePattern
 	YontemSec      = "sec"      // SelectionItemPattern
 	YontemAc       = "ac"       // ExpandCollapsePattern.Expand
@@ -244,6 +251,10 @@ func Planla(h Ham, is Is) (string, error) {
 	switch is.Is {
 	case IsBas:
 		switch {
+		case h.Basilir && h.WinForms && h.Tiklanir:
+			return YontemIleti, nil
+		case h.Basilir && h.WinForms && !h.Bolge.Bos() && !h.EkranDisi: // arac cubugu, menu
+			return YontemFare, nil
 		case h.Basilir:
 			return YontemBas, nil
 		case h.Isaretli:
@@ -424,6 +435,25 @@ func Bul(l []Ham, ad, rol string) []Ham {
 		return s
 	}
 	return uyan(func(k string) bool { return basindaMi(k, aranan) })
+}
+
+// Tekille, birkac pencerede birden okunan ogeyi bir kez birakir: Windows bir
+// pencerenin actigi iletisim kutusunu o pencerenin agacinda da gosterir. Oge,
+// kokune en yakin gorundugu pencereye (kutunun kendisine) sayilir.
+func Tekille(l []Ham) []Ham {
+	en := make(map[string]int, len(l))
+	for i, h := range l {
+		if j, var_ := en[h.Anahtar]; !var_ || h.Derinlik < l[j].Derinlik {
+			en[h.Anahtar] = i
+		}
+	}
+	s := l[:0:0]
+	for i, h := range l {
+		if en[h.Anahtar] == i {
+			s = append(s, h)
+		}
+	}
+	return s
 }
 
 // gorunenAd, karsilastirilan addir: adi yoksa otomasyon kimligi.

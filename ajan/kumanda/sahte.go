@@ -550,6 +550,15 @@ func (s *Sahte) IzlemeKaresi(b protokol.Dikdortgen) (*ekran.Kare, error) {
 	return ekran.YeniKare(min(b.Genislik, 32), min(b.Yukseklik, 32)), nil
 }
 
+// sahteAnahtar, gercekte oldugu gibi pencereler arasinda da benzersizdir;
+// "ortak" ile baslayan, iki pencerede birden okunan ogedir.
+func sahteAnahtar(t, a string) string {
+	if strings.HasPrefix(a, "ortak") {
+		return a
+	}
+	return t + "/" + a
+}
+
 func (s *Sahte) Ogeler(_ context.Context, t string) (oge.Okuma, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -558,7 +567,7 @@ func (s *Sahte) Ogeler(_ context.Context, t string) (oge.Okuma, error) {
 	}
 	l := append([]oge.Ham(nil), s.OgeListesi[t]...)
 	for i := range l {
-		l[i].Tutamac = t
+		l[i].Tutamac, l[i].Anahtar = t, sahteAnahtar(t, l[i].Anahtar)
 		if !oge.DegerOkunur(l[i]) {
 			l[i].Deger = ""
 		}
@@ -570,7 +579,7 @@ func (s *Sahte) OgeYap(_ context.Context, t string, is oge.Is) (oge.Sonuc, error
 	s.mu.Lock()
 	var h *oge.Ham
 	for i := range s.OgeListesi[t] {
-		if s.OgeListesi[t][i].Anahtar == is.Anahtar {
+		if sahteAnahtar(t, s.OgeListesi[t][i].Anahtar) == is.Anahtar {
 			h = &s.OgeListesi[t][i]
 		}
 	}

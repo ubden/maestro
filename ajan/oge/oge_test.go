@@ -191,3 +191,23 @@ func TestKirpVeKatla(t *testing.T) {
 		t.Errorf("yön işareti: %q", k)
 	}
 }
+
+// WinForms dugmesine Invoke yapilmaz: actigi kutu kapanana dek program okunamaz.
+func TestPlanlaWinForms(t *testing.T) {
+	gorunen := protokol.Dikdortgen{Sol: 1, Ust: 1, Genislik: 9, Yukseklik: 9}
+	for _, d := range []struct {
+		h      Ham
+		yontem string
+	}{
+		{Ham{Basilir: true, Bolge: gorunen}, YontemBas},
+		{Ham{Basilir: true, Bolge: gorunen, WinForms: true, Tiklanir: true}, YontemIleti},
+		{Ham{Basilir: true, Bolge: gorunen, WinForms: true}, YontemFare},
+		{Ham{Basilir: true, WinForms: true}, YontemBas}, // kapali menunun ogesi: yeri yok
+		{Ham{Isaretli: true, Bolge: gorunen, WinForms: true, Tiklanir: true}, YontemIsaret},
+	} {
+		d.h.Tur, d.h.Etkin = TurDugme, true
+		if y, err := Planla(d.h, Is{Is: IsBas, Tur: TurDugme}); y != d.yontem || err != nil {
+			t.Errorf("%+v: %q %v", d.h, y, err)
+		}
+	}
+}

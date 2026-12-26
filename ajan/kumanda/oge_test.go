@@ -382,3 +382,18 @@ func TestAdimlarDonmeyenBasma(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
+// Iletisim kutusunun ogeleri sahibinin agacinda da okunur: bir kez, kutunun ogesi olarak listelenir.
+func TestAdimlarKutuIkiAgacta(t *testing.T) {
+	sn := ogeli(t)
+	sn.s.PencereListe = append([]protokol.PencereBilgisi{{Tutamac: "0x5005", Baslik: "Sonuç", Sinif: "#32770", Surec: "notepad.exe", PID: 100,
+		Bolge: protokol.Dikdortgen{Sol: 400, Ust: 300, Genislik: 500, Yukseklik: 300}, Monitor: 2, Sahipli: true}}, sn.s.PencereListe...)
+	kutuda, sahibinde := dugme("ortak1", "Kabul", "", 450), dugme("ortak1", "Kabul", "", 450)
+	kutuda.Derinlik, sahibinde.Derinlik = 1, 2
+	sn.s.OgeListesi["0x5005"] = []oge.Ham{kutuda}
+	sn.s.OgeListesi[defter] = append(sn.s.OgeListesi[defter], sahibinde)
+	r, _ := sn.adimlar(protokol.AdimlarArg{Adimlar: []protokol.Adim{{Is: protokol.AdimBas, Ad: "Kabul"}}})
+	if r.kod != 0 || len(sn.kayitlar("oge bas 0x5005")) != 1 {
+		t.Fatalf("%+v %v", r, sn.s.Kayitlar())
+	}
+}

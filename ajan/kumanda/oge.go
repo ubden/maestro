@@ -87,7 +87,7 @@ func (k *Kumanda) ogeleriOku(ctx context.Context, hedef protokol.PencereBilgisi,
 		hepsi = append(hepsi, o.Ogeler...)
 		kesildi = kesildi || o.Kesildi
 	}
-	return hepsi, kesildi, nil
+	return oge.Tekille(hepsi), kesildi, nil
 }
 
 // ogeListesi, okunan ogeleri numaralar, suzer ve iletilecek bicime cevirir.
@@ -649,7 +649,7 @@ func (k *Kumanda) surenBekle(ctx context.Context, d *dizi, p *protokol.PencereBi
 		}
 		for _, x := range l {
 			if x.PID != 0 && x.PID == p.PID && !x.Bolge.Bos() && !pencereVar(once, x.Tutamac) {
-				r.Not = "yeni pencere açıldı"
+				r.Not = "yeni pencere açıldı; kapanana dek programın ögeleri okunamayabilir"
 				return true
 			}
 		}

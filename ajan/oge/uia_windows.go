@@ -51,6 +51,7 @@ var (
 	pSysAllocStrLen   = oleaut32.NewProc("SysAllocStringLen")
 	pSafeArrayDestroy = oleaut32.NewProc("SafeArrayDestroy")
 	pVariantClear     = oleaut32.NewProc("VariantClear")
+	pPostMessageW     = windows.NewLazySystemDLL("user32.dll").NewProc("PostMessageW")
 
 	clsidCUIAutomation8 = windows.GUID{Data1: 0xe22ad333, Data2: 0xb25f, Data3: 0x460c, Data4: [8]byte{0x83, 0xd0, 0x05, 0x81, 0x10, 0x73, 0x95, 0xc9}}
 	iidIUIAutomation2   = windows.GUID{Data1: 0x34723aff, Data2: 0x0c9d, Data3: 0x49d0, Data4: [8]byte{0x98, 0x96, 0x7a, 0xb5, 0x2d, 0xf8, 0xcd, 0x8a}}
@@ -80,8 +81,11 @@ const (
 	ogeCachedFocusable     = 59
 	ogeCachedIsEnabled     = 60
 	ogeCachedAutomationId  = 61
+	ogeCachedClassName     = 62
 	ogeCachedIsPassword    = 67
+	ogeCachedWindowHandle  = 68
 	ogeCachedIsOffscreen   = 70
+	ogeCachedFrameworkID   = 72
 	ogeCachedBoundingRect  = 75
 	diziUzunluk            = 3
 	diziOge                = 4
@@ -118,6 +122,10 @@ const (
 // alanindan hic istenmesin diye sonradan, yalniz DegerOkunur ogelerden okunur.
 var onbellekOzellikleri = []int{30001, 30003, 30005, 30008, 30009, 30010, 30011, 30019, 30022,
 	ozAcilirVar, ozBasVar, ozKaydirVar, ozSecimVar, ozIsaretVar, ozDegerVar, ozSaltOkunur, ozAcilirDurumu, ozSecili, ozIsaretDurumu}
+
+// basmaOzellikleri, yalniz is yapilmadan once okunan sinif, pencere ve cerceve
+// kimligidir (basma yolunu secer).
+var basmaOzellikleri = []int{30012, 30020, 30024}
 
 type nesne struct{ vtbl unsafe.Pointer }
 
@@ -297,8 +305,8 @@ func istemciKur() (*istemci, error) {
 		syscall.SyscallN(i.uia.yontem(a.y), uintptr(unsafe.Pointer(i.uia)), uintptr(a.v))
 	}
 	var err error
-	if i.agac, err = i.istek(treeScopeSubtree); err == nil {
-		i.tek, err = i.istek(treeScopeElement)
+	if i.agac, err = i.istek(treeScopeSubtree, onbellekOzellikleri); err == nil {
+		i.tek, err = i.istek(treeScopeElement, append(basmaOzellikleri, onbellekOzellikleri...))
 	}
 	if err != nil {
 		i.uia.birak()
@@ -307,13 +315,13 @@ func istemciKur() (*istemci, error) {
 	return i, nil
 }
 
-func (i *istemci) istek(kapsam int) (*nesne, error) {
+func (i *istemci) istek(kapsam int, ozellikler []int) (*nesne, error) {
 	var c *nesne
 	r, _, _ := syscall.SyscallN(i.uia.yontem(uiaCreateCacheRequest), uintptr(unsafe.Pointer(i.uia)), uintptr(unsafe.Pointer(&c)))
 	if int32(r) < 0 || c == nil {
 		return nil, fmt.Errorf("CreateCacheRequest: HRESULT 0x%08X", uint32(r))
 	}
-	for _, o := range onbellekOzellikleri {
+	for _, o := range ozellikler {
 		if r, _, _ := syscall.SyscallN(c.yontem(istekAddProperty), uintptr(unsafe.Pointer(c)), uintptr(o)); int32(r) < 0 {
 			c.birak()
 			return nil, hr(r, fmt.Sprintf("AddProperty(%d)", o))
@@ -427,6 +435,13 @@ func (i *istemci) yap(t string, is Is, vazgecildi func() error) (Sonuc, error) {
 	defer taze.birak()
 	s := Sonuc{Oge: taze.hamOku()}
 	s.Oge.Tutamac, s.Oge.Anahtar = t, is.Anahtar
+	var pencere uintptr
+	if c, _ := taze.metin(ogeCachedFrameworkID); c == "WinForm" {
+		syscall.SyscallN(taze.yontem(ogeCachedWindowHandle), uintptr(unsafe.Pointer(taze)), uintptr(unsafe.Pointer(&pencere)))
+		sinif, _ := taze.metin(ogeCachedClassName)
+		s.Oge.WinForms = true
+		s.Oge.Tiklanir = pencere != 0 && strings.HasPrefix(strings.ToUpper(sinif), "WINDOWSFORMS10.BUTTON.")
+	}
 	var err error
 	if s.Yontem, err = Planla(s.Oge, is); err != nil {
 		return s, err
@@ -465,6 +480,10 @@ func (i *istemci) yap(t string, is Is, vazgecildi func() error) (Sonuc, error) {
 	switch s.Yontem {
 	case YontemBas:
 		err = cagir(kalipKimligiInvoke, kalipBas, "bas")
+	case YontemIleti:
+		if r, _, e := pPostMessageW.Call(pencere, 0x00F5 /* BM_CLICK */, 0, 0); r == 0 {
+			err = fmt.Errorf("tık iletisi gönderilemedi: %w", e)
+		}
 	case YontemIsaret:
 		err = cagir(kalipKimligiToggle, kalipBas, "işaret")
 	case YontemSec:
