@@ -204,3 +204,13 @@ func TestOlc(t *testing.T) {
 	defer Birak()
 	olcum(t)
 }
+
+func TestTekKarar(t *testing.T) {
+	var a, b tekKarar
+	if !a.vazgec() || a.basla() {
+		t.Error("vazgeçilen iş başlamamalı")
+	}
+	if !b.basla() || b.vazgec() {
+		t.Error("başlamış işten vazgeçilmiş sayılmamalı")
+	}
+}

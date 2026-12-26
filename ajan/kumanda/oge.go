@@ -584,6 +584,13 @@ func (k *Kumanda) adimOge(ctx context.Context, d *dizi, a protokol.Adim, r *prot
 	if err := ctx.Err(); err != nil {
 		return hataCevir(err, protokol.HataIptal)
 	}
+	// Odaklamak pencereyi one alabilir; sahibinin o an yazdigi tuslar oraya
+	// gitmesin diye girdi sayilir.
+	if a.Is == protokol.AdimOdak {
+		if h := k.oneGetir(d, r); h != nil {
+			return h
+		}
+	}
 	is := oge.Is{Anahtar: kayit.Anahtar, Is: ogeIsleri[a.Is], Metin: a.Metin, Tur: kayit.Tur, Ad: kayit.Ad, Parola: kayit.Parola}
 	s, err := k.a.Arka.OgeYap(ctx, kayit.Tutamac, is)
 	r.Yontem = s.Yontem
@@ -596,6 +603,9 @@ func (k *Kumanda) adimOge(ctx context.Context, d *dizi, a protokol.Adim, r *prot
 	switch s.Yontem {
 	case oge.YontemFare: // oge kendisi basilamiyor: ortasina gercek tik
 		x, y := s.Oge.Bolge.Sol+s.Oge.Bolge.Genislik/2, s.Oge.Bolge.Ust+s.Oge.Bolge.Yukseklik/2
+		if h := k.altindakiDenetle(ctx, d, kayit, x, y); h != nil {
+			return h
+		}
 		return k.adimFare(ctx, d, protokol.FareArg{Islem: protokol.FareTikla, X: &x, Y: &y}, kayit.Tutamac, r)
 	case oge.YontemKlavye: // alan deger kabul etmiyor: odakla ve yaz
 		if h := k.oneGetir(d, r); h != nil {
@@ -621,6 +631,25 @@ func (k *Kumanda) adimOge(ctx context.Context, d *dizi, a protokol.Adim, r *prot
 		}
 	case oge.YontemGerekmez:
 		r.Not = "zaten bu durumda"
+	}
+	return nil
+}
+
+// altindakiDenetle, ogenin ortasina verilecek gercek tikin altinda riskli bir
+// dugme olup olmadigina bakar: kapsayici ogenin adi riskli gorunmeyebilir.
+// Ogenin kendisi riskliyse adi zaten sorulmustur.
+func (k *Kumanda) altindakiDenetle(ctx context.Context, d *dizi, kayit oge.Kayit, x, y int) *hata {
+	if riskli, _ := oge.Riskli(oge.Ham{Tur: kayit.Tur, Ad: kayit.Ad, Otomasyon: kayit.Otomasyon}); riskli {
+		return nil
+	}
+	l, _, h := k.ogeleriOku(ctx, d.hedef, d.mon)
+	if h != nil {
+		return h
+	}
+	for _, o := range l {
+		if riskli, neden := oge.Riskli(o); riskli && o.Anahtar != kayit.Anahtar && o.Bolge.Icinde(x, y) {
+			return hataYap(protokol.HataOnayGerek, "tıklanacak yerdeki başka bir öge %s: ona kendi adıyla basın", neden)
+		}
 	}
 	return nil
 }

@@ -417,9 +417,9 @@ func (i *istemci) oku(h uintptr, t string) (Okuma, error) {
 	return o, nil
 }
 
-// yap, isi yapar. vazgecildi, tazeleme surerken cagiranin gorevi biraktigini
-// soyler: gec kalan is sonradan yapilmaz.
-func (i *istemci) yap(t string, is Is, vazgecildi func() error) (Sonuc, error) {
+// yap, isi yapar. basla, isten hemen once sorulur: tazeleme surerken cagiran
+// gorevi biraktiysa hata verir ve gec kalan is sonradan yapilmaz.
+func (i *istemci) yap(t string, is Is, basla func() error) (Sonuc, error) {
 	n := i.pencereler[t][is.Anahtar]
 	if n == nil {
 		return Sonuc{}, ErrYok
@@ -446,7 +446,7 @@ func (i *istemci) yap(t string, is Is, vazgecildi func() error) (Sonuc, error) {
 	if s.Yontem, err = Planla(s.Oge, is); err != nil {
 		return s, err
 	}
-	if err := vazgecildi(); err != nil {
+	if err := basla(); err != nil {
 		return s, err
 	}
 	cagir := func(kimlik, yontem int, ne string) error {
@@ -577,7 +577,16 @@ func isciKur() (*isci, error) {
 }
 
 // calistir, f'yi UIA parcaciginda calistirir; parcacik takilirsa birakir.
-func calistir(ctx context.Context, f func(*istemci)) error {
+// tekKarar, isin ya yapilacagina ya vazgecildigine tek kez karar verdirir:
+// zaman asimindan sonra is yapilmaz, baslamis isten vazgecilmis sayilmaz.
+type tekKarar struct{ d atomic.Int32 }
+
+func (t *tekKarar) basla() bool  { return t.d.CompareAndSwap(0, 1) }
+func (t *tekKarar) vazgec() bool { return t.d.CompareAndSwap(0, 2) }
+
+// calistir, isi UIA parcaciginda yapar. karar (nil olabilir), zaman asiminda
+// kilit birakilmadan once vazgecilir.
+func calistir(ctx context.Context, karar *tekKarar, f func(*istemci)) error {
 	kilit.Lock()
 	defer kilit.Unlock()
 	if err := ctx.Err(); err != nil { // sirada beklerken durdurulmus
@@ -605,6 +614,9 @@ func calistir(ctx context.Context, f func(*istemci)) error {
 	case <-bitti:
 		return nil
 	case <-t.C:
+		if karar != nil {
+			karar.vazgec()
+		}
 		// Parcacik takildi: kuyrugu kapatilir (is bitince kendini temizler).
 		close(simdiki.is)
 		simdiki = nil
@@ -619,7 +631,7 @@ func Oku(ctx context.Context, h uintptr, tutamac string) (Okuma, error) {
 		o   Okuma
 		err error
 	)
-	if e := calistir(ctx, func(i *istemci) { o, err = i.oku(h, tutamac) }); e != nil {
+	if e := calistir(ctx, nil, func(i *istemci) { o, err = i.oku(h, tutamac) }); e != nil {
 		return Okuma{}, e
 	}
 	return o, err
@@ -631,15 +643,17 @@ func Yap(ctx context.Context, tutamac string, is Is) (Sonuc, error) {
 		s   Sonuc
 		err error
 	)
-	var birakildi atomic.Bool
-	vazgecildi := func() error {
-		if birakildi.Load() {
+	var karar tekKarar
+	basla := func() error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !karar.basla() {
 			return ErrYanitsiz
 		}
-		return ctx.Err()
+		return nil
 	}
-	if e := calistir(ctx, func(i *istemci) { s, err = i.yap(tutamac, is, vazgecildi) }); e != nil {
-		birakildi.Store(true)
+	if e := calistir(ctx, &karar, func(i *istemci) { s, err = i.yap(tutamac, is, basla) }); e != nil {
 		return Sonuc{}, e
 	}
 	return s, err

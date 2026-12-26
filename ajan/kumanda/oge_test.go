@@ -397,3 +397,39 @@ func TestAdimlarKutuIkiAgacta(t *testing.T) {
 		t.Fatalf("%+v %v", r, sn.s.Kayitlar())
 	}
 }
+
+// odak pencereyi one alabilir: sahibi baska pencerede yazarken yapilmaz, yazmiyorken pencere once one gelir.
+func TestAdimlarOdakGirdiSayilir(t *testing.T) {
+	arka := protokol.PencereSecici{Tutamac: gezgin}
+	alan := oge.Ham{Anahtar: "2", Tur: oge.TurAlan, Ad: "Ara", Etkin: true, Odaklanir: true, Bolge: protokol.Dikdortgen{Sol: -1500, Ust: 200, Genislik: 90, Yukseklik: 20}}
+	odak := protokol.Adim{Is: protokol.AdimOdak, Ad: "Ara"}
+	sn := ogeli(t)
+	sn.s.OgeListesi[gezgin] = append(sn.s.OgeListesi[gezgin], alan)
+	sn.s.OgeKancasi = func(string, oge.Ham, string) { time.Sleep(time.Millisecond); sn.s.KullaniciKlavye() }
+	r, _ := sn.adimlar(protokol.AdimlarArg{PencereSecici: arka, Adimlar: []protokol.Adim{{Is: protokol.AdimIsaretle, Ad: "Gizli ögeler"}, odak}})
+	if r.hata != protokol.HataKullaniciEtkin || len(sn.kayitlar("oge odak")) != 0 || len(sn.kayitlar("pencere odakla")) != 0 {
+		t.Fatalf("sahibi yazarken: %+v %v", r, sn.s.Kayitlar())
+	}
+	sn = ogeli(t)
+	sn.s.OgeListesi[gezgin] = append(sn.s.OgeListesi[gezgin], alan)
+	if r, _ = sn.adimlar(protokol.AdimlarArg{PencereSecici: arka, Adimlar: []protokol.Adim{odak}}); r.kod != 0 || len(sn.kayitlar("pencere odakla "+gezgin)) != 1 || len(sn.kayitlar("oge odak")) != 1 {
+		t.Fatalf("sahibi yokken: %+v %v", r, sn.s.Kayitlar())
+	}
+}
+
+// Gercek tik, kapsayicinin ortasindaki riskli dugmeye denk gelmemeli.
+func TestAdimlarTikAltindaRiskli(t *testing.T) {
+	sn := ogeli(t)
+	kap := oge.Ham{Anahtar: "k", Tur: oge.TurGrup, Ad: "Alt bölüm", Etkin: true, Bolge: protokol.Dikdortgen{Sol: 300, Ust: 500, Genislik: 400, Yukseklik: 20}}
+	sn.s.OgeListesi[defter] = []oge.Ham{kap, dugme("1", "Gönder", "", 460)}
+	a := protokol.AdimlarArg{Adimlar: []protokol.Adim{{Is: protokol.AdimBas, Ad: "Alt bölüm"}}}
+	for _, a.Onayli = range []bool{false, true} {
+		if r, _ := sn.adimlar(a); r.hata != protokol.HataOnayGerek || len(sn.kayitlar("fare")) != 0 {
+			t.Fatalf("%+v %v", r, sn.s.Kayitlar())
+		}
+	}
+	sn.s.OgeListesi[defter][1].Bolge.Sol = 310
+	if r, _ := sn.adimlar(a); r.kod != 0 || len(sn.kayitlar("fare bas")) != 1 {
+		t.Fatalf("altında değil: %+v %v", r, sn.s.Kayitlar())
+	}
+}
