@@ -27,6 +27,7 @@ type Sahte struct {
 	Kilitli      bool
 	MonitorListe []protokol.Monitor
 	PencereListe []protokol.PencereBilgisi // Z sirasiyla; OnPlan olan on plandir
+	ImlecDonuk   bool                      // fare girdisi "verildi" sayilir ama imlec kipirdamaz (UIPI)
 	SesDurum     protokol.SesDurumu
 	SesYok       bool
 	MasaustuYok  bool
@@ -380,7 +381,9 @@ func (f sahteFare) SanalEkran() (fare.Dikdortgen, error) {
 
 func (f sahteFare) Tasi(n fare.Nokta, _ fare.Dikdortgen) error {
 	f.s.mu.Lock()
-	f.s.konum = n
+	if !f.s.ImlecDonuk {
+		f.s.konum = n
+	}
 	satir := fmt.Sprintf("fare tasi %d,%d", n.X, n.Y)
 	f.s.kaydet("%s", satir)
 	f.s.mu.Unlock()

@@ -868,6 +868,9 @@ func (k *Kumanda) fareIslem(ctx context.Context, f *fare.Fare, a protokol.FareAr
 		if err := k.tasi(ctx, f, hedef, a.SureMs, denetle); err != nil {
 			return k.fareHatasi(err)
 		}
+		if h := k.imlecVardi(ctx, f, hedef, mon); h != nil {
+			return h
+		}
 	}
 	switch a.Islem {
 	case protokol.FareTasi:
@@ -913,6 +916,9 @@ func (k *Kumanda) fareIslem(ctx context.Context, f *fare.Fare, a protokol.FareAr
 		if err := k.tasi(ctx, f, bas, 0, denetle); err != nil {
 			return k.fareHatasi(err)
 		}
+		if h := k.imlecVardi(ctx, f, bas, mon); h != nil {
+			return h
+		}
 		if h := pencereDenetle(bas); h != nil {
 			return h
 		}
@@ -952,6 +958,9 @@ func (k *Kumanda) fareIslem(ctx context.Context, f *fare.Fare, a protokol.FareAr
 	return nil
 }
 
+// imlecPayi, imlecin hedefte sayildigi uzakliktir (piksel).
+const imlecPayi = 2
+
 func sinirla(v, s int) int { return min(max(v, -s), s) }
 
 func (k *Kumanda) fareHatasi(err error) *hata {
@@ -959,6 +968,34 @@ func (k *Kumanda) fareHatasi(err error) *hata {
 		return kullaniciHatasi(nil)
 	}
 	return hataCevir(err, protokol.HataIcHata)
+}
+
+// imlecVardi, imlecin gercekten hedefte oldugunu dogrular; degilse dugme
+// basilmaz. Ondeki pencere yukseltilmisse SendInput "verildi" der ama imlec
+// yerinde kalir (UIPI hata bildirmez): tiklama baska yere giderdi.
+func (k *Kumanda) imlecVardi(ctx context.Context, f *fare.Fare, hedef fare.Nokta, mon []protokol.Monitor) *hata {
+	hedef = f.Durum().Ekran.Kirp(hedef)
+	var p fare.Nokta
+	for i := 0; i < 4; i++ {
+		var err error
+		if p, err = f.Konum(); err != nil {
+			return hataCevir(err, protokol.HataIcHata)
+		}
+		if abs(p.X-hedef.X) <= imlecPayi && abs(p.Y-hedef.Y) <= imlecPayi {
+			return nil
+		}
+		if on, err := k.a.Arka.OnPlan(mon); err == nil && on != nil && on.Yukseltilmis {
+			return hataYap(protokol.HataYukseltilmis, "öndeki pencere yükseltilmiş (yönetici) bir sürecin (%s); Windows fareyi engelledi, hiçbir yere tıklanmadı", on.Surec)
+		}
+		if err := k.a.Uyu(ctx, 10*time.Millisecond); err != nil {
+			return k.fareHatasi(err)
+		}
+		f.AnaAnahtar(true, "imleç hedefte değil") // gercek konum yeniden okunsun
+		if err := f.Tasi(hedef.X, hedef.Y); err != nil {
+			return k.fareHatasi(err)
+		}
+	}
+	return hataYap(protokol.HataIcHata, "imleç hedefe gitmedi: (%d,%d) yerine (%d,%d); hiçbir yere tıklanmadı", hedef.X, hedef.Y, p.X, p.Y)
 }
 
 // tasi, imleci hedefe ara noktalarla goturur: sure verilirse o surede

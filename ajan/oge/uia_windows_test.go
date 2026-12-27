@@ -205,6 +205,19 @@ func TestOlc(t *testing.T) {
 	olcum(t)
 }
 
+func TestOkumaSiniri(t *testing.T) {
+	if s := okumaSiniri(context.Background()); s != okumaSuresi {
+		t.Errorf("süresiz: %v", s)
+	}
+	for kalan, beklenen := range map[time.Duration]time.Duration{2 * time.Minute: okumaSuresi, 35 * time.Second: 35 * time.Second, time.Second: cagriSuresi} {
+		ctx, iptal := context.WithTimeout(context.Background(), kalan)
+		if s := okumaSiniri(ctx); s > beklenen || s < beklenen-5*time.Second {
+			t.Errorf("kalan %v: %v", kalan, s)
+		}
+		iptal()
+	}
+}
+
 func TestTekKarar(t *testing.T) {
 	var a, b tekKarar
 	if !a.vazgec() || a.basla() {
@@ -225,16 +238,16 @@ func TestTakilanBitinceYenidenAcilir(t *testing.T) {
 	bos := func(*istemci) {}
 	for i := 0; i < enCokTakilan; i++ {
 		cagriSuresi = uzun
-		if err := calistir(context.Background(), nil, bos); err != nil {
+		if err := calistir(context.Background(), cagriSuresi, nil, bos); err != nil {
 			t.Fatal(err)
 		}
 		cagriSuresi = 20 * time.Millisecond
-		if err := calistir(context.Background(), nil, func(*istemci) { <-birak }); !errors.Is(err, ErrYanitsiz) {
+		if err := calistir(context.Background(), cagriSuresi, nil, func(*istemci) { <-birak }); !errors.Is(err, ErrYanitsiz) {
 			t.Fatalf("%d: %v", i, err)
 		}
 	}
 	cagriSuresi = uzun
-	if err := calistir(context.Background(), nil, bos); err == nil || !strings.Contains(err.Error(), "kapalı") {
+	if err := calistir(context.Background(), cagriSuresi, nil, bos); err == nil || !strings.Contains(err.Error(), "kapalı") {
 		t.Fatalf("sınırda açılmamalı: %v", err)
 	}
 	close(birak)
@@ -243,7 +256,7 @@ func TestTakilanBitinceYenidenAcilir(t *testing.T) {
 			t.Fatalf("takılan düşmedi: %d", takilan.Load())
 		}
 	}
-	if err := calistir(context.Background(), nil, bos); err != nil {
+	if err := calistir(context.Background(), cagriSuresi, nil, bos); err != nil {
 		t.Fatal(err)
 	}
 }

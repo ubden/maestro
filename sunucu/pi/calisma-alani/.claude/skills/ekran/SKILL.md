@@ -23,6 +23,7 @@ maestro-ajan adim "Ana PC" --surec notepad 'yaz #4013 "Süt, yumurta"' 'tus ctrl
   ekranın durulmasını kendisi bekler, adı yazılan ögeyi açılan pencerede de arar (en çok 5 sn). İlk hatada durur ve nerede kaldığını söyler.
 - `--ogeler` sonundaki durumu numaralarıyla verir: sonraki hamle için ayrıca okumam. Görüntü yalnız görsel bir şey sorulduysa: `--ekran DOSYA`.
 - Numara aynı öge için değişmez; pencere yenilendiyse 111 gelir: `ogeler` ile yeniden okurum. Uzun listede `--ara "kaydet"`.
+- Outlook gibi eski ve büyük pencere 10-20 sn'de okunur (`--ara` kısaltmaz): adımları tek komutta veririm; posta işini `maestro-mail` ile yaparım.
 - "bu pencere öge bildirmiyor" notu (oyun, uzak masaüstü): görüntüye ve `fare`ye dönerim.
 - **"Gönder", "Yayınla", "Satın al", "Onayla", "Sil" gibi düğmeye `adim` basmaz (114).** Patron o işi istediyse aynı adımı `adim-onayli` ile, düğmenin
   listedeki tam adını yazarak veririm (`'bas #4020 "Öde 1.250 TL"'`); kart her zaman çıkar. Aynı işi `tus enter`, `yaz` içinde satır sonu ya da koordinatla yaparak kartı aşmam.
@@ -155,7 +156,7 @@ patrona sormadan yanıtlama. Masaüstü ve görev çubuğu kapatılamaz.
 | 78 | ajan bu yeteneği bildirmiyor ya da desteklemiyor | eski sürüm / Linux / tepsi parçası yok: patrona söyle |
 | 79 | o oturumda başka fare/klavye görevi sürüyor | biraz bekle, bir kez dene |
 | 87 | oturum kilitli, kimse oturum açmamış ya da UAC ekranı | patrona söyle; kilidi açamazsın |
-| 88 | hedef pencere yönetici olarak çalışıyor | patrona söyle; o pencereye girdi verilemez |
+| 88 | hedef ya da öndeki pencere yönetici olarak çalışıyor | yineleme; patrona söyle. Terminalse: bağlantıyı yönetici OLMAYAN terminalde açsın ya da benim açtığım pencereye bir kez tıklasın |
 | 89 | sahibi bilgisayarı kullandı, iş durdu | yeniden deneme; patrona sor |
 | 90 | pencere ya da monitör yok | `pencereler` ile yeniden bak |
 | 91 | seçime birden çok pencere uydu (adaylar yazılır) | `--tutamac` ile seç |
