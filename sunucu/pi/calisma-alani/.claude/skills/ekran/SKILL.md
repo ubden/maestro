@@ -23,6 +23,7 @@ maestro-ajan adim "Ana PC" --surec notepad 'yaz #4013 "Süt, yumurta"' 'tus ctrl
   ekranın durulmasını kendisi bekler, adı yazılan ögeyi açılan pencerede de arar (en çok 5 sn). İlk hatada durur ve nerede kaldığını söyler.
 - `--ogeler` sonundaki durumu numaralarıyla verir: sonraki hamle için ayrıca okumam. Görüntü yalnız görsel bir şey sorulduysa: `--ekran DOSYA`.
 - Numara aynı öge için değişmez; pencere yenilendiyse 111 gelir: `ogeler` ile yeniden okurum. Uzun listede `--ara "kaydet"`.
+- Outlook gibi eski ve büyük pencere 10-20 sn'de okunur (`--ara` kısaltmaz): adımları tek komutta veririm; posta işini `maestro-mail` ile yaparım.
 - "bu pencere öge bildirmiyor" notu (oyun, uzak masaüstü): görüntüye ve `fare`ye dönerim.
 - **"Gönder", "Yayınla", "Satın al", "Onayla", "Sil" gibi düğmeye `adim` basmaz (114).** Patron o işi istediyse aynı adımı `adim-onayli` ile, düğmenin
   listedeki tam adını yazarak veririm (`'bas #4020 "Öde 1.250 TL"'`); kart her zaman çıkar. Aynı işi `tus enter`, `yaz` içinde satır sonu ya da koordinatla yaparak kartı aşmam.

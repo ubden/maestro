@@ -40,6 +40,11 @@ const (
 	saklananPencer = 8
 )
 
+// okumaSuresi, bir pencerenin tek seferde okunmasina taninan en uzun suredir.
+// Eski denetimli buyuk pencere (Outlook, 414 oge) yogun bilgisayarda 9-16 sn,
+// bir kez 26 sn surdu; ozellik azaltmak ya da kosut okumak kisaltmiyor.
+const okumaSuresi = 45 * time.Second
+
 var cagriSuresi = 25 * time.Second // sinama kisaltir
 
 var (
@@ -611,7 +616,7 @@ func (t *tekKarar) vazgec() bool { return t.d.CompareAndSwap(0, 2) }
 
 // calistir, isi UIA parcaciginda yapar. karar (nil olabilir), zaman asiminda
 // kilit birakilmadan once vazgecilir; takilan parcacik birakilir.
-func calistir(ctx context.Context, karar *tekKarar, f func(*istemci)) error {
+func calistir(ctx context.Context, sure time.Duration, karar *tekKarar, f func(*istemci)) error {
 	kilit.Lock()
 	defer kilit.Unlock()
 	if err := ctx.Err(); err != nil { // sirada beklerken durdurulmus
@@ -628,7 +633,7 @@ func calistir(ctx context.Context, karar *tekKarar, f func(*istemci)) error {
 		simdiki = w
 	}
 	bitti := make(chan struct{})
-	t := time.NewTimer(cagriSuresi)
+	t := time.NewTimer(sure)
 	defer t.Stop()
 	select {
 	case simdiki.is <- func(i *istemci) { defer close(bitti); f(i) }:
@@ -648,13 +653,23 @@ func calistir(ctx context.Context, karar *tekKarar, f func(*istemci)) error {
 	}
 }
 
+// okumaSiniri, okumaya taninan suredir: gorevin kalan suresinden uzun olmaz,
+// ama cagriSuresi'nden de kisalmaz (gec baslayan okuma hemen takili sayilmasin).
+func okumaSiniri(ctx context.Context) time.Duration {
+	son, var_ := ctx.Deadline()
+	if !var_ {
+		return okumaSuresi
+	}
+	return min(okumaSuresi, max(time.Until(son), cagriSuresi))
+}
+
 // Oku, pencerenin ogelerini okur; isaretcileri Yap icin saklar.
 func Oku(ctx context.Context, h uintptr, tutamac string) (Okuma, error) {
 	var (
 		o   Okuma
 		err error
 	)
-	if e := calistir(ctx, nil, func(i *istemci) { o, err = i.oku(h, tutamac) }); e != nil {
+	if e := calistir(ctx, okumaSiniri(ctx), nil, func(i *istemci) { o, err = i.oku(h, tutamac) }); e != nil {
 		return Okuma{}, e
 	}
 	return o, err
@@ -676,7 +691,7 @@ func Yap(ctx context.Context, tutamac string, is Is) (Sonuc, error) {
 		}
 		return nil
 	}
-	if e := calistir(ctx, &karar, func(i *istemci) { s, err = i.yap(tutamac, is, basla) }); e != nil {
+	if e := calistir(ctx, cagriSuresi, &karar, func(i *istemci) { s, err = i.yap(tutamac, is, basla) }); e != nil {
 		return Sonuc{}, e
 	}
 	return s, err
