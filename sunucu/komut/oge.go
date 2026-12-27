@@ -135,6 +135,10 @@ func adimCoz(satir string, stdin func() (string, error)) (protokol.Adim, error) 
 		return n, nil
 	}
 	sure := func(x parca) (int, error) {
+		// "3" = 3 sn. Buyuk sayi belirsizdir (saniye mi, milisaniye mi): birim ister.
+		if n, err := strconv.Atoi(x.s); err == nil && !x.tirnak && n >= 1 && n <= 60 {
+			return n * 1000, nil
+		}
 		d, err := time.ParseDuration(x.s)
 		if err != nil || x.tirnak || d < 0 {
 			return 0, fmt.Errorf("süre 500ms ya da 3s biçiminde olmalı: %q", x.s)

@@ -554,7 +554,7 @@ func TestUctanUca(t *testing.T) {
 		if oz.Surum != "sinama-ajan" || oz.Bilgi.OS != runtime.GOOS || oz.Bilgi.Arch != runtime.GOARCH || oz.Bilgi.Host == "" {
 			t.Fatalf("merhaba bilgisi eksik: %#v", oz)
 		}
-		if strings.Join(oz.Bilgi.Yetenekler, ",") != "kabuk,claude,dosya,wol,yokla,tv,tv_parcali,izin" { // tv, tv_parcali: Asama 10 (veri klasoru olan ajan); izin: 2026-12-01
+		if strings.Join(oz.Bilgi.Yetenekler, ",") != "kabuk,kabuk_gizli,claude,dosya,wol,yokla,tv,tv_parcali,izin" { // tv, tv_parcali: Asama 10 (veri klasoru olan ajan); izin: 2026-12-01
 			t.Fatalf("yetenekler: %v", oz.Bilgi.Yetenekler)
 		}
 		// Son bilgi diskte kalir (cevrimdisi ajanin MAC'leri uyandirmada bilinir).
@@ -772,6 +772,32 @@ func TestUctanUca(t *testing.T) {
 		kod, out, errc = calis("calistir", "--kabuk", hizliKabuk(), "--", "echo", "merhaba")
 		if kod != 0 || strings.TrimSpace(out) != "merhaba" || errc != "" {
 			t.Fatalf("calistir echo: kod=%d out=%q err=%q", kod, out, errc)
+		}
+		// Gizli deger ajana gider, ciktida ortulur, komutta acik yazilamaz.
+		t.Setenv("SINAMA_GIZLI", "ornek-deger")
+		degisken := "$SINAMA_GIZLI"
+		if runtime.GOOS == "windows" {
+			degisken = "%SINAMA_GIZLI%"
+		}
+		kod, out, errc = calis("calistir", "--kabuk", hizliKabuk(), "--gizli", "SINAMA_GIZLI", "--", "echo", "bas-"+degisken+"-son")
+		if kod != 0 || strings.TrimSpace(out) != "bas-•••-son" || errc != "" {
+			t.Fatalf("calistir --gizli: kod=%d out=%q err=%q", kod, out, errc)
+		}
+		kayitlar, _ := filepath.Glob(filepath.Join(o.veri, merkez.GorevlerKlasoru, "*.json"))
+		ortulu := false
+		for _, d := range kayitlar {
+			ham, _ := os.ReadFile(d)
+			if bytes.Contains(ham, []byte("ornek-deger")) {
+				t.Fatalf("gorev kaydinda gizli deger var: %s", d)
+			}
+			ortulu = ortulu || bytes.Contains(ham, []byte("bas-•••-son"))
+		}
+		if !ortulu {
+			t.Fatalf("gorev kaydinda ortulu cikti bulunamadi (%d kayit)", len(kayitlar))
+		}
+		kod, out, errc = calis("calistir", "--gizli", "SINAMA_GIZLI", "--", "echo ornek-deger")
+		if kod != komut.CikisKullanim || out != "" || strings.Contains(errc, "ornek-deger") {
+			t.Fatalf("acik yazilan deger reddedilmeli: kod=%d out=%q err=%q", kod, out, errc)
 		}
 		// Ad buyuk/kucuk ve Turkce harf duyarsiz cozulur.
 		kod, out, errc = calis("calistir", "--ajan", "SINAMA AJANI", "--kabuk", hizliKabuk(), "--", "exit 3")

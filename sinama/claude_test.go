@@ -247,7 +247,7 @@ func TestClaudeGorevi(t *testing.T) {
 			t.Fatalf("bos istem: %d %q", kod, errc)
 		}
 		b := o.ajanBaslat("", "Claudesuz", func(ay *istemci.Ayar) { ay.Claude = filepath.Join(t.TempDir(), "yok") })
-		if y := strings.Join(o.ajanBul(b.kimlik.AjanID).Bilgi.Yetenekler, ","); y != "kabuk,dosya,wol,yokla,tv,tv_parcali,izin" { // tv, tv_parcali: Asama 10; izin: 2026-12-01
+		if y := strings.Join(o.ajanBul(b.kimlik.AjanID).Bilgi.Yetenekler, ","); y != "kabuk,kabuk_gizli,dosya,wol,yokla,tv,tv_parcali,izin" { // tv, tv_parcali: Asama 10; izin: 2026-12-01
 			t.Fatalf("claude yoksa yetenek bildirilmemeli: %s", y)
 		}
 		kod, _, errc := o.komut("claude", "--ajan", "claudesuz", "--", "selam")

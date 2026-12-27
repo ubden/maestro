@@ -375,6 +375,37 @@ func TestFareImlecHedefeVarmadanTiklamaz(t *testing.T) {
 	}
 }
 
+// TestFareImlecSonradanVarir: ilk tasima dusse de uzak hedefe yeniden gidilir;
+// bu arada sahibi fareyi oynatirsa iptal kurali gecerlidir.
+func TestFareImlecSonradanVarir(t *testing.T) {
+	for _, sahibi := range []bool{false, true} {
+		sn := yeni(t)
+		sn.s.ImlecDonuk = true
+		var say int
+		sn.s.OlayKancasi = func(k string) {
+			if !strings.HasPrefix(k, "fare tasi 2400,300") {
+				return
+			}
+			if say++; say == 2 { // ilk tasimanin son denemesi de dustu
+				sn.s.ImlecDonuk = false
+				if sahibi {
+					sn.s.KullaniciFare()
+				}
+			}
+		}
+		r := sn.calistir(protokol.TurFare, protokol.FareArg{Islem: protokol.FareTikla, X: ip(2400), Y: ip(300), KullaniciGirdisi: protokol.KullaniciIptal})
+		if sahibi {
+			if r.hata != protokol.HataKullaniciEtkin || len(sn.kayitlar("fare b")) != 0 {
+				t.Errorf("sahibi araya girince durmalı: %+v %v", r, sn.kayitlar("fare b"))
+			}
+			continue
+		}
+		if fs := coz[protokol.FareSonuc](t, r.sonuc); r.kod != 0 || fs.Konum != (protokol.Nokta{X: 2400, Y: 300}) || len(sn.kayitlar("fare bas")) != 1 {
+			t.Errorf("imleç yeniden taşınınca tıklamalı: %+v %+v", r, fs)
+		}
+	}
+}
+
 // TestFareSuruklemeSahibiKullanincaDurur: surukleme surerken gercek fare
 // kipirdarsa is durur, basili dugme birakilir; tek tik ise surer, bildirilir.
 func TestFareSuruklemeSahibiKullanincaDurur(t *testing.T) {

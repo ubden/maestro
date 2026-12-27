@@ -33,6 +33,8 @@ func TestAdimCoz(t *testing.T) {
 		`kaydir -5`:                 {Is: protokol.AdimKaydir, Dikey: -5},
 		`bekle durul`:               {Is: protokol.AdimBekle, Kosul: protokol.BekleDurul},
 		`bekle durul 4s`:            {Is: protokol.AdimBekle, Kosul: protokol.BekleDurul, Ms: 4000},
+		`bekle durul 4`:             {Is: protokol.AdimBekle, Kosul: protokol.BekleDurul, Ms: 4000},
+		`bekle 3`:                   {Is: protokol.AdimBekle, Kosul: protokol.BekleSure, Ms: 3000},
 		`bekle 500ms`:               {Is: protokol.AdimBekle, Kosul: protokol.BekleSure, Ms: 500},
 		`bekle var "Tamam" 10s`:     {Is: protokol.AdimBekle, Kosul: protokol.BekleVar, Ad: "Tamam", Ms: 10000},
 		`bekle yok Yükleniyor`:      {Is: protokol.AdimBekle, Kosul: protokol.BekleYok, Ad: "Yükleniyor"},
@@ -42,7 +44,7 @@ func TestAdimCoz(t *testing.T) {
 			t.Errorf("%s: %+v (%v), beklenen %+v", satir, a, err, bek)
 		}
 	}
-	for _, satir := range []string{``, `uc`, `"bas" x`, `bas`, `bas #x`, `bas #4 Kaydet`, `bas "a" "b"`, `yaz metin`, `yaz`, `yaz "a`, `tikla 5`, `tikla a b`, `kaydir`, `bekle`, `bekle 5`,
+	for _, satir := range []string{``, `uc`, `"bas" x`, `bas`, `bas #x`, `bas #4 Kaydet`, `bas "a" "b"`, `yaz metin`, `yaz`, `yaz "a`, `tikla 5`, `tikla a b`, `kaydir`, `bekle`, `bekle 500`, `bekle -3`,
 		`bekle var`, `bekle durul x`, `odakla`, `odakla a b`, `tus`} {
 		if a, err := adimCoz(satir, stdin); err == nil {
 			t.Errorf("%q kabul edilmemeli: %+v", satir, a)
