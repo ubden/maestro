@@ -865,6 +865,14 @@ func TestUctanUca(t *testing.T) {
 		if mesaj, _ := protokol.Coz(gelen); mesaj == nil || mesaj.MesajTuru() != protokol.THosgeldin {
 			t.Fatalf("hosgeldin beklenirdi: %s", gelen)
 		}
+		// Nabiz gondermeyen baglantiyi merkez 3 aralikta (3 sn) dusurur; bu, gercek
+		// ajanin donusuyle yarisir ve kapanis kodu yerine EOF gorulurdu.
+		go func() {
+			nabiz, _ := protokol.Kodla(&protokol.Nabiz{})
+			for c.Write(ctx, websocket.MessageText, nabiz) == nil {
+				time.Sleep(500 * time.Millisecond)
+			}
+		}()
 		// Yeni baglanti gecerli: merkez ajani ham istemcinin bildirdigi surumle gorur.
 		if s := o.ajanBul(id).Surum; s != "ham-istemci" {
 			t.Fatalf("yeni baglanti kayda gecmedi: surum %q", s)
