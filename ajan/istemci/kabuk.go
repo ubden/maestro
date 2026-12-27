@@ -108,6 +108,9 @@ func kabukCalistir(ctx context.Context, arg json.RawMessage, cikti ciktiYaz, haz
 		for ad, deger := range a.Gizli {
 			cmd.Env = append(cmd.Env, ad+"="+deger)
 		}
+		var bosalt func()
+		cikti, bosalt = gizliyiOrt(cikti, a.Gizli)
+		defer bosalt()
 	}
 	if hazirla != nil {
 		hazirla(cmd)

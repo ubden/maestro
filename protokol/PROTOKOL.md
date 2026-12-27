@@ -160,7 +160,7 @@ Ajan `nabiz_sn` aralığıyla `nabiz` yollar; merkez 3 aralık boyunca hiçbir �
 
 Desteklenmeyen tür: `bitti` `kod:-1`, `hata:"desteklenmiyor"`. Aynı anda en çok 4 görev; fazlası `hata:"mesgul"` (`durdurma_kodu`, `oturum_bilgi` ve `guncelle` bu sınıra sayılmaz). Ajan yeni ikiliye geçmeden hemen önce yeni görev kabulünü kapatır; o anda gelen görev başlatılmadan `kod:-1`, `hata:"guncelleniyor"` ile biter (denetim görevleri hariç).
 
-**Gizli değer (`kabuk`):** `gizli`, komuta yazılmayacak parola ve belirteçler içindir. Ajan komutu bu ortam değişkenleriyle başlatır; merkez değerleri günlüğe ve görev kaydına yazmaz. Yalnız `kabuk_gizli` yeteneğini bildiren ajana gider; bildirmeyene 409 `yetenek_yok` (eski ajan alanı yok sayar, komut boş değerle çalışırdı).
+**Gizli değer (`kabuk`):** `gizli`, komuta yazılmayacak parola ve belirteçler içindir. Ajan komutu bu ortam değişkenleriyle başlatır ve değer çıktıda geçerse yerine `•••` yollar; böylece görev kaydına da düşmez (4 bayttan kısa değer ve değerin dönüştürülmüş hâli örtülmez). Merkez değerleri günlüğe yazmaz. Yalnız `kabuk_gizli` yeteneğini bildiren ajana gider; bildirmeyene 409 `yetenek_yok` (eski ajan alanı yok sayar, komut boş değerle çalışırdı).
 
 **Oturum seçimi (servis kipi):** oturuma bağlı görevlerin (`kabuk`, `claude`, `dosya_yukle`, `dosya_indir`, `dosya_bul`, `kilitle`) `arg`'ı isteğe bağlı iki ortak alan taşıyabilir; konsol kipindeki ajan ikisini de yok sayar:
 

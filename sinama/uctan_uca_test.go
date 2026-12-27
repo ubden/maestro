@@ -783,6 +783,18 @@ func TestUctanUca(t *testing.T) {
 		if kod != 0 || strings.TrimSpace(out) != "bas-•••-son" || errc != "" {
 			t.Fatalf("calistir --gizli: kod=%d out=%q err=%q", kod, out, errc)
 		}
+		kayitlar, _ := filepath.Glob(filepath.Join(o.veri, merkez.GorevlerKlasoru, "*.json"))
+		ortulu := false
+		for _, d := range kayitlar {
+			ham, _ := os.ReadFile(d)
+			if bytes.Contains(ham, []byte("ornek-deger")) {
+				t.Fatalf("gorev kaydinda gizli deger var: %s", d)
+			}
+			ortulu = ortulu || bytes.Contains(ham, []byte("bas-•••-son"))
+		}
+		if !ortulu {
+			t.Fatalf("gorev kaydinda ortulu cikti bulunamadi (%d kayit)", len(kayitlar))
+		}
 		kod, out, errc = calis("calistir", "--gizli", "SINAMA_GIZLI", "--", "echo ornek-deger")
 		if kod != komut.CikisKullanim || out != "" || strings.Contains(errc, "ornek-deger") {
 			t.Fatalf("acik yazilan deger reddedilmeli: kod=%d out=%q err=%q", kod, out, errc)

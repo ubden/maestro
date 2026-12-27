@@ -573,11 +573,9 @@ func calistir(arg []string, cikis, hataCikis io.Writer) (int, error) {
 		return 0, err
 	}
 	kabukArg, _ := json.Marshal(protokol.KabukArg{Komut: komut, Kabuk: *kabuk, Dizin: *dizin, Oturum: *oturum, Sistem: *sistem, Gizli: gizli})
-	yaz, bosalt := gizliyiOrt(ciktiYazici(cikis, hataCikis), gizli)
 	b, err := ist.akisliGorev(protokol.GorevIstegi{
 		Ajan: *ajan, Tur: protokol.TurKabuk, Arg: kabukArg, ZamanAsimiSn: *zaman,
-	}, yaz)
-	bosalt()
+	}, ciktiYazici(cikis, hataCikis))
 	if err != nil {
 		return 0, err
 	}

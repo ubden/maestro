@@ -553,14 +553,14 @@ func TestDesteklenenTurler(t *testing.T) {
 
 func TestKabukGizliDeger(t *testing.T) {
 	kabuk, _ := sinamaKabugu()
-	komut := `echo "[$SINAMA_GIZLI]"; test -n "$PATH" && echo yol`
+	komut := `echo "[$SINAMA_GIZLI]"; test "$SINAMA_GIZLI" = "deger 1=2" && echo geldi; test -n "$PATH" && echo yol`
 	if runtime.GOOS == "windows" {
-		komut = "echo [%SINAMA_GIZLI%]& if defined PATH echo yol"
+		komut = `echo [%SINAMA_GIZLI%]& (if "%SINAMA_GIZLI%"=="deger 1=2" echo geldi)& if defined PATH echo yol`
 	}
 	var top toplayici
 	kod, hata, _ := kabukYurut(context.Background(), argYap(t, protokol.KabukArg{Komut: komut, Kabuk: kabuk, Gizli: map[string]string{"SINAMA_GIZLI": "deger 1=2"}}), top.yaz)
 	out, errc := top.cikti()
-	if kod != 0 || hata != "" || !strings.Contains(out, "[deger 1=2]") || !strings.Contains(out, "yol") {
+	if kod != 0 || hata != "" || !strings.Contains(out, "[•••]") || !strings.Contains(out, "geldi") || !strings.Contains(out, "yol") {
 		t.Fatalf("kod=%d hata=%q out=%q err=%q", kod, hata, out, errc)
 	}
 	for _, g := range []map[string]string{{"A B": "x"}, {"": "x"}, {"A": ""}, {"A": "x\x00y"}} {

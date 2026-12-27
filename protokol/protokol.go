@@ -387,7 +387,7 @@ type KabukArg struct {
 	Oturum string `json:"oturum,omitempty"`
 	Sistem bool   `json:"sistem,omitempty"`
 	// Gizli, komuta yazilmayan degerlerdir (ad -> deger): ajan komutu bu
-	// ortam degiskenleriyle baslatir. Merkez yalniz YetenekKabukGizli
+	// ortam degiskenleriyle baslatir ve ciktida gecerse orter. Merkez yalniz YetenekKabukGizli
 	// bildiren ajana yollar ve degerleri hicbir yere yazmaz.
 	Gizli map[string]string `json:"gizli,omitempty"`
 }
@@ -396,6 +396,9 @@ type KabukArg struct {
 const (
 	EnCokGizli      = 8
 	EnCokGizliDeger = 8 << 10
+	// GizliEnKisaOrtu'dan kisa deger ciktida ortulmez: "1" gibi bir deger
+	// butun ciktiyi bozardi.
+	GizliEnKisaOrtu = 4
 )
 
 var gizliAdi = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,63}$`)
