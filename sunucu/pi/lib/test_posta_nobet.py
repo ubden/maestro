@@ -229,7 +229,7 @@ class Kapi(unittest.TestCase):
         for k in ("maestro-posta-nobet goster", "maestro-posta-nobet bitti 3", "maestro-mail oku a@ornek.com 'AAMk=' --json | head -50",
                   "maestro-mail ara a@ornek.com --kimden ali | tail -5", "maestro-hafiza ara 'x (y); z & w'",
                   'maestro-bildir "Posta" "Selman yazdı; 25 Aralık (cuma) & sonrası"',
-                  "maestro-bul 'sertifika yenileme' --en-cok 5",
+                  "maestro-bul 'sertifika yenileme' --en-cok 5", "maestro-zabbix sorunlar",
                   "maestro-toplu \"maestro-mail oku a@ornek.com 'AAMk='\" 'maestro-hafiza ara \"x y\"' 'maestro-bul \"x y\"'"):
             self.assertFalse(self.ret("Bash", command=k), k)
         for a in ("Read", "Grep", "WebSearch"):
@@ -238,7 +238,7 @@ class Kapi(unittest.TestCase):
     def test_yazan_ve_disari_cikan_reddedilir(self):
         for k in ("maestro-mail taslak a", "maestro-mail revize a", "maestro-mail onizle a", "maestro-not degistir x", "maestro-hafiza ekle x",
                   "maestro-ajan klavye x", "maestro-api GET x", "maestro-arac whatsapp_gonder", "cat /etc/passwd", "", "maestro-mail",
-                  "maestro-bul x; ls", "maestro-bul x > /tmp/y", "maestro-bul x | sh", "maestro-mail oku a b; maestro-mail taslak a", "maestro-mail oku a b && ls", "maestro-mail oku a b & ls",
+                  "maestro-bul x; ls", "maestro-zabbix problem_close 1", "maestro-zabbix maintenance_create", "maestro-bul x > /tmp/y", "maestro-bul x | sh", "maestro-mail oku a b; maestro-mail taslak a", "maestro-mail oku a b && ls", "maestro-mail oku a b & ls",
                   "maestro-mail oku a b\nls", "maestro-mail oku a b | sh", "maestro-mail oku a b | tee /tmp/x", "maestro-mail oku a b > /tmp/x",
                   "maestro-mail oku a b >/tmp/x", "maestro-mail oku a <(ls)", 'maestro-bildir "$(ls)" x', "maestro-bildir `ls` x",
                   "X=1 maestro-mail oku a b", "maestro-mail oku a b 2>/dev/null", "maestro-mail oku a b 2>&1", "maestro-mail oku a b 2>/tmp/x", "maestro-mail oku a b |& sh", "maestro-bildir 'acik", "| head",

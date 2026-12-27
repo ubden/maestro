@@ -288,7 +288,7 @@ def bitti(kod):
 # Turu dışarıdan gelen ileti başlattığı için Maestro'nun olağan izin listesi (taslak, web sayfası, masaüstü...) burada geçmez.
 KAPI_ARAC = {"Read", "Grep", "Glob", "WebSearch", "Skill"}
 KAPI_KOMUT = {"maestro-mail": {"oku", "ara", "kutular", "bekleyen"}, "maestro-hafiza": {"ara", "oku", "katalog"},
-              "maestro-bul": None, "maestro-not": {"oku", "dizin"}, "maestro-defter": {"bugun", "hafta", "listele", "goster", "ozet"},
+              "maestro-bul": None, "maestro-zabbix": {"sorunlar"}, "maestro-not": {"oku", "dizin"}, "maestro-defter": {"bugun", "hafta", "listele", "goster", "ozet"},
               "maestro-arac": {"posta_oku", "posta_ara", "posta_eslestir", "posta_gonderen_tani", "muhatap_bul", "olgu_ara", "kisi_ara",
                                "hafiza_ara", "hafiza_oku", "defter_takvim"},
               "maestro-posta-nobet": {"goster", "bitti"}, "maestro-bildir": None}
