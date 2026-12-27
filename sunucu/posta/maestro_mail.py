@@ -137,7 +137,9 @@ def k_kutular(a):
 
 
 def k_ara(a):
-    v = posta.ara(a.kutu, sorgu=a.sorgu, kimden=a.kimden, gun=a.gun, klasor=a.klasor, en_cok=a.en_cok)
+    if a.soz and a.sorgu:
+        raise posta.PostaHatasi("sorgu", "Arama metni bir kez verilir: ya kutudan sonra ya da --sorgu ile.")
+    v = posta.ara(a.kutu, sorgu=a.sorgu or a.soz, kimden=a.kimden, gun=a.gun, klasor=a.klasor, en_cok=a.en_cok)
     if a.json:
         return {"uyari": JSON_UYARI, "sonuclar": v}
     if not v:
@@ -562,6 +564,7 @@ def ayristirici():
 
     s = alt.add_parser("ara", parents=[ortak], help="kutuda ileti ara (en yeni önce)")
     s.add_argument("kutu", help="posta kutusu adresi")
+    s.add_argument("soz", nargs="?", help="arama metni; --sorgu ile aynı")
     s.add_argument("--sorgu", help="arama metni (KQL), örn. 'fatura' ya da 'subject:teklif'")
     s.add_argument("--kimden", help="gönderen adresi ya da ad/adres parçası")
     s.add_argument("--gun", type=float, help="yalnız son N gün")
