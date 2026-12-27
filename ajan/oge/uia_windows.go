@@ -34,12 +34,13 @@ const Destekleniyor = true
 const (
 	baglantiSuresi = 1500 // ms
 	islemSuresi    = 8000 // ms
-	cagriSuresi    = 25 * time.Second
 	enCokTakilan   = 3
 	enCokDonmeyen  = 8                       // ayni anda donmemis basma (kutu acik bekleyen programlar)
 	basSabri       = 1500 * time.Millisecond // bundan uzun suren basma cagirana birakilir (Sonuc.Suren)
 	saklananPencer = 8
 )
+
+var cagriSuresi = 25 * time.Second // sinama kisaltir
 
 var (
 	ole32    = windows.NewLazySystemDLL("ole32.dll")
@@ -536,13 +537,29 @@ func duzSatir(s string) string {
 
 // isci, UIA parcacigina is veren kuyruktur.
 type isci struct {
-	is chan func(*istemci)
+	is    chan func(*istemci)
+	durum atomic.Int32 // 0 calisiyor, 1 takildi (birakildi), 2 bitti
+}
+
+// takildi, yanit vermeyen parcacigi birakir: kuyrugu kapanir, is bitince
+// kendini temizler ve takilanlardan duser.
+func (w *isci) takildi() {
+	if w.durum.CompareAndSwap(0, 1) {
+		takilan.Add(1)
+	}
+	close(w.is)
+}
+
+func (w *isci) bitti() {
+	if !w.durum.CompareAndSwap(0, 2) {
+		takilan.Add(-1)
+	}
 }
 
 var (
 	kilit    sync.Mutex
 	simdiki  *isci
-	takilan  int
+	takilan  atomic.Int32 // birakilmis ama henuz donmemis parcaciklar
 	donmeyen atomic.Int32 // suren basmalar
 	errKurma error
 )
@@ -552,6 +569,7 @@ func isciKur() (*isci, error) {
 	hazir := make(chan error, 1)
 	go func() {
 		runtime.LockOSThread() // parcacik gorevle birlikte biter: kilit acilmaz
+		defer w.bitti()
 		if r, _, _ := pCoInitializeEx.Call(0, 0 /* COINIT_MULTITHREADED */); int32(r) < 0 {
 			hazir <- fmt.Errorf("COM açılamadı: 0x%08X", uint32(r))
 			return
@@ -579,6 +597,7 @@ func isciKur() (*isci, error) {
 		}
 		return w, nil
 	case <-time.After(cagriSuresi):
+		w.takildi()
 		return nil, ErrYanitsiz
 	}
 }
@@ -599,14 +618,11 @@ func calistir(ctx context.Context, karar *tekKarar, f func(*istemci)) error {
 		return err
 	}
 	if simdiki == nil {
-		if takilan >= enCokTakilan {
-			return errors.New("öge okuma kapandı: uygulamalar birkaç kez yanıt vermedi (ajan yeniden başlayınca açılır)")
+		if takilan.Load() >= enCokTakilan {
+			return errors.New("öge okuma şu an kapalı: birkaç uygulama yanıt vermiyor (yanıt verince ya da kapanınca kendiliğinden açılır)")
 		}
 		w, err := isciKur()
 		if err != nil {
-			if errors.Is(err, ErrYanitsiz) {
-				takilan++
-			}
 			return err
 		}
 		simdiki = w
@@ -626,10 +642,8 @@ func calistir(ctx context.Context, karar *tekKarar, f func(*istemci)) error {
 		if karar != nil {
 			karar.vazgec()
 		}
-		// Parcacik takildi: kuyrugu kapatilir (is bitince kendini temizler).
-		close(simdiki.is)
+		simdiki.takildi()
 		simdiki = nil
-		takilan++
 		return ErrYanitsiz
 	}
 }

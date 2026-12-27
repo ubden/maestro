@@ -214,3 +214,36 @@ func TestTekKarar(t *testing.T) {
 		t.Error("başlamış işten vazgeçilmiş sayılmamalı")
 	}
 }
+
+// Yanit vermeyen uygulamalar oge okumayi kapatir; yanit verince okuma ajan
+// yeniden baslamadan acilir.
+func TestTakilanBitinceYenidenAcilir(t *testing.T) {
+	Birak()
+	uzun := cagriSuresi
+	t.Cleanup(func() { cagriSuresi = uzun; Birak() })
+	birak := make(chan struct{})
+	bos := func(*istemci) {}
+	for i := 0; i < enCokTakilan; i++ {
+		cagriSuresi = uzun
+		if err := calistir(context.Background(), nil, bos); err != nil {
+			t.Fatal(err)
+		}
+		cagriSuresi = 20 * time.Millisecond
+		if err := calistir(context.Background(), nil, func(*istemci) { <-birak }); !errors.Is(err, ErrYanitsiz) {
+			t.Fatalf("%d: %v", i, err)
+		}
+	}
+	cagriSuresi = uzun
+	if err := calistir(context.Background(), nil, bos); err == nil || !strings.Contains(err.Error(), "kapalı") {
+		t.Fatalf("sınırda açılmamalı: %v", err)
+	}
+	close(birak)
+	for son := time.Now().Add(uzun); takilan.Load() != 0; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(son) {
+			t.Fatalf("takılan düşmedi: %d", takilan.Load())
+		}
+	}
+	if err := calistir(context.Background(), nil, bos); err != nil {
+		t.Fatal(err)
+	}
+}

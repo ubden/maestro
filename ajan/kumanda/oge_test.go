@@ -192,6 +192,24 @@ func TestAdimlarKorunanVeYukseltilmis(t *testing.T) {
 			t.Errorf("%s: %+v", tutamac, r)
 		}
 	}
+	// Windows yukseltilmis pencerenin ogelerini hic gostermez: nedeni soylenir,
+	// beklenmez ve "kayboldu" sayilmaz.
+	sn.s.mu.Lock()
+	delete(sn.s.OgeListesi, "0x3003")
+	sn.s.mu.Unlock()
+	cmd := protokol.PencereSecici{Tutamac: "0x3003"}
+	if s := sn.oku(protokol.OgelerArg{PencereSecici: cmd}); s.Toplam != 0 || !strings.Contains(s.Not, "yükseltilmiş") {
+		t.Errorf("not: %+v", s)
+	}
+	for _, a := range []protokol.Adim{
+		{Is: protokol.AdimBas, Ad: "Evet"},
+		{Is: protokol.AdimBekle, Kosul: protokol.BekleVar, Ad: "Evet"},
+		{Is: protokol.AdimBekle, Kosul: protokol.BekleYok, Ad: "Evet"},
+	} {
+		if r, s := sn.adimlar(protokol.AdimlarArg{PencereSecici: cmd, Adimlar: []protokol.Adim{a}}); r.hata != protokol.HataYukseltilmis || s.SureMs != 0 {
+			t.Errorf("%s %s: %+v, %d ms", a.Is, a.Kosul, r, s.SureMs)
+		}
+	}
 	if len(sn.s.Kayitlar()) != 0 {
 		t.Fatalf("%v", sn.s.Kayitlar())
 	}
