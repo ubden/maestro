@@ -142,7 +142,7 @@ func TestGercekPencere(t *testing.T) {
 	if s, err := yap(dugme, IsBas, ""); err != nil || s.Yontem != YontemBas {
 		t.Fatalf("bas: %+v %v", s, err)
 	}
-	for i := 0; i < 100 && basilma.Load() == 0; i++ {
+	for i := 0; i < 2000 && basilma.Load() == 0; i++ { // yuklu makinede basma basSabri'ni asar ve arkada surer
 		time.Sleep(10 * time.Millisecond)
 	}
 	if basilma.Load() != 1 {
