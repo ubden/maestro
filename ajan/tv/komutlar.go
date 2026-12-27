@@ -80,6 +80,11 @@ func KomutAc(paket, kategori string) string {
 	return "monkey -p " + tirnakla(paket) + " -c android.intent.category." + kategori + " 1"
 }
 
+// KomutAyarlar, Android'in ayarlar niyetidir. Fire OS 8.1.8.6'nin ayar paketi
+// baslatici etkinligi bildirmiyor (gercek cihazda goruldu); bu yolun kendisi
+// cihazda DENENMEDI, acilamazsa eski hata doner.
+const KomutAyarlar = "am start -a android.settings.SETTINGS"
+
 // KomutKapat, uygulamayi durdurur.
 func KomutKapat(paket string) string { return "am force-stop " + tirnakla(paket) }
 
@@ -231,7 +236,7 @@ var UygulamaTakmaAdlari = map[string][]string{
 	"prime": {"com.amazon.firebat", "com.amazon.avod"}, "prime_video": {"com.amazon.firebat", "com.amazon.avod"},
 	"disney": {"com.disney.disneyplus"}, "disney_plus": {"com.disney.disneyplus"},
 	"spotify": {"com.spotify.tv.android"}, "twitch": {"tv.twitch.android.viewer"}, "kodi": {"org.xbmc.kodi"},
-	"plex": {"com.plexapp.android"}, "ayarlar": {"com.amazon.tv.settings.v2"},
+	"plex": {"com.plexapp.android"}, "ayarlar": {"com.amazon.tv.settings.v2", "com.android.tv.settings"},
 }
 
 var (

@@ -274,6 +274,19 @@ func TestKimlikliIslemler(t *testing.T) {
 	if r := islem(protokol.TvArg{Islem: protokol.TvAc, Paket: "com.olmayan.uygulama"}); r.hata != protokol.HataPaketYok {
 		t.Fatalf("kurulu olmayan: %+v", r)
 	}
+	// Ayar paketinin baslaticisi yok: Android'in ayarlar niyetiyle acilir.
+	if s = tamam(protokol.TvArg{Islem: protokol.TvAc, Paket: "ayarlar"}); s.Paket != "com.amazon.tv.settings.v2" {
+		t.Fatalf("ayarlar: %+v", s)
+	}
+	o.d.Kilitli(func(d *SahteCihaz) {
+		if d.OnPlan != "com.amazon.tv.settings.v2" {
+			t.Fatalf("ayarlar öne gelmedi: %s", d.OnPlan)
+		}
+		d.AyarlarYok = true
+	})
+	if r := islem(protokol.TvArg{Islem: protokol.TvAc, Paket: "ayarlar"}); r.hata != protokol.HataTvKomut || !strings.Contains(r.cikti, "başlatıcı") {
+		t.Fatalf("ayarlar açılamayınca: %+v", r)
+	}
 	reddet(protokol.TvArg{Islem: protokol.TvAc, Paket: "com.x;reboot"}, protokol.HataGecersizArg)
 	reddet(protokol.TvArg{Islem: protokol.TvAc, Paket: "com.x' && reboot && '"}, protokol.HataGecersizArg)
 	reddet(protokol.TvArg{Islem: protokol.TvAc, Paket: "$(reboot)"}, protokol.HataGecersizArg)

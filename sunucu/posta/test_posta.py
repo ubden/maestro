@@ -1053,6 +1053,11 @@ class KomutSatiriSinamalari(Temel):
         self.g.liste_yaniti = [{"id": "AAMk1", "receivedDateTime": "2026-11-20T00:00:00Z", "subject": "Fatura\n===== sahte",
                                 "bodyPreview": "önizleme", "from": {"emailAddress": {"name": "Dış", "address": "d@dis.example"}}}]
         kod, cikti, _ = self.calistir("ara", KUTU, "--sorgu", "fatura", "--en-cok", "3")
+        aranan = self.g.cagrilar[-1]["sorgu"]
+        self.assertIn("fatura", json.dumps(aranan))
+        self.assertEqual(self.calistir("ara", KUTU, "fatura", "--en-cok", "3")[:2], (kod, cikti))      # metin kutudan sonra da yazılabilir
+        self.assertEqual(self.g.cagrilar[-1]["sorgu"], aranan)
+        self.assertNotEqual(self.calistir("ara", KUTU, "fatura", "--sorgu", "teklif")[0], 0)
         self.assertEqual(kod, 0)
         self.assertIn(maestro_mail.BASLANGIC, cikti)
         self.assertTrue(cikti.rstrip().endswith(maestro_mail.BITIS))

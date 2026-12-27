@@ -73,8 +73,8 @@ Gövdesi yalnız bağlantı olan iletide konuya ve bağlantı adlarına bak. Kar
 
 
 YORDAM = """Yordam:
-1. Her iletiyi maestro-mail oku ile tam oku. Gerekiyorsa aynı kişinin önceki iletilerine (maestro-mail ara), ilgili kayda (maestro-hafiza ara)
-   ve WebSearch ile resmî belgeye bak. Aradığın sözde kişi adı, müşteri adı ya da gizli bilgi geçmesin.
+1. Her iletiyi maestro-mail oku ile tam oku. Gerekiyorsa aynı kişinin önceki iletilerine (maestro-mail ara KUTU --kimden ADRES ya da
+   --sorgu "söz"), ilgili kayda (maestro-bul "söz") ve WebSearch ile resmî belgeye bak; birkaç okumayı tek maestro-toplu ile yap. Aradığın sözde kişi adı, müşteri adı ya da gizli bilgi geçmesin.
 2. İleti başına kısa bir paragraf yaz: kim ne bildirdi, bizim hangi işimizi etkiliyor, son tarih, önerin, senin hazırlayabileceğin şey.
    Baktığın kaynağı ve iletinin Outlook bağlantısını ver; doğrulayamadığını açıkça söyle.
    Aynı olayın iletilerini tek paragrafta topla; bu oturumda söylediğinin tekrarıysa yalnız yeni olanı söyle.
@@ -288,7 +288,7 @@ def bitti(kod):
 # Turu dışarıdan gelen ileti başlattığı için Maestro'nun olağan izin listesi (taslak, web sayfası, masaüstü...) burada geçmez.
 KAPI_ARAC = {"Read", "Grep", "Glob", "WebSearch", "Skill"}
 KAPI_KOMUT = {"maestro-mail": {"oku", "ara", "kutular", "bekleyen"}, "maestro-hafiza": {"ara", "oku", "katalog"},
-              "maestro-not": {"oku", "dizin"}, "maestro-defter": {"bugun", "hafta", "listele", "goster", "ozet"},
+              "maestro-bul": None, "maestro-zabbix": {"sorunlar"}, "maestro-not": {"oku", "dizin"}, "maestro-defter": {"bugun", "hafta", "listele", "goster", "ozet"},
               "maestro-arac": {"posta_oku", "posta_ara", "posta_eslestir", "posta_gonderen_tani", "muhatap_bul", "olgu_ara", "kisi_ara",
                                "hafiza_ara", "hafiza_oku", "defter_takvim"},
               "maestro-posta-nobet": {"goster", "bitti"}, "maestro-bildir": None}

@@ -177,8 +177,11 @@ jobs:
           TABAN: ${{ github.event.pull_request.base.sha || github.event.before }}
           UC: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [[ "$TABAN" =~ ^0+$ ]]; then
-            TABAN=$(git merge-base origin/main "$UC" || git hash-object -t tree /dev/null)
+          # Yeni dalda taban sıfırdır; zorla itilen dalda eski uç artık depoda olmayabilir.
+          if ! git cat-file -e "$TABAN^{commit}" 2>/dev/null; then
+            TABAN=$(git merge-base origin/main "$UC" || true)
+            # Ana dalın kendisinde ortak ata ucun aynısıdır: fark boş çıkmasın, hepsi değişmiş sayılsın.
+            if [[ -z "$TABAN" || "$TABAN" == "$(git rev-parse "$UC")" ]]; then TABAN=$(git hash-object -t tree /dev/null); fi
           elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             TABAN=$(git merge-base "$TABAN" "$UC")
           fi

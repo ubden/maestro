@@ -91,6 +91,18 @@ func (k *Kumanda) ogeleriOku(ctx context.Context, hedef protokol.PencereBilgisi,
 	return oge.Tekille(hepsi), kesildi, nil
 }
 
+// okunamaz, pencere yukseltilmis bir sureclinse ve hic oge vermediyse hata
+// doner: beklemek sonucu degistirmez, "oge yok" demek de yaniltir.
+func okunamaz(hedef protokol.PencereBilgisi, l []oge.Ham) *hata {
+	if !hedef.Yukseltilmis {
+		return nil
+	}
+	if _, n := oge.Sec(l, "", false, 1); n > 0 {
+		return nil
+	}
+	return hataYap(protokol.HataYukseltilmis, "pencere yükseltilmiş (yönetici) bir sürecin (%s): Windows ögelerini göstermez ve girdiyi engeller; sahibi elle yapar ya da programı normal yetkiyle açar", hedef.Surec)
+}
+
 // ogeListesi, okunan ogeleri numaralar, suzer ve iletilecek bicime cevirir.
 func (k *Kumanda) ogeListesi(l []oge.Ham, hedef, ara string, ekranDisi bool, enCok int) ([]protokol.Oge, int) {
 	no := k.depo.Numarala(l)
@@ -116,6 +128,9 @@ func (k *Kumanda) ogeSonucu(ctx context.Context, hedef protokol.PencereBilgisi, 
 	s.Kesildi = kesildi || len(s.Ogeler) < s.Toplam
 	if s.Toplam == 0 && ara == "" {
 		s.Not = "bu pencere öge bildirmiyor (oyun, uzak masaüstü ya da kendi çizen uygulama olabilir): ekran görüntüsüyle ilerleyin"
+	}
+	if h := okunamaz(hedef, l); h != nil {
+		s.Not = h.ileti
 	}
 	s.SureMs = k.a.Simdi().Sub(bas).Milliseconds()
 	return s, nil
@@ -498,6 +513,9 @@ func (k *Kumanda) ogeBul(ctx context.Context, d *dizi, a protokol.Adim, r *proto
 		if h != nil {
 			return 0, oge.Kayit{}, h
 		}
+		if h := okunamaz(d.hedef, l); h != nil {
+			return 0, oge.Kayit{}, h
+		}
 		no := k.depo.Numarala(l)
 		uyan := oge.Bul(l, a.Ad, a.Rol)
 		if len(uyan) == 1 {
@@ -741,6 +759,13 @@ func (k *Kumanda) adimBekle(ctx context.Context, d *dizi, a protokol.Adim, r *pr
 		var_ := false
 		for _, x := range oge.Bul(l, a.Ad, a.Rol) {
 			var_ = var_ || !x.EkranDisi && !x.Bolge.Bos()
+		}
+		// Yukseltilmis pencere yalniz kendi basligini verir: baslikla beklenir,
+		// icindeki bir oge icin beklenmez.
+		if h == nil && !var_ {
+			if h := okunamaz(d.hedef, l); h != nil {
+				return h
+			}
 		}
 		if var_ == (a.Kosul == protokol.BekleVar) {
 			return nil

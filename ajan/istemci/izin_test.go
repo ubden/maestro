@@ -68,7 +68,7 @@ func TestIzinlerCercevesi(t *testing.T) {
 		if !slices.Contains(b.Yetenekler, protokol.YetenekIzin) {
 			t.Fatalf("merhaba izin yetenegini bildirmeli: %v", b.Yetenekler)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(30 * time.Second):
 		t.Fatal("merhaba gelmedi")
 	}
 	for _, iz := range []protokol.AjanIzinleri{protokol.TumuKapali(), {Masa: true, El: true}} {

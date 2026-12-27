@@ -142,7 +142,7 @@ func TestGercekPencere(t *testing.T) {
 	if s, err := yap(dugme, IsBas, ""); err != nil || s.Yontem != YontemBas {
 		t.Fatalf("bas: %+v %v", s, err)
 	}
-	for i := 0; i < 100 && basilma.Load() == 0; i++ {
+	for i := 0; i < 2000 && basilma.Load() == 0; i++ { // yuklu makinede basma basSabri'ni asar ve arkada surer
 		time.Sleep(10 * time.Millisecond)
 	}
 	if basilma.Load() != 1 {
@@ -212,5 +212,38 @@ func TestTekKarar(t *testing.T) {
 	}
 	if !b.basla() || b.vazgec() {
 		t.Error("başlamış işten vazgeçilmiş sayılmamalı")
+	}
+}
+
+// Yanit vermeyen uygulamalar oge okumayi kapatir; yanit verince okuma ajan
+// yeniden baslamadan acilir.
+func TestTakilanBitinceYenidenAcilir(t *testing.T) {
+	Birak()
+	uzun := cagriSuresi
+	t.Cleanup(func() { cagriSuresi = uzun; Birak() })
+	birak := make(chan struct{})
+	bos := func(*istemci) {}
+	for i := 0; i < enCokTakilan; i++ {
+		cagriSuresi = uzun
+		if err := calistir(context.Background(), nil, bos); err != nil {
+			t.Fatal(err)
+		}
+		cagriSuresi = 20 * time.Millisecond
+		if err := calistir(context.Background(), nil, func(*istemci) { <-birak }); !errors.Is(err, ErrYanitsiz) {
+			t.Fatalf("%d: %v", i, err)
+		}
+	}
+	cagriSuresi = uzun
+	if err := calistir(context.Background(), nil, bos); err == nil || !strings.Contains(err.Error(), "kapalı") {
+		t.Fatalf("sınırda açılmamalı: %v", err)
+	}
+	close(birak)
+	for son := time.Now().Add(uzun); takilan.Load() != 0; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(son) {
+			t.Fatalf("takılan düşmedi: %d", takilan.Load())
+		}
+	}
+	if err := calistir(context.Background(), nil, bos); err != nil {
+		t.Fatal(err)
 	}
 }

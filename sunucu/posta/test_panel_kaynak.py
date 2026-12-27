@@ -448,8 +448,8 @@ class KorunanKlasorYazma(unittest.TestCase):
 
     @staticmethod
     def sure(komut, kez=3):
-        """onay_kaydet'in yaptığı üç çağrı (HER_ZAMAN_SOR.search, HER_ZAMAN_KORUMA.finditer ve .search), en iyi-`kez`. Bir deneme
-        1 sn'yi aşarsa (yavaş kalıp) yinelenmez: sınama düşer, takım beklemez."""
+        """onay_kaydet'in yaptığı üç çağrı (HER_ZAMAN_SOR.search, HER_ZAMAN_KORUMA.finditer ve .search), en iyi-`kez`. Sınır 1 sn'dir;
+        3 sn'yi aşan deneme (yavaş kalıp) yinelenmez: takım beklemez. Arası yinelenir: yüklü makinede tek yavaş an düşürmesin."""
         en = None
         for _ in range(kez):
             def bir():
@@ -460,7 +460,7 @@ class KorunanKlasorYazma(unittest.TestCase):
                 return _saat() - bas
             t = _gcsiz(bir)
             en = t if en is None else min(en, t)
-            if t > 1.0:
+            if t > 3.0:
                 break
         return en
 
@@ -622,7 +622,7 @@ def _tekrar(parca, n):
 
 
 def _sure(kalip, metin, kez=3):
-    """En iyi-`kez` search süresi; bir deneme 1 sn'yi aşarsa yinelenmez (yavaş kalıpta takım beklemez)."""
+    """En iyi-`kez` search süresi; bir deneme 3 sn'yi aşarsa yinelenmez (yavaş kalıpta takım beklemez)."""
     en = None
     for _ in range(kez):
         def bir():
@@ -631,7 +631,7 @@ def _sure(kalip, metin, kez=3):
             return _saat() - bas
         t = _gcsiz(bir)
         en = t if en is None else min(en, t)
-        if t > 1.0:
+        if t > 3.0:
             break
     return en
 

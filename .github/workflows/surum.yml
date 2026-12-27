@@ -4,7 +4,7 @@
 # Etiket, ana daldaki surum/etiket-imzacilar listesinden bir anahtarla imzali olmali ve ana dalin gecmisindeki bir commit'i
 # gostermelidir; degilse hicbir gizli deger gorulmeden durur.
 #
-# Ortam `surum` (yalniz `v*` etiketi; onaylayan zorunlu):
+# Ortam `surum` (yalniz `v*` etiketi; istege bagli olarak onaylayan da eklenebilir):
 #   SURUM_IMZA_ANAHTARI  birincil Ed25519 ozel anahtar (araclar/imza anahtar-uret, tek satir base64)
 #   S3_ACCESS_KEY, S3_SECRET_KEY  yalniz S3'e yukleme aciksa (yalniz surumler/ onekine yazma yeter)
 # Depo degiskenleri (vars); S3_ENDPOINT ya da S3_BUCKET bossa S3 isi atlanir:
