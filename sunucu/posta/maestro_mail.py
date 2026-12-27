@@ -564,7 +564,7 @@ def ayristirici():
 
     s = alt.add_parser("ara", parents=[ortak], help="kutuda ileti ara (en yeni önce)")
     s.add_argument("kutu", help="posta kutusu adresi")
-    s.add_argument("soz", nargs="?", help="arama metni; --sorgu ile aynı")
+    s.add_argument("soz", nargs="?", help="arama metni (kutudan hemen sonra); --sorgu yerine")
     s.add_argument("--sorgu", help="arama metni (KQL), örn. 'fatura' ya da 'subject:teklif'")
     s.add_argument("--kimden", help="gönderen adresi ya da ad/adres parçası")
     s.add_argument("--gun", type=float, help="yalnız son N gün")

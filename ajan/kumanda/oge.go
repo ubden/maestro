@@ -756,14 +756,16 @@ func (k *Kumanda) adimBekle(ctx context.Context, d *dizi, a protokol.Adim, r *pr
 		if h != nil && (a.Kosul == protokol.BekleVar || h.kod != protokol.HataPencereYok && h.kod != protokol.HataOgeYok) {
 			return h
 		}
-		if h == nil {
-			if h := okunamaz(d.hedef, l); h != nil {
-				return h
-			}
-		}
 		var_ := false
 		for _, x := range oge.Bul(l, a.Ad, a.Rol) {
 			var_ = var_ || !x.EkranDisi && !x.Bolge.Bos()
+		}
+		// Yukseltilmis pencere yalniz kendi basligini verir: baslikla beklenir,
+		// icindeki bir oge icin beklenmez.
+		if h == nil && !var_ {
+			if h := okunamaz(d.hedef, l); h != nil {
+				return h
+			}
 		}
 		if var_ == (a.Kosul == protokol.BekleVar) {
 			return nil

@@ -210,6 +210,18 @@ func TestAdimlarKorunanVeYukseltilmis(t *testing.T) {
 			t.Errorf("%s %s: %+v, %d ms", a.Is, a.Kosul, r, s.SureMs)
 		}
 	}
+	// Kok pencere ogesi basligiyla gelir: baslikla beklenebilir.
+	sn.s.mu.Lock()
+	sn.s.OgeListesi["0x3003"] = []oge.Ham{{Anahtar: "0", Tur: oge.TurPencere, Ad: "Kurulum", Etkin: true, Bolge: protokol.Dikdortgen{Sol: 1500, Ust: 900, Genislik: 400, Yukseklik: 200}}}
+	sn.s.mu.Unlock()
+	for _, d := range []struct{ kosul, ad, hata string }{
+		{protokol.BekleVar, "Kurulum", ""}, {protokol.BekleYok, "Kurulum", protokol.HataOgeYok},
+		{protokol.BekleVar, "Evet", protokol.HataYukseltilmis}, {protokol.BekleYok, "Evet", protokol.HataYukseltilmis},
+	} {
+		if r, _ := sn.adimlar(protokol.AdimlarArg{PencereSecici: cmd, Adimlar: []protokol.Adim{{Is: protokol.AdimBekle, Kosul: d.kosul, Ad: d.ad, Ms: 300}}}); r.hata != d.hata {
+			t.Errorf("%s %s: %+v", d.kosul, d.ad, r)
+		}
+	}
 	if len(sn.s.Kayitlar()) != 0 {
 		t.Fatalf("%v", sn.s.Kayitlar())
 	}
