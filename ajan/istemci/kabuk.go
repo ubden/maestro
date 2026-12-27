@@ -99,6 +99,16 @@ func kabukCalistir(ctx context.Context, arg json.RawMessage, cikti ciktiYaz, haz
 		}
 		cmd.Dir = a.Dizin
 	}
+	if len(a.Gizli) > 0 {
+		if err := protokol.GizliDenetle(a.Gizli); err != nil {
+			cikti(protokol.AkisErr, "kabuk görevi: "+err.Error()+"\n")
+			return -1, protokol.HataGecersizArg, nil
+		}
+		cmd.Env = os.Environ()
+		for ad, deger := range a.Gizli {
+			cmd.Env = append(cmd.Env, ad+"="+deger)
+		}
+	}
 	if hazirla != nil {
 		hazirla(cmd)
 	}

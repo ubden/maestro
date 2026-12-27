@@ -1,6 +1,7 @@
 package merkez
 
 import (
+	"encoding/json"
 	"errors"
 	"net"
 	"net/http"
@@ -251,6 +252,16 @@ func (m *Merkez) gorevIsle(w http.ResponseWriter, r *http.Request) {
 		m.gunluk.Printf("görev reddedildi: %s → %s (%s): ajan %q yeteneğini bildirmiyor", istek.Tur, ajan.ID, ajan.Ad, y)
 		hataYaz(w, http.StatusConflict, protokol.HataYetenekYok)
 		return
+	}
+	// Gizli degerli komut yalniz alani taniyan ajana gider: eski surum onu
+	// yok sayar, komut bos degerle calisirdi.
+	if istek.Tur == protokol.TurKabuk && !yetenekVar(ajan.Bilgi.Yetenekler, protokol.YetenekKabukGizli) {
+		var a protokol.KabukArg
+		if json.Unmarshal(istek.Arg, &a) == nil && len(a.Gizli) > 0 {
+			m.gunluk.Printf("görev reddedildi: gizli değerli komut → %s (%s): ajan eski", ajan.ID, ajan.Ad)
+			hataYaz(w, http.StatusConflict, protokol.HataYetenekYok)
+			return
+		}
 	}
 	// Tarayici kaydi ve sahibinin Chrome'unda tekrar yalniz ajanin ogretme
 	// izni aciksa (konsoldaki ajan karti; varsayilan kapali).

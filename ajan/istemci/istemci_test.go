@@ -506,9 +506,9 @@ func TestBilgiTopla(t *testing.T) {
 	if b.OS != runtime.GOOS || b.Arch != runtime.GOARCH || b.Host == "" {
 		t.Fatalf("bilgi eksik: %#v", b)
 	}
-	beklenen := "kabuk,dosya,wol,yokla"
+	beklenen := "kabuk,kabuk_gizli,dosya,wol,yokla"
 	if ClaudeBul() != "" {
-		beklenen = "kabuk,claude,dosya,wol,yokla"
+		beklenen = "kabuk,kabuk_gizli,claude,dosya,wol,yokla"
 	}
 	if strings.Join(b.Yetenekler, ",") != beklenen {
 		t.Fatalf("yetenekler: %v, beklenen %s", b.Yetenekler, beklenen)
@@ -516,7 +516,7 @@ func TestBilgiTopla(t *testing.T) {
 	// Claude ikilisi verilince yetenek bildirilir.
 	sahte := filepath.Join(t.TempDir(), "claude")
 	os.WriteFile(sahte, []byte("x"), 0o700)
-	if y := (&Istemci{ayar: Ayar{Claude: sahte}}).bilgi().Yetenekler; strings.Join(y, ",") != "kabuk,claude,dosya,wol,yokla,izin" { // izin
+	if y := (&Istemci{ayar: Ayar{Claude: sahte}}).bilgi().Yetenekler; strings.Join(y, ",") != "kabuk,kabuk_gizli,claude,dosya,wol,yokla,izin" { // izin
 		t.Fatalf("ayarli claude ile yetenekler: %v", y)
 	}
 	if runtime.GOOS == "windows" {
@@ -547,6 +547,26 @@ func TestDesteklenenTurler(t *testing.T) {
 	for _, tur := range []string{protokol.TurKilitle, protokol.TurGuncelle, "bilinmeyen"} {
 		if _, ok := i.yurutucuBul(tur); ok {
 			t.Errorf("%s bu asamada desteklenmemeli", tur)
+		}
+	}
+}
+
+func TestKabukGizliDeger(t *testing.T) {
+	kabuk, _ := sinamaKabugu()
+	komut := `echo "[$SINAMA_GIZLI]"; test -n "$PATH" && echo yol`
+	if runtime.GOOS == "windows" {
+		komut = "echo [%SINAMA_GIZLI%]& if defined PATH echo yol"
+	}
+	var top toplayici
+	kod, hata, _ := kabukYurut(context.Background(), argYap(t, protokol.KabukArg{Komut: komut, Kabuk: kabuk, Gizli: map[string]string{"SINAMA_GIZLI": "deger 1=2"}}), top.yaz)
+	out, errc := top.cikti()
+	if kod != 0 || hata != "" || !strings.Contains(out, "[deger 1=2]") || !strings.Contains(out, "yol") {
+		t.Fatalf("kod=%d hata=%q out=%q err=%q", kod, hata, out, errc)
+	}
+	for _, g := range []map[string]string{{"A B": "x"}, {"": "x"}, {"A": ""}, {"A": "x\x00y"}} {
+		top = toplayici{}
+		if kod, hata, _ := kabukYurut(context.Background(), argYap(t, protokol.KabukArg{Komut: "echo x", Kabuk: kabuk, Gizli: g}), top.yaz); kod != -1 || hata != protokol.HataGecersizArg {
+			t.Errorf("%q: kod=%d hata=%q", g, kod, hata)
 		}
 	}
 }

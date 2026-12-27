@@ -57,7 +57,7 @@ Uygulamaya özel kapanış kodları: `4001` aynı ajan yeniden bağlandı (yerin
 
 ```json
 {"os":"windows|linux","arch":"amd64|arm64","host":"DESKTOP-..","kullanici":"deniz",
- "yetenekler":["kabuk","claude","dosya","wol","yokla","oturum","tarayici"],
+ "yetenekler":["kabuk","kabuk_gizli","claude","dosya","wol","yokla","oturum","tarayici"],
  "ag":[{"ad":"Ethernet","mac":"aa:bb:cc:dd:ee:ff","ip":"192.0.2.20","cidr":"192.0.2.0/24","kablolu":true}],
  "uyanma":{"hizli_baslatma":true,"uyandiranlar":["Realtek PCIe GbE Family Controller"]}}
 ```
@@ -143,7 +143,7 @@ Ajan `nabiz_sn` aralığıyla `nabiz` yollar; merkez 3 aralık boyunca hiçbir �
 
 | tur | arg | Davranış |
 |---|---|---|
-| `kabuk` | `komut` (dize), `kabuk` (`powershell`\|`cmd`\|`sh`; boşsa Windows'ta `powershell`, Linux'ta `sh`), `dizin` | Komutu çalıştırır, çıktıyı akıtır, çıkış kodunu döndürür |
+| `kabuk` | `komut` (dize), `kabuk` (`powershell`\|`cmd`\|`sh`; boşsa Windows'ta `powershell`, Linux'ta `sh`), `dizin`, `gizli` (ad → değer; en çok 8, değer en çok 8 KiB) | Komutu çalıştırır, çıktıyı akıtır, çıkış kodunu döndürür |
 | `claude` | `istem`, `dizin` (boşsa ev klasörü), `model`, `ek_arg` (dize listesi), `devam` (oturum kimliği), `izin_modu` | Claude Code'u başsız çalıştırır (aşağıda) |
 | `dosya_yukle` | `yol`, `url` (hazır imzalı PUT), `basliklar`, `tek_siniri`; ya da çok parçalı alanlar | Dosyayı diskten akıtarak yükler (aşağıda); `sonuc`: `{"ad","boyut","sha256"}` |
 | `dosya_indir` | `url` (hazır imzalı GET), `yol`, `ad`, `sha256`, `boyut`, `ustune_yaz` (bool), `ac` (bool) | İndirir, özeti doğrular, `ac` ise ekranda açar (aşağıda) |
@@ -159,6 +159,8 @@ Ajan `nabiz_sn` aralığıyla `nabiz` yollar; merkez 3 aralık boyunca hiçbir �
 | `bildirim` | `baslik` (≤ 63), `metin` (1–255 karakter) | Windows oturum parçası tepsi simgesinden sessiz balon gösterir (yetenek `bildirim`). Yalnız merkezin fırlatma işi gönderir; `/yerel/gorev` kabul etmez (aşağıda "Cihazlar arası fırlatma") |
 
 Desteklenmeyen tür: `bitti` `kod:-1`, `hata:"desteklenmiyor"`. Aynı anda en çok 4 görev; fazlası `hata:"mesgul"` (`durdurma_kodu`, `oturum_bilgi` ve `guncelle` bu sınıra sayılmaz). Ajan yeni ikiliye geçmeden hemen önce yeni görev kabulünü kapatır; o anda gelen görev başlatılmadan `kod:-1`, `hata:"guncelleniyor"` ile biter (denetim görevleri hariç).
+
+**Gizli değer (`kabuk`):** `gizli`, komuta yazılmayacak parola ve belirteçler içindir. Ajan komutu bu ortam değişkenleriyle başlatır; merkez değerleri günlüğe ve görev kaydına yazmaz. Yalnız `kabuk_gizli` yeteneğini bildiren ajana gider; bildirmeyene 409 `yetenek_yok` (eski ajan alanı yok sayar, komut boş değerle çalışırdı).
 
 **Oturum seçimi (servis kipi):** oturuma bağlı görevlerin (`kabuk`, `claude`, `dosya_yukle`, `dosya_indir`, `dosya_bul`, `kilitle`) `arg`'ı isteğe bağlı iki ortak alan taşıyabilir; konsol kipindeki ajan ikisini de yok sayar:
 

@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -145,6 +147,9 @@ const (
 	YetenekYokla    = "yokla"
 	YetenekOturum   = "oturum"
 	YetenekTarayici = "tarayici"
+	// YetenekKabukGizli: kabuk gorevindeki gizli alanini uygular. Eski ajan
+	// alani sessizce yok sayardi; bu yuzden merkez yetenege bakar.
+	YetenekKabukGizli = "kabuk_gizli"
 )
 
 // AgArayuzu, ajanin bir ag kartini anlatir.
@@ -381,6 +386,35 @@ type KabukArg struct {
 	// (OturumSecimi); konsol kipindeki ajan yok sayar.
 	Oturum string `json:"oturum,omitempty"`
 	Sistem bool   `json:"sistem,omitempty"`
+	// Gizli, komuta yazilmayan degerlerdir (ad -> deger): ajan komutu bu
+	// ortam degiskenleriyle baslatir. Merkez yalniz YetenekKabukGizli
+	// bildiren ajana yollar ve degerleri hicbir yere yazmaz.
+	Gizli map[string]string `json:"gizli,omitempty"`
+}
+
+// Gizli deger sinirlari.
+const (
+	EnCokGizli      = 8
+	EnCokGizliDeger = 8 << 10
+)
+
+var gizliAdi = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,63}$`)
+
+// GizliDenetle, gizli degerlerin adini ve boyunu denetler; hata metni degeri
+// tasimaz.
+func GizliDenetle(g map[string]string) error {
+	if len(g) > EnCokGizli {
+		return fmt.Errorf("en çok %d gizli değer verilebilir", EnCokGizli)
+	}
+	for ad, deger := range g {
+		if !gizliAdi.MatchString(ad) {
+			return fmt.Errorf("gizli değerin adı geçersiz: %q (harf, rakam ve alt çizgi)", ad)
+		}
+		if deger == "" || len(deger) > EnCokGizliDeger || strings.ContainsRune(deger, 0) {
+			return fmt.Errorf("%s: gizli değer boş, çok uzun ya da geçersiz", ad)
+		}
+	}
+	return nil
 }
 
 // Kabuk adlari.

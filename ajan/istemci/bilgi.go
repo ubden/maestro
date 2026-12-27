@@ -52,7 +52,7 @@ func (i *Istemci) OturumYetenekleri() []string {
 // bilgiTopla, cihaz bilgisini derler. Yetenek yalniz bu surumde gercekten
 // yurutulebiliyorsa bildirilir: claude yalniz ikili bulunduysa.
 func bilgiTopla(claude string) protokol.Bilgi {
-	yetenekler := []string{protokol.YetenekKabuk}
+	yetenekler := []string{protokol.YetenekKabuk, protokol.YetenekKabukGizli}
 	if claude != "" {
 		yetenekler = append(yetenekler, protokol.YetenekClaude)
 	}

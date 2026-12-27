@@ -64,9 +64,10 @@ Komutlar:
   bilgi <ajan> [--json]                  Ajanın ağlarını ve uyanma tanılamasını gösterir
   kod [--ad AD]                          Tek kullanımlık eşleştirme kodu üretir
   calistir [--ajan A] [--kabuk powershell|cmd|sh] [--dizin D]
-           [--oturum K] [--sistem] [--zaman-asimi SN] -- <komut>
+           [--oturum K] [--sistem] [--zaman-asimi SN] [--gizli AD,...] -- <komut>
                                          Ajanda komut çalıştırır (servis kipinde kullanıcı oturumunda;
-                                         --sistem: servisin kendisinde, SYSTEM olarak)
+                                         --sistem: servisin kendisinde, SYSTEM olarak;
+                                         --gizli: parola komuta yazılmaz, bu ortam değişkeniyle gider)
   claude [--ajan A] [--dizin D] [--model M] [--devam OTURUM] [--izin-modu M]
          [--ek-arg X]... [--zaman-asimi SN] -- <istem | ->
                                          Ajanda Claude Code'u başsız çalıştırır ("-": istem standart girdiden)
@@ -547,10 +548,15 @@ func calistir(arg []string, cikis, hataCikis io.Writer) (int, error) {
 	zaman := fs.Int("zaman-asimi", 0, "saniye (0: merkezin varsayılanı)")
 	oturum := fs.String("oturum", "", "servis kipinde hangi kullanıcının oturumunda (boşsa etkin konsol oturumu)")
 	sistem := fs.Bool("sistem", false, "servis kipinde komutu servisin kendisinde (Windows'ta SYSTEM) çalıştır")
+	gizliAd := fs.String("gizli", "", "komuta ortam değişkeni olarak verilecek gizli değerlerin adları (virgülle; değer bu komutun ortamından okunur)")
 	if err := ayristir(fs, arg); err != nil {
 		return 0, err
 	}
 	komut := strings.Join(fs.Args(), " ")
+	gizli, err := gizliOku(*gizliAd, komut)
+	if err != nil {
+		return 0, err
+	}
 	if strings.TrimSpace(komut) == "" {
 		return 0, hataYap(CikisKullanim, "çalıştırılacak komut verilmedi (örnek: calistir -- hostname)")
 	}
@@ -566,10 +572,12 @@ func calistir(arg []string, cikis, hataCikis io.Writer) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	kabukArg, _ := json.Marshal(protokol.KabukArg{Komut: komut, Kabuk: *kabuk, Dizin: *dizin, Oturum: *oturum, Sistem: *sistem})
+	kabukArg, _ := json.Marshal(protokol.KabukArg{Komut: komut, Kabuk: *kabuk, Dizin: *dizin, Oturum: *oturum, Sistem: *sistem, Gizli: gizli})
+	yaz, bosalt := gizliyiOrt(ciktiYazici(cikis, hataCikis), gizli)
 	b, err := ist.akisliGorev(protokol.GorevIstegi{
 		Ajan: *ajan, Tur: protokol.TurKabuk, Arg: kabukArg, ZamanAsimiSn: *zaman,
-	}, ciktiYazici(cikis, hataCikis))
+	}, yaz)
+	bosalt()
 	if err != nil {
 		return 0, err
 	}
