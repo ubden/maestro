@@ -41,6 +41,7 @@ type SahteCihaz struct {
 	Ses         int
 	SesEnCok    int
 	SesYok      bool                // cmd media_session desteklenmiyor
+	AyarlarYok  bool                // ayarlar niyeti acilamaz
 	SesGetBos   bool                // --get hicbir sey yazmaz (Fire OS 8.1); ses dumpsys audio'dan okunur
 	PNG         []byte              // bossa screencap 0 bayt doner (korumali icerik)
 	YeniPaket   string              // kur: kurulunca eklenecek paket
@@ -504,12 +505,19 @@ func (d *SahteCihaz) isle(servis, komut string) sahteadb.Yanit {
 		if !ok || (kalan != "LAUNCHER 1" && kalan != "LEANBACK_LAUNCHER 1") {
 			return bilinmeyen()
 		}
-		if !d.kurulu(p) {
+		if !d.kurulu(p) || p == "com.amazon.tv.settings.v2" { // ayar paketinin baslaticisi yok (gercek Fire OS 8 gibi)
 			return sahteadb.Yanit{Cikis: "** No activities found to run, monkey aborted.\n", Kod: 251}
 		}
 		d.Acilanlar = append(d.Acilanlar, p)
 		d.OnPlan, d.Etkinlik = p, ""
 		return sahteadb.Yanit{Cikis: "  bash arg: -p\nEvents injected: 1\n## Network stats: elapsed time=12ms\n"}
+	}
+	if komut == KomutAyarlar {
+		if d.AyarlarYok {
+			return sahteadb.Yanit{Cikis: "Starting: Intent { act=android.settings.SETTINGS }\nError: Activity not started, unable to resolve Intent { act=android.settings.SETTINGS flg=0x10000000 }\n"}
+		}
+		d.OnPlan, d.Etkinlik = "com.amazon.tv.settings.v2", ""
+		return sahteadb.Yanit{Cikis: "Starting: Intent { act=android.settings.SETTINGS }\n"}
 	}
 	if v, ok := strings.CutPrefix(komut, "am force-stop "); ok {
 		p, ok := tekTirnakCoz(v)

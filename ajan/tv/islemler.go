@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -278,6 +279,15 @@ func (t *TV) islemYap(ctx context.Context, b *adb.Baglanti, a *protokol.TvArg, h
 				return hataYap(protokol.HataTvKomut, "uygulama açılamadı (%d): %s", r.Kod, kisa(cikti, 200))
 			}
 			return nil
+		}
+		if slices.Contains(UygulamaTakmaAdlari["ayarlar"], h.paket) {
+			r, err := kabuk(KomutAyarlar)
+			if err != nil {
+				return err
+			}
+			if !(r.KodVar && r.Kod != 0) && !baglantiAcilamadi(string(r.Cikis)+string(r.Hata)) {
+				return nil
+			}
 		}
 		return hataYap(protokol.HataTvKomut, "%s için açılabilir bir ekran (başlatıcı) bulunamadı", h.paket)
 	case protokol.TvKapat:
