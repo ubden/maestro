@@ -563,7 +563,7 @@ akışı) bir kez gider (en çok 1 dk tutulur); saklanan ve `GET /yerel/gorev/{i
 | `uygulama_yanitsiz` | uygulama süresinde yanıt vermedi; iş yapılmış olabilir, kendiliğinden yinelenmez (115) |
 | `yetenek_yok` | (merkez, `409`) ajan bu türün yeteneğini bildirmiyor; görev gönderilmedi |
 | `oturum_kilitli` | oturum kilitli, kimse oturum açmamış ya da güvenli masaüstü |
-| `yukseltilmis_pencere` | hedef pencere/nokta yükseltilmiş (yönetici) bir sürecin; Windows girdiyi engeller |
+| `yukseltilmis_pencere` | hedef pencere/nokta ya da öndeki pencere yükseltilmiş (yönetici) bir sürecin; Windows girdiyi engeller. Fare, imleç hedefe varmadan düğmeye basmaz |
 | `kullanici_etkin` | sahibi fareyi ya da klavyeyi kullandı; iş durdu |
 | `girdi_mesgul` | bu oturumda başka bir girdi görevi sürüyor |
 | `yasak_kisayol` | Ctrl+Alt+Del ya da Win+L (bunun için `kilitle`) |

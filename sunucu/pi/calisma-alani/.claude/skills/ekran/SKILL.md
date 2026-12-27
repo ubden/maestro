@@ -156,7 +156,7 @@ patrona sormadan yanıtlama. Masaüstü ve görev çubuğu kapatılamaz.
 | 78 | ajan bu yeteneği bildirmiyor ya da desteklemiyor | eski sürüm / Linux / tepsi parçası yok: patrona söyle |
 | 79 | o oturumda başka fare/klavye görevi sürüyor | biraz bekle, bir kez dene |
 | 87 | oturum kilitli, kimse oturum açmamış ya da UAC ekranı | patrona söyle; kilidi açamazsın |
-| 88 | hedef pencere yönetici olarak çalışıyor | patrona söyle; o pencereye girdi verilemez |
+| 88 | hedef ya da öndeki pencere yönetici olarak çalışıyor | yineleme; patrona söyle. Terminalse: bağlantıyı yönetici OLMAYAN terminalde açsın ya da benim açtığım pencereye bir kez tıklasın |
 | 89 | sahibi bilgisayarı kullandı, iş durdu | yeniden deneme; patrona sor |
 | 90 | pencere ya da monitör yok | `pencereler` ile yeniden bak |
 | 91 | seçime birden çok pencere uydu (adaylar yazılır) | `--tutamac` ile seç |

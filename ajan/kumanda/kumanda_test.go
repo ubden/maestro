@@ -348,6 +348,33 @@ func TestFareYukseltilmisPencereyeTiklamaz(t *testing.T) {
 	}
 }
 
+// TestFareImlecHedefeVarmadanTiklamaz: girdi "verildi" sayilip imlec yerinde
+// kaldiysa hicbir dugmeye basilmaz; neden yonetici penceresiyse soylenir.
+func TestFareImlecHedefeVarmadanTiklamaz(t *testing.T) {
+	isler := []protokol.FareArg{
+		{Islem: protokol.FareTikla, X: ip(300), Y: ip(200)}, {Islem: protokol.FareTasi, X: ip(300), Y: ip(200)},
+		{Islem: protokol.FareTekerlek, X: ip(300), Y: ip(200), Dikey: 3}, {Islem: protokol.FareBas, X: ip(300), Y: ip(200)},
+		{Islem: protokol.FareSurukle, X: ip(300), Y: ip(200), HedefX: ip(900), HedefY: ip(400)},
+	}
+	for _, yonetici := range []bool{false, true} {
+		for _, a := range isler {
+			sn := yeni(t)
+			sn.s.ImlecDonuk = true
+			beklenen, metin := protokol.HataIcHata, "gitmedi"
+			if yonetici {
+				for i := range sn.s.PencereListe {
+					sn.s.PencereListe[i].Yukseltilmis = sn.s.PencereListe[i].OnPlan
+				}
+				beklenen, metin = protokol.HataYukseltilmis, "öndeki pencere"
+			}
+			r := sn.calistir(protokol.TurFare, a)
+			if r.hata != beklenen || !strings.Contains(r.err, metin) || len(sn.kayitlar("fare b")) != 0 || len(sn.kayitlar("fare tekerlek")) != 0 {
+				t.Errorf("%s (yönetici %v): %+v %v", a.Islem, yonetici, r, sn.kayitlar("fare b"))
+			}
+		}
+	}
+}
+
 // TestFareSuruklemeSahibiKullanincaDurur: surukleme surerken gercek fare
 // kipirdarsa is durur, basili dugme birakilir; tek tik ise surer, bildirilir.
 func TestFareSuruklemeSahibiKullanincaDurur(t *testing.T) {

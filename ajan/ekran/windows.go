@@ -652,10 +652,22 @@ func Odakla(h uintptr, alt func() error) (OdakYontemi, error) {
 			}
 		}
 	}
-	var pid uint32
-	pGetWindowThreadProcessId.Call(h, uintptr(unsafe.Pointer(&pid)))
-	if SurecYukseltilmis(pid) {
-		return "", hataYap(protokol.HataYukseltilmis, "pencere yükseltilmiş bir sürecin; ön plana getirilemedi")
+	yukseltilmis := func(p uintptr) bool {
+		var pid uint32
+		pGetWindowThreadProcessId.Call(p, uintptr(unsafe.Pointer(&pid)))
+		return pid != 0 && SurecYukseltilmis(pid)
 	}
-	return "", ErrOdakAlinamadi
+	return "", odakHatasi(yukseltilmis(h), yukseltilmis(OnPlan()))
+}
+
+// odakHatasi, one getirilemeyen pencerenin hatasidir. Ondeki pencere
+// yukseltilmisse Windows hicbir yolu kabul etmez: yinelemek bosunadir.
+func odakHatasi(hedef, onde bool) error {
+	switch {
+	case hedef:
+		return hataYap(protokol.HataYukseltilmis, "pencere yükseltilmiş bir sürecin; ön plana getirilemedi")
+	case onde:
+		return hataYap(protokol.HataYukseltilmis, "öndeki pencere yükseltilmiş (yönetici) bir sürecin; başka pencere öne getirilemez, kullanıcı istenen pencereye bir kez tıklamalı")
+	}
+	return ErrOdakAlinamadi
 }
