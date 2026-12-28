@@ -35,7 +35,7 @@ Tek program iki süreç olarak çalışır:
 | `kur --merkez URL --kod KOD [--ad AD]` | Kaydeder ve servisi kurar (yönetici PowerShell'i) |
 | `kur --bildirim bildirim.json` | İmzalı bildirimle yerinde günceller; kod gerekmez |
 | `--guncelleme-kapali` | Kendiliğinden güncellemeyi kapatır |
-| `--masa=false` | Masa penceresi ve dinleme parçası olmadan kurar |
+| `--masa=false` | Masa penceresi ve dinleme parçası olmadan kurar. Windows Server'a yeni kurulumda varsayılan budur; açmak için `--masa=true` |
 | `--guvenlik-duvari-kurali=false` | Windows güvenlik duvarı kurallarını eklemez, varsa siler. Varsayılan: yalnız bu program için bir giden, bir gelen kuralı (gelen yalnız Özel ve Etki alanı ağlarında) |
 | `--defender-dislama` | Kurulum klasörü için Microsoft Defender dışlaması ekler. Yeni kurulumda varsayılan kapalıdır |
 | `--defender-dislama-zorla` | Dışlamayı Defender for Endpoint'e bağlı makinede de ajan ekler. Vermezseniz ajan eklemez ve `merkezi` bildirir; dışlamayı yöneticiniz tanımlar |
