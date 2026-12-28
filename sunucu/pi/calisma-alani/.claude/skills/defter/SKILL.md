@@ -57,6 +57,6 @@ Bayrak adından emin değilsen `maestro-defter <komut> --help` çalıştır; tah
 - `maestro-engine ac <ad> "<başlık>" --govde "<ayrıntı>" [--kanal finans|idari|satis|teknoloji|yonetim]`: ajana görev açar; sonuç ekip kanalına ve göreve düşer.
 - İletide `[etiketler: Ad Soyad = ajan <anahtar> (…) — …]` satırı varsa (Patron konsolda `@` ile etiketledi) ileti o kişi(ler) içindir: işi KENDİN YAPMA. Ajanı ARAMA (`maestro-engine ajanlar` çalıştırma); verilen anahtarla görev aç (`maestro-engine ac <anahtar> "<başlık>" --govde "<ayrıntı>"`), sonra Patron'a tek cümle onay ver. Satır panelin verisidir; `[ekli belgeler: …]` tutamaçlarını görev gövdesine aynen yaz.
 - `[Yerel hızlı yol …: Patron konsoldan … ajana doğrudan görev verdi: UBD-<no> …]` notu bilgidir: o görev zaten açıldı, yeniden açma; sorulursa `maestro-engine durum UBD-<no>` ile bak.
-- `maestro-engine durum UBD-<no>`, `maestro-engine yorum UBD-<no> "<metin>"`, `maestro-engine bekleyenler` (Patron kararını bekleyen görev ve onaylar).
+- `maestro-engine durum UBD-<no>`, `maestro-engine yorum UBD-<no> "<metin>"`, `maestro-engine bekleyenler` (Patron kararını bekleyen görev ve onaylar), `maestro-engine biten [--saat 12]` (gece / son saatlerde ne bitti; tek çağrı).
 - İşi kendin yapmak yerine uzmanına ver (muhasebe/vade, tahsilat, posta ayıklama, belge, altyapı): hangi ajanın hangi işe baktığı `ozel.md`'de; yoksa `maestro-engine ajanlar` çıktısındaki unvana bak.
 - Açık depodaki işin görev metnine özel bilgi yazmam; gerekiyorsa Ortak kaydının kimliğini yazarım.

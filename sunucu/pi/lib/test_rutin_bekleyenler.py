@@ -78,11 +78,11 @@ class Gunaydin(unittest.TestCase):
         self.assertEqual(a[-2]["komut"], ADIM)
         self.assertEqual([x["komut"] for x in a if x["tur"] == "komut" and x["komut"][0] == "maestro-gorev"], [ADIM], "tek adım")
         istem = a[-1]["istem"]
-        self.assertNotIn("maestro-engine", istem, "bekleyen Engine kararları kartta: maestro-engine bekleyenler çağrısı düştü")
+        self.assertNotIn("maestro-engine bekleyenler", istem, "bekleyen Engine kararları kartta: maestro-engine bekleyenler çağrısı düştü")
         self.assertIn("Bekleyen sayıları kartta; yineleme.", istem)
         posta = istem[istem.index(", maestro-mail bekleyen ("):istem.index("), maestro-kalip") + 1]   # 2026-12-14 eki (test_posta_sabah)
         self.assertLess(len(istem) - len(posta), 379, "istem kısaldı (önce 379 karakter; posta eki hariç)")
-        for parca in ("maestro-defter bugun", "Zabbix", "maestro-kanarya durum", "takvim", "maestro-kalip ozet", "en çok yedi kısa cümle"):
+        for parca in ("maestro-defter bugun", "Zabbix", "maestro-kanarya durum", "maestro-engine biten", "takvim", "maestro-kalip ozet", "en çok yedi kısa cümle"):
             self.assertIn(parca, istem)
         self.assertEqual(self.g["zaman"], {"cron": "0 8 * * 1-5", "etkin": True}, "zaman değişmedi")
 
