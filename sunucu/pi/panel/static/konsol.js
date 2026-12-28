@@ -22,7 +22,7 @@ let mikSeviye = 0, ayarAcik = false;
 const DOKUNMATIK = !MASA && matchMedia('(pointer: coarse)').matches;
 const TELEFON = DOKUNMATIK && Math.min(screen.width, screen.height) < 600;   // ekran klavyesi: Enter yeni satır, gönderince klavye kapanır
 const basKonusAcik = () => DOKUNMATIK && sakla('maestro.basKonus') !== '0';
-const BASKONUS = { kur: null, uc: false, cid: '', donen: null, kilit: null, ucT: null, gitT: null, sonAn: 0, kesildi: false };
+const BASKONUS = { kur: null, uc: false, giden: new Map(), donen: new Map(), kilit: null, ucT: null, sonAn: 0, kesildi: false };
 // Konuşma modu durumu. durum: kapali | uyku ("Maestro" bekleniyor) | dinliyor | duyuyor | anliyor | dusunuyor | konusuyor
 const SES = { durum: 'kapali', onceki: 'dinliyor', vad: null, stt: null, token: null, tokenZaman: 0, halka: [], konusma: false, akisBitis: 0,
   uykuT: null, kesinT: null, segment: 0, kesinSeg: -1, yanit: '', soylenen: '', kilit: null, gizliT: null, yukleniyor: false,
@@ -209,7 +209,7 @@ const DUR = durKur({ dugme: $('dur'), el: (a) => document.createElement(a), isar
 $('dur').addEventListener('click', () => { if (DUR.tikla()) { sesiKes(); durumYaz('durduruluyor…'); } });   // kendi sesi hemen; öbür uçları panel susturur
 function yankiBalonu(o, gecmis) {                    // panelin yankısı bekleyen balonla eşleşiyorsa onu döndürür (sohbetin sonuna alınır: sıra sunucununki)
   const b = !gecmis && o.cid ? yerelTamam(o.cid) : null;
-  if (o.cid && BASKONUS.donen?.cid === o.cid) basKonusUlasmis();
+  if (o.cid && BASKONUS.donen.has(o.cid)) basKonusUlasmis(o.cid);
   if (b && b !== akis.lastElementChild) { akis.append(b); asagi(); }
   if (b && o.metin && b.firstChild && b.firstChild.nodeType === 3) b.firstChild.nodeValue = o.metin;
   return b;
@@ -845,7 +845,7 @@ function olay(o, gecmis) {
     case 'sirada': DUR.sirada(o.cid, (BEKLEYEN.get(o.cid) || {}).balon); break;   // söz sırada: balonda iptal çarpısı
     case 'sira_iptal': DUR.iptalOlay(o); break;      // iptal (bütün sekmeler) ya da geç (söz başlamış)
     case 'soz_var': { const y = BEKLEYEN.get(o.cid); if (y) { BEKLEYEN.delete(o.cid); DUR.birak(o.cid); y.balon.remove(); } kapiNot('Sözünüz ulaşmış'); if (!mesgul && !calan && !sesKuyruk.length) bosaDon(); break; }   // aynı cid ikinci kez geldi: ilki sohbette ya da sırada
-    case 'hata': if (!gecmis && o.cid && o.cid === BASKONUS.cid) basKonusGeri(); else if (!gecmis && o.cid) { yerelGeriAl(o.cid); if (!mesgul && !calan && !sesKuyruk.length) bosaDon(); arayuz(); } msj('sis h', o.metin); if (!gecmis) { cekirdekOlay('hata', { metin: o.metin }); DUR.bitti(); } break;   // hata yolunda `bitti` gelmeyebilir: Durdur kilidi çözülür
+    case 'hata': if (!gecmis && BASKONUS.giden.has(o.cid)) basKonusGeri(o.cid); else if (!gecmis && o.cid) { yerelGeriAl(o.cid); if (!mesgul && !calan && !sesKuyruk.length) bosaDon(); arayuz(); } msj('sis h', o.metin); if (!gecmis) { cekirdekOlay('hata', { metin: o.metin }); DUR.bitti(); } break;   // hata yolunda `bitti` gelmeyebilir: Durdur kilidi çözülür
     case 'sistem': durumYaz(o.metin); break;
     case 'sistem_mesaj': if (o.devir && !MASA) { akis.append(devirKarti(o.devir)); asagi(); } else satirBaglari(msj('sis', o.metin), o); break;   // Ortak 0.5.20: devir kartı (etiket.js); Engine satırında bağlantılar
     case 'sifirlandi': akis.textContent = ''; ajanlar.textContent = ''; pencere.clear(); onaylar.clear(); K.onay = 0; DUR.bitti(); msj('sis', 'sohbet sıfırlandı'); break;
@@ -880,7 +880,7 @@ function baglan() {
     if (!acildi && ERISIM.tekrar) tekrarBirak();
     else if (!acildi && ++ERISIM.hata >= 3 && erisimDoldu()) erisimUyari(OTURUM_DOLDU, true);
     if (!MASA) { $('profilHarf').textContent = 'P'; $('partiKip').disabled = true; if (bilgi.open) bilgi.close(); }
-    basKonusGeri();
+    for (const c of [...BASKONUS.giden.keys()]) basKonusGeri(c);
     durumYaz('bağlantı koptu'); arayuz(); setTimeout(baglan, yenidenMs); yenidenMs = Math.min(15000, yenidenMs * 2);
   };
 }
@@ -1038,9 +1038,9 @@ $('giris').addEventListener('submit', async (e) => {
   if (!ws || ws.readyState !== 1) { arayuz(); return; }       // bağlantı yok: metin kutuda kalır
   // Kural: balon Enter'da ANINDA (senkron) çizilir ve kutu boşalır; aşağıdaki hiçbir bekleyiş (ek yükleme, belge dosyası, doğrudan görev) balonu
   // geciktirmez. Düz iletide (etiket, belge, ek yok) bu işleyicide hiç `await` edilen ağ isteği yoktur: tek iş WebSocket'e yazmaktır.
-  const donen = BASKONUS.donen?.metin === m.trim() ? BASKONUS.donen.cid : undefined;   // yankısı gelmeyen söz: aynı cid, panel iki kez işlemez
+  const donen = [...BASKONUS.donen].find(([, metin]) => metin === m.trim())?.[0];   // yankısı gelmeyen söz: aynı cid, panel iki kez işlemez
   const y = yerelBalon(m.trim(), eb.belgeler, EKLER.length > 0, donen);
-  if (donen) BASKONUS.donen = null;
+  BASKONUS.donen.clear();                           // sonradan yazılan aynı söz ("evet") yeni bir iletidir: eski kimlikle gitmez
   yazi.value = ''; yazi.style.height = ''; girisDurum();
   if (TELEFON) yazi.blur();                         // klavye kapanır: yanıt ekranın tamamında okunur
   const bitti = () => { if (EKB) { EKB.bos(); EKB.diyez.sifirla(); } girisDurum(); if (ETK) ETK.bos(); };
@@ -1082,7 +1082,7 @@ yazi.addEventListener('keydown', (e) => {           // Escape (2026-12-14): boş
   const r = DUR.tus(e, { kutu: yazi.value, menuAcik: !ekMenu.hidden, pencereAcik: acikPencere() });
   if (r === 'menu') { e.preventDefault(); ekMenuAc(false, true); } else if (r) e.preventDefault();
 });
-yazi.addEventListener('input', () => { yazi.style.height = ''; yazi.style.height = Math.min(146, yazi.scrollHeight) + 'px'; girisDurum(); });
+yazi.addEventListener('input', () => { if (!yazi.value.trim()) BASKONUS.donen.clear(); yazi.style.height = ''; yazi.style.height = Math.min(146, yazi.scrollHeight) + 'px'; girisDurum(); });
 girisDurum();
 $('sifirla').addEventListener('click', () => { sesiKes(); ws && ws.readyState === 1 && ws.send(JSON.stringify({ t: 'sifirla' })); ayar.close(); });
 $('sesliYanit').checked = sakla('maestro.sesli') === '1';
@@ -1585,7 +1585,7 @@ function sesUcuOlay(o) {                          // true: olay burada tüketild
     case 'masa_kapi_red':                         // gönderilen söz tur olmadı (panelin kapısı ya da yankı süzgeci): dinlemeye dön
       clearTimeout(SES.yanitBekleT);
       if (!o.sessiz) kapiNot(o.metin);
-      if (o.neden === 'etkin_uc') basKonusGeri();
+      if (o.neden === 'etkin_uc') basKonusGeri([...BASKONUS.giden.keys()].find((c) => BEKLEYEN.has(c)));   // yanıtlar sırayla gelir: en eski yankısız söz
       if (SES.durum === 'dusunuyor' && !mesgul) geriDon();
       return true;
   }
@@ -2015,19 +2015,19 @@ function yaziyaKoy(metin) {                       // gönderilemeyen ya da yarı
 }
 // Gönderilen söz, yazılı iletideki gibi balonunu hemen çizer ve cid ile gider. Yankısı gelmezse (soket uykuda ölmüş, kuyruk dolu, uç
 // değişmiş) balon kalkar ve söz yazı kutusuna döner.
-function basKonusGeri(not) {
-  const cid = BASKONUS.cid, y = cid && BEKLEYEN.get(cid);
-  clearTimeout(BASKONUS.gitT); BASKONUS.cid = '';
+function basKonusGeri(cid, not) {                 // BASKONUS.giden: cid → süre (her sözün kendi süresi vardır; ikinci söz birincininkini iptal etmez)
+  const y = BEKLEYEN.get(cid);
+  clearTimeout(BASKONUS.giden.get(cid)); BASKONUS.giden.delete(cid);
   if (!y || y.balon.classList.contains('sirada')) return false;   // yankılandı ya da panel sırada dedi
   BEKLEYEN.delete(cid); DUR.birak(cid); y.balon.remove(); yaziyaKoy(y.metin);
-  BASKONUS.donen = { cid, metin: y.metin };
+  BASKONUS.donen.set(cid, y.metin);
   if (not) kapiNot(not);
   if (!mesgul && !calan && !sesKuyruk.length) bosaDon();
   return true;
 }
-function basKonusUlasmis() {                      // kutuya dönen sözün yankısı geç geldi: ikinci kez gönderilmesin
-  const { metin } = BASKONUS.donen; BASKONUS.donen = null;
-  if (yazi.value.endsWith(metin)) { yazi.value = yazi.value.slice(0, -metin.length).trimEnd(); yazi.dispatchEvent(new Event('input')); }
+function basKonusUlasmis(cid) {                     // kutuya dönen sözün yankısı geç geldi: ikinci kez gönderilmesin
+  const metin = BASKONUS.donen.get(cid); BASKONUS.donen.delete(cid);
+  if (yazi.value.includes(metin)) { yazi.value = yazi.value.replace(metin, () => '').trim(); yazi.dispatchEvent(new Event('input')); }
   kapiNot('Sözünüz ulaşmış');
 }
 // Basınca bu sayfa etkin uç olur (yanıtın sesi telefondan çıksın); yanıt bitip 8 sn geçince dinleme önceki cihaza döner:
@@ -2061,8 +2061,7 @@ if (DOKUNMATIK) {
       sesBaglami(); isaret('gonder');
       const { cid, balon } = yerelBalon(metin, null, EKLER.length > 0);
       if (await eklerleGonder(metin, true, '', null, null, { basKonus: true, cid })) {
-        clearTimeout(BASKONUS.gitT); BASKONUS.cid = cid;   // ancak sokete yazıldıktan sonra: ek yüklenirken kopan bağlantı sözü ikilemez
-        BASKONUS.gitT = setTimeout(() => { if (BASKONUS.cid === cid) basKonusGeri('Sözünüz ulaşmadı; yazı kutusunda'); }, YANIT_BEKLE_MS);
+        BASKONUS.giden.set(cid, setTimeout(() => basKonusGeri(cid, 'Sözünüz ulaşmadı; yazı kutusunda'), YANIT_BEKLE_MS));   // ancak sokete yazıldıktan sonra: ek yüklenirken kopan bağlantı sözü ikilemez
         return true;
       }
       BEKLEYEN.delete(cid); balon.remove();

@@ -9914,6 +9914,8 @@ async def uc_ileti(ws, j):
         if d is not None and d["uc"] == k and e.uc == k and time.time() - d["an"] < UC_DENEME_SN:
             await uc_deneme_bitir(d)
             return
+        if OTURUM.uc_telefon is not None and OTURUM.uc_telefon["uc"] == k:
+            OTURUM.uc_telefon = None                 # dinlemeyi bilerek kapattı: saklanan sıraya dönülmez
         if e.uc == k and e.birak(time.time(), "birakti:" + (neden or "yerel")):
             GUNLUK.info("etkin uç: %s bıraktı (neden=%s); dinleyen uç yok", uc_ad(k), neden or "-")
             await etkin_uc_yayinla()

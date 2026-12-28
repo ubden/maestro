@@ -417,13 +417,14 @@ class Televizyon(EtkinUcTemel):
         self.assertFalse(panel.OTURUM.ses_ucu.televizyon(), "telefon bırakınca televizyona dönülmez")
 
     async def test_ayni_soz_ikinci_kez_islenmez(self):
+        self.addCleanup(panel.OTURUM.son_cid.clear)       # oturum sınamalar arasında ortaktır
         b, _ = await self.konsol_ac("k_bbbbbbbbbb", dinleyebilir=False)
         await self.telefon_al(b)
-        soz = dict(t="kullanici", metin="yarın onda toplantı kur", sesli=True, mik=True, bas_konus=True, cid="abc123def456")
+        soz = dict(t="kullanici", metin="yarın onda toplantı kur", sesli=True, mik=True, bas_konus=True, cid="tekrar00soz1")
         await self.yolla(b, **soz)
-        self.assertEqual((await self.soz_al())["cid"], "abc123def456")
+        self.assertEqual((await self.soz_al())["cid"], "tekrar00soz1")
         await self.yolla(b, **dict(soz, sesli=False, mik=False, bas_konus=None))      # zayıf ağ: kullanıcı kutuya dönen sözü yeniden gönderdi
-        await self.al(b, "soz_var", cid="abc123def456")
+        await self.al(b, "soz_var", cid="tekrar00soz1")
         self.assertEqual(panel.OTURUM.kuyrukta(), 0)
 
     async def test_bas_konus_sozu_kapidan_suzulmez(self):
