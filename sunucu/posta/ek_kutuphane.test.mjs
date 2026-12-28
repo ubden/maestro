@@ -190,8 +190,8 @@ test('gönderim yolu: balon Enter\'da senkron çizilir (işleyicideki ilk `await
   assert.ok(govde.indexOf("yazi.value = ''") < bekle, 'yazma kutusu da beklemeden boşalır');
   assert.doesNotMatch(govde.slice(0, balon), /fetch\(|kisileriGetir|dosyalariAl/, 'balondan önce ağ isteği yok');
   assert.match(konsol, /yankiBalonu\(o, gecmis\) \|\| msj\('ben'/, 'panelin yankısı bekleyen balonla eşleşir: çift balon çizilmez');
-  assert.match(konsol, /cid: !sesli && ek && ek\.cid \? ek\.cid : undefined/);
-  assert.match(konsol, /case 'hata': if \(!gecmis && o\.cid\)/, 'reddedilen ileti (kuyruk dolu) balonu geri alır');
+  assert.match(konsol, /cid: \(!sesli \|\| ek\?\.basKonus\) && ek && ek\.cid \? ek\.cid : undefined/);
+  assert.match(konsol, /case 'hata': if \([^{]*else if \(!gecmis && o\.cid\) \{ yerelGeriAl\(o\.cid\);/, 'reddedilen ileti (kuyruk dolu) balonu geri alır');
 });
 
 test('gönderim yolu: düz iletide ek istek yok; etiket kararı bellekteki listeyle (ağ beklenmez)', () => {

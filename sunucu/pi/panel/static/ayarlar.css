@@ -532,6 +532,7 @@ dialog.ay-pencere{width:min(1320px,calc(100vw - 24px));height:min(880px,calc(100
   html .kabuk{display:flex;flex-direction:column;min-height:0;overflow:hidden;gap:var(--a-1);padding-block:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
   html:not([data-gorunum=odak]) .kabuk>:is(.orta,footer.alt),#konsol :is(.sohbet-alt,#ayirici,#okumaDugme){display:none}
   html:not([data-gorunum=odak]) .kabuk>#konsol{flex:1 1 0;min-height:0;height:auto;padding:0;border:0;background:none}
+  #konsol .sohbet-bas>#konsolDurum{flex:1}
   #konsol .giris{margin-top:var(--a-1)}
   #giris .ek-menu-kap,#giris :is(#dur,#mik,#gonder){grid-row:1;align-self:end}
   #giris textarea{grid-column:2;max-height:96px}

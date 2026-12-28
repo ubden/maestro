@@ -22,7 +22,7 @@ let mikSeviye = 0, ayarAcik = false;
 const DOKUNMATIK = !MASA && matchMedia('(pointer: coarse)').matches;
 const TELEFON = DOKUNMATIK && Math.min(screen.width, screen.height) < 600;   // ekran klavyesi: Enter yeni satır, gönderince klavye kapanır
 const basKonusAcik = () => DOKUNMATIK && sakla('maestro.basKonus') !== '0';
-const BASKONUS = { kur: null, uc: false, metin: '', kilit: null, ucT: null, sonAn: 0 };
+const BASKONUS = { kur: null, uc: false, cid: '', kilit: null, ucT: null, gitT: null, sonAn: 0, kesildi: false };
 // Konuşma modu durumu. durum: kapali | uyku ("Maestro" bekleniyor) | dinliyor | duyuyor | anliyor | dusunuyor | konusuyor
 const SES = { durum: 'kapali', onceki: 'dinliyor', vad: null, stt: null, token: null, tokenZaman: 0, halka: [], konusma: false, akisBitis: 0,
   uykuT: null, kesinT: null, segment: 0, kesinSeg: -1, yanit: '', soylenen: '', kilit: null, gizliT: null, yukleniyor: false,
@@ -550,7 +550,7 @@ function sesBaglami() {
     analiz = ac.createAnalyser(); analiz.fftSize = 256; analiz.connect(ac.destination);
     sesKazanc = ac.createGain(); sesKazanc.connect(analiz);
   }
-  if (ac.state === 'suspended') ac.resume();
+  if (ac.state === 'suspended' || ac.state === 'interrupted') ac.resume().catch(() => {});   // interrupted: iOS'ta arama sonrası
   return ac;
 }
 async function sesEkle(buf, baslik) {
@@ -558,6 +558,10 @@ async function sesEkle(buf, baslik) {
     const ses = await sesBaglami().decodeAudioData(buf);
     // masa kapanırken (veda, Aşama 8.3) çözümü yolda olan başka ses çalınmaz; yalnız veda
     if (MASA && (MASA_D.kapandi || MASA_D.birak) && !(MASA_D.birak && baslik && baslik.masa === 'soyle' && baslik.kod === 'veda')) return;
+    if (BASKONUS.kur?.basili()) {                  // kullanıcı düğmeye basmış konuşuyor: yolda olan yanıt sesi mikrofona karışmaz, kesinti sayılır
+      if (!BASKONUS.kesildi) { BASKONUS.kesildi = true; kesGonder('yeni_soz'); }
+      return;
+    }
     if (baslik && baslik.soz) SES.soylenen = (SES.soylenen + ' ' + baslik.soz).slice(-3000);   // yankı denetimi: sese giden metin
     sesKuyruk.push({ ses, baslik: baslik || {} });
     if (!calan) sesCal();
@@ -839,7 +843,7 @@ function olay(o, gecmis) {
     case 'dur': DUR.yanit(o); if (o.durum === 'bos') arayuz(); break;   // Durdur'un yanıtı (2026-12-14): bos → düğme çözülür
     case 'sirada': DUR.sirada(o.cid, (BEKLEYEN.get(o.cid) || {}).balon); break;   // söz sırada: balonda iptal çarpısı
     case 'sira_iptal': DUR.iptalOlay(o); break;      // iptal (bütün sekmeler) ya da geç (söz başlamış)
-    case 'hata': if (!gecmis && o.cid) { yerelGeriAl(o.cid); if (!mesgul && !calan && !sesKuyruk.length) bosaDon(); arayuz(); } msj('sis h', o.metin); if (!gecmis) { cekirdekOlay('hata', { metin: o.metin }); DUR.bitti(); } break;   // hata yolunda `bitti` gelmeyebilir: Durdur kilidi çözülür
+    case 'hata': if (!gecmis && o.cid && o.cid === BASKONUS.cid) basKonusGeri(); else if (!gecmis && o.cid) { yerelGeriAl(o.cid); if (!mesgul && !calan && !sesKuyruk.length) bosaDon(); arayuz(); } msj('sis h', o.metin); if (!gecmis) { cekirdekOlay('hata', { metin: o.metin }); DUR.bitti(); } break;   // hata yolunda `bitti` gelmeyebilir: Durdur kilidi çözülür
     case 'sistem': durumYaz(o.metin); break;
     case 'sistem_mesaj': if (o.devir && !MASA) { akis.append(devirKarti(o.devir)); asagi(); } else satirBaglari(msj('sis', o.metin), o); break;   // Ortak 0.5.20: devir kartı (etiket.js); Engine satırında bağlantılar
     case 'sifirlandi': akis.textContent = ''; ajanlar.textContent = ''; pencere.clear(); onaylar.clear(); K.onay = 0; DUR.bitti(); msj('sis', 'sohbet sıfırlandı'); break;
@@ -874,6 +878,7 @@ function baglan() {
     if (!acildi && ERISIM.tekrar) tekrarBirak();
     else if (!acildi && ++ERISIM.hata >= 3 && erisimDoldu()) erisimUyari(OTURUM_DOLDU, true);
     if (!MASA) { $('profilHarf').textContent = 'P'; $('partiKip').disabled = true; if (bilgi.open) bilgi.close(); }
+    basKonusGeri();
     durumYaz('bağlantı koptu'); arayuz(); setTimeout(baglan, yenidenMs); yenidenMs = Math.min(15000, yenidenMs * 2);
   };
 }
@@ -973,9 +978,9 @@ function gonder(metin, sesli, ekler = [], kapi = '', etiketler = null, belgeler 
     soz_once_ms: sesli ? sozOnce(true) : undefined, bas_konus: ek && ek.basKonus ? true : undefined, kapi: kapi || undefined, tts_model: $('aTts').value || undefined,
     etiketler: !sesli && etiketler && etiketler.length ? etiketler : undefined,   // "@" ile etiketlenen ajan anahtarları (etiket.js; panel ipucu satırını kurar)
     belgeler: belgeler || undefined,               // Kütüphane'den eklenen artefakt kimlikleri (ek-kutuphane.js; tutamaç ve bağlam satırını panel kurar)
-    cid: !sesli && ek && ek.cid ? ek.cid : undefined, etiket_coz: !sesli && ek && ek.coz ? true : undefined,
+    cid: (!sesli || ek?.basKonus) && ek && ek.cid ? ek.cid : undefined, etiket_coz: !sesli && ek && ek.coz ? true : undefined,
     gorev: !sesli ? gorevOdagi() : undefined }));   // Görevler paneli: seçili görevin kimliği (panel kısa kayıt satırını ekler)
-  if (ek && (ek.basKonus || (!sesli && ek.cid)) && !mesgul && !sesAcik()) { K.mod = 'dusunuyor'; etiket('düşünüyor'); durumYaz('gönderildi'); }   // yankıyı beklemeden: "Maestro düşünüyor"
+  if (ek && ek.cid && !mesgul && !sesAcik()) { K.mod = 'dusunuyor'; etiket('düşünüyor'); durumYaz('gönderildi'); }   // yankıyı beklemeden: "Maestro düşünüyor"
   if (sesli) {                                    // güvenlik: söz gitti ama ne tur başladı ne ret geldi → dinlemeye dön (takılma olmasın)
     clearTimeout(SES.yanitBekleT);
     SES.yanitBekleT = setTimeout(() => { if (SES.durum === 'dusunuyor' && !mesgul) { kapiNot('Yanıt gelmedi; dinliyorum.'); geriDon(); } }, YANIT_BEKLE_MS);
@@ -1576,7 +1581,7 @@ function sesUcuOlay(o) {                          // true: olay burada tüketild
     case 'masa_kapi_red':                         // gönderilen söz tur olmadı (panelin kapısı ya da yankı süzgeci): dinlemeye dön
       clearTimeout(SES.yanitBekleT);
       if (!o.sessiz) kapiNot(o.metin);
-      if (BASKONUS.metin && o.neden === 'etkin_uc') { yaziyaKoy(BASKONUS.metin); BASKONUS.metin = ''; if (!mesgul) K.mod = 'bos'; }   // bas konuş sözü yitmez
+      if (o.neden === 'etkin_uc') basKonusGeri();
       if (SES.durum === 'dusunuyor' && !mesgul) geriDon();
       return true;
   }
@@ -1879,7 +1884,9 @@ async function konusmaAc() {
         onFrameProcessed: kare, onSpeechStart: konusmaBasladi, onSpeechEnd: konusmaBitti, onVADMisfire: konusmaYanlis,
       });
     }
+    if (basKonusAcik()) { SES.yukleniyor = false; sesDurum('kapali'); return etiket('çekirdek hazır'); }   // yükleme sürerken bas konuş açıldı
     await SES.vad.start();
+    if (basKonusAcik()) { SES.vad.pause(); SES.yukleniyor = false; sesDurum('kapali'); return etiket('çekirdek hazır'); }
     if (!UC.acik) tokenAl().catch(() => {});        // etkin uç açıkken belirteç dinleme başlayınca alınır (boşuna harcanmaz)
     try { SES.kilit = await navigator.wakeLock?.request('screen'); } catch {}
     mik.classList.remove('hata');
@@ -1911,13 +1918,17 @@ function konusmaKapat(neden, ucBildirme) {     // ucBildirme: teknik yeniden ba�
 // Elle açıp kapatma tercihi hatırlanır: kapatılmadıkça uygulama her açılışta dinlemeye başlar ("Her zaman dinle").
 const MIK_DENETIMLER = 'button,a,select,input,textarea,label,[role="button"]';
 function mikDugme() {
-  if (basKonusAcik()) { BASKONUS.kur?.ipucu('Konuşmak için alttaki düğmeye basılı tutun'); return; }
+  if (basKonusAcik()) {
+    if (document.documentElement.dataset.gorunum === 'odak') $('odakAc').click();   // konuşma düğmesi sohbet görünümündedir
+    BASKONUS.kur?.ipucu('Konuşmak için alttaki düğmeye basılı tutun');
+    return;
+  }
   if (SUREKLI.dokunBekle?.()) return;            // açık mikrofon isteği bekleyen ilk etkileşimi de karşılar
   if (sesAcik() && ucPasif()) { ucAl('dugme'); return; }   // etkin uç başka yerde: dinleme buraya gelir (2026-12-02 gece)
   if (sesAcik()) { sakla('maestro.sesKapali', '1'); ucBirak('dugme'); konusmaKapat(); }
   else { sakla('maestro.sesKapali', '0'); SES.ucIstek = 'dugme'; konusmaAc(); }
 }
-$('mik').addEventListener('click', () => { if (!basKonusAcik()) mikDugme(); });   // bas konuşta düğmenin olayları bas-konus.js'te
+$('mik').addEventListener('click', (e) => { if (!basKonusAcik() || !e.isTrusted) mikDugme(); });   // bas konuşta düğmenin olayları bas-konus.js'te
 $('sahne').addEventListener('click', (e) => {
   if (e.target.closest(MIK_DENETIMLER)) return;
   mikDugme();
@@ -1998,15 +2009,25 @@ function yaziyaKoy(metin) {                       // gönderilemeyen ya da yarı
   yazi.value = (yazi.value.trim() ? yazi.value.trimEnd() + ' ' : '') + metin;
   yazi.dispatchEvent(new Event('input'));
 }
+// Gönderilen söz, yazılı iletideki gibi balonunu hemen çizer ve cid ile gider. Yankısı gelmezse (soket uykuda ölmüş, kuyruk dolu, uç
+// değişmiş) balon kalkar ve söz yazı kutusuna döner.
+function basKonusGeri(not) {
+  const cid = BASKONUS.cid, y = cid && BEKLEYEN.get(cid);
+  clearTimeout(BASKONUS.gitT); BASKONUS.cid = '';
+  if (!y || y.balon.classList.contains('sirada')) return false;   // yankılandı ya da panel sırada dedi
+  BEKLEYEN.delete(cid); DUR.birak(cid); y.balon.remove(); yaziyaKoy(y.metin);
+  if (not) kapiNot(not);
+  if (!mesgul && !calan && !sesKuyruk.length) bosaDon();
+  return true;
+}
 // Basınca bu sayfa etkin uç olur (yanıtın sesi telefondan çıksın); yanıt bitip 8 sn geçince dinleme önceki cihaza döner:
-// telefon cepteyken evdeki cihaz "Maestro" sözünü yine duyar. Düşüş yolu bilinen "dinleyemez" durumudur (panel uc_gitti).
+// telefon cepteyken evdeki cihaz "Maestro" sözünü yine duyar. Panel, telefon araya girmeden önceki sırayı geri kurar (panel.py uc_telefon).
 function basKonusIzle() {
   clearTimeout(BASKONUS.ucT);
   BASKONUS.ucT = setTimeout(() => {
     if (BASKONUS.kur.suruyor() || mesgul || calan || sesKuyruk.length) BASKONUS.sonAn = performance.now();
     if (performance.now() - BASKONUS.sonAn < 8000) return basKonusIzle();
-    BASKONUS.metin = '';
-    if (BASKONUS.uc) { BASKONUS.uc = false; ucYolla({ islem: 'durum', dinleyebilir: false, neden: 'bas_konus' }); }
+    if (BASKONUS.uc) { BASKONUS.uc = false; if (!ucDinleyebilir()) ucYolla({ islem: 'durum', dinleyebilir: false, neden: 'telefon' }); }
     try { BASKONUS.kilit && BASKONUS.kilit.release(); } catch {} BASKONUS.kilit = null;
   }, 1000);
 }
@@ -2019,16 +2040,25 @@ if (DOKUNMATIK) {
   BASKONUS.kur = basKonusKur({
     dugme: $('mik'), panel: $('bkPanel'), acik: basKonusAcik, token: sttToken, mikId: () => SES.mikId, yaziyaKoy,
     engel: () => (ws && ws.readyState === 1 ? '' : 'Bağlantı yok; yeniden bağlanınca deneyin'),
-    basla: () => { if (uzakKapi()) uzakKes('soz'); sesKesildiyse('yeni_soz'); sesBaglami(); },   // Maestro hemen susar: mikrofona karışmasın
+    basla: () => { BASKONUS.kesildi = false; if (uzakKapi()) uzakKes('soz'); sesKesildiyse('yeni_soz'); sesBaglami(); },   // Maestro hemen susar: mikrofona karışmasın
     basili: () => {
-      BASKONUS.uc = true; ucAl('bas_konus'); BASKONUS.sonAn = performance.now(); basKonusIzle();
+      BASKONUS.uc = true; ucAl('telefon'); BASKONUS.sonAn = performance.now(); basKonusIzle();
       if (!BASKONUS.kilit) navigator.wakeLock?.request('screen').then((k) => { BASKONUS.kilit = k; }).catch(() => {});
     },
     bitti: () => { if (BASKONUS.uc) { BASKONUS.sonAn = performance.now(); basKonusIzle(); } },
-    gonder: (metin, bas, bit) => {
-      SES.birikimBas = bas; SES.sozBit = bit; BASKONUS.metin = metin; BASKONUS.sonAn = performance.now();
+    gonder: async (metin, bas, bit) => {
+      SES.birikimBas = bas; SES.sozBit = bit; BASKONUS.sonAn = performance.now();
       sesBaglami(); isaret('gonder');
-      return eklerleGonder(metin, true, '', null, null, { basKonus: true });
+      const { cid } = yerelBalon(metin, null, EKLER.length > 0);
+      BASKONUS.cid = cid;
+      if (await eklerleGonder(metin, true, '', null, null, { basKonus: true, cid })) {
+        clearTimeout(BASKONUS.gitT);
+        BASKONUS.gitT = setTimeout(() => { if (BASKONUS.cid === cid) basKonusGeri('Sözünüz ulaşmadı; yazı kutusunda'); }, YANIT_BEKLE_MS);
+        return true;
+      }
+      const y = BEKLEYEN.get(cid); BASKONUS.cid = '';
+      if (y) { BEKLEYEN.delete(cid); y.balon.remove(); }
+      return !y;                                  // balon yoksa söz bu arada yazı kutusuna döndü; varsa modül koyar ve söyler
     },
   });
   addEventListener('pointerup', () => { if (ac && ac.state !== 'running') sesBaglami(); }, true);   // iOS sesi parmak kalkınca açar: yanıt duyulsun

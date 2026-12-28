@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { setTimeout as bekle } from "node:timers/promises";
 
 const oku = (ad) => readFileSync(new URL("../pi/panel/static/" + ad, import.meta.url), "utf8");
 const KAYNAK = oku("bas-konus.js"), KONSOL = oku("konsol.js"), HTML = oku("index.html"), CSS = oku("ayarlar.css");
@@ -46,8 +47,67 @@ test("konsol bağları: yalnız dokunmatik cihaz, sürekli dinleme orada kapalı
   assert.match(KONSOL, /const surekliIstiyor = \(\) => !basKonusAcik\(\) && /);
   assert.match(KONSOL, /async function konusmaAc\(\) \{\n  if \([^\n]*\|\| basKonusAcik\(\)\) return;/, "mikrofonu yalnız basılı düğme açar");
   assert.match(KONSOL, /bas_konus: ek && ek\.basKonus \? true : undefined/);
-  assert.match(KONSOL, /BASKONUS\.metin && o\.neden === 'etkin_uc'\) \{ yaziyaKoy\(BASKONUS\.metin\)/, "etkin uç reddinde söz yazıya döner");
-  assert.match(KONSOL, /ucYolla\(\{ islem: 'durum', dinleyebilir: false, neden: 'bas_konus' \}\)/, "dinleme önceki cihaza geri verilir");
+  assert.match(KONSOL, /if \(o\.neden === 'etkin_uc'\) basKonusGeri\(\);/, "etkin uç reddinde söz yazı kutusuna döner");
+  assert.match(KONSOL, /o\.cid === BASKONUS\.cid\) basKonusGeri\(\);/, "kuyruk doluysa da");
+  assert.match(KONSOL, /s\.onclose = \(\) => \{[^]{0,1100}basKonusGeri\(\);/, "bağlantı koparsa da");
+  assert.match(KONSOL, /if \(!ucDinleyebilir\(\)\) ucYolla\(\{ islem: 'durum', dinleyebilir: false, neden: 'telefon' \}\)/, "dinleme önceki cihaza geri verilir");
+});
+
+// Yük altında da şaşmasın diye sabit süre değil koşul beklenir.
+async function dek(kosul, ne, enCok = 4000) { const son = performance.now() + enCok; while (!kosul()) { if (performance.now() > son) assert.fail("beklenen olmadı: " + ne); await bekle(2); } }
+
+// Modülün akışı: sahte tarayıcı, gerçek zamanlayıcılar (süreler kısaltılır).
+async function sahne(ayar, is) {
+  Object.assign(B.BK, { KISA_MS: 15, KUYRUK_MS: 2, SON_MS: 60, BEKLE: [4, 8, 12], ...ayar.sure });
+  const oge = () => { const o = { dinleyen: {}, dataset: {}, hidden: true, textContent: "", style: { setProperty() {}, removeProperty() {} }, setAttribute() {}, setPointerCapture() {},
+    parca: {}, querySelector(s) { return this.parca[s] ||= oge(); }, addEventListener(t, f) { (this.dinleyen[t] ||= []).push(f); },
+    olay(t, e = {}) { for (const f of this.dinleyen[t] || []) f({ button: 0, pointerId: 1, clientY: 500, preventDefault() {}, ...e }); } }; return o; };
+  const iz = { durdu: 0 }, kareler = [], soketler = [], giden = [], yazi = [];
+  let kareGel = null;
+  const sakla = {};
+  const kur = (ad, v) => { sakla[ad] = Object.getOwnPropertyDescriptor(globalThis, ad); Object.defineProperty(globalThis, ad, { value: v, configurable: true, writable: true }); };
+  kur("document", oge()); kur("addEventListener", () => {});
+  kur("navigator", { mediaDevices: { getUserMedia: async () => { await bekle(ayar.akisMs || 0); return { getTracks: () => [{ stop: () => iz.durdu++ }], getAudioTracks: () => [{}] }; } } });
+  kur("window", { MediaStreamTrackProcessor: class { readable = { getReader: () => ({ read: () => new Promise((t) => { const v = kareler.shift(); if (v) t({ value: v }); else kareGel = (k) => t({ value: k }); }) }) }; } });
+  kur("WebSocket", class { constructor() { this.readyState = 0; this.i = soketler.push(this); setTimeout(() => { if (ayar.kopuk?.(this.i)) return this.onclose?.(); this.readyState = 1; this.onopen?.(); }, 1); }
+    send(m) { const j = JSON.parse(m); ayar.gelen?.(j, (o) => setTimeout(() => this.onmessage?.({ data: JSON.stringify(o) }), 1), this); } close() {} });
+  const kare = () => { const k = { numberOfFrames: 1600, sampleRate: 16000, copyTo: (f) => f.fill(0.1), close() {} }; if (kareGel) { const g = kareGel; kareGel = null; g(k); } else kareler.push(k); };
+  const dugme = oge(), panel = oge();
+  const m = B.basKonusKur({ dugme, panel, acik: () => true, engel: () => "", basla() {}, basili: () => { iz.basili = (iz.basili || 0) + 1; }, bitti() {}, token: async () => "t", mikId: () => "",
+    gonder: async (x) => { giden.push(x); return true; }, yaziyaKoy: (x) => yazi.push(x) });
+  try { await is({ dugme, panel, m, iz, kare, soketler, giden, yazi }); } finally { for (const [ad, t] of Object.entries(sakla)) if (t) Object.defineProperty(globalThis, ad, t); else delete globalThis[ad]; }
+}
+
+test("mikrofon: ses karesi gelmeden bırakılınca ve betikle tıklanınca açık kalmaz", async () => {
+  await sahne({}, async ({ dugme, iz, giden }) => {
+    dugme.olay("pointerdown"); await dek(() => iz.basili, "basılı"); await bekle(5); dugme.olay("pointerup"); await dek(() => iz.durdu, "mikrofon kapanışı");
+    assert.equal(iz.durdu, 1, "akış geldi, kare gelmedi: iz durdurulur");
+    dugme.olay("click", { detail: 0, isTrusted: false }); await bekle(20);
+    assert.equal(iz.durdu, 1); assert.notEqual(dugme.dataset.bk, "hazirlik", "click() mikrofon açmaz");
+    assert.deepEqual(giden, []);
+  });
+  await sahne({ akisMs: 400 }, async ({ dugme, iz }) => {
+    dugme.olay("pointerdown"); await dek(() => iz.basili, "basılı"); dugme.olay("pointerup"); assert.equal(iz.durdu, 0, "akış daha gelmedi"); await dek(() => iz.durdu, "geç gelen akışın kapanışı");
+    assert.equal(iz.durdu, 1, "izin geç geldi: akış gelir gelmez kapanır");
+  });
+});
+
+test("kopan tanıma bağlantısı beklemeyle yeniden kurulur, söz tam gider", async () => {
+  let ses = 0;
+  await sahne({ kopuk: (i) => i <= 3, gelen: (j, yolla) => { if (j.commit) yolla({ message_type: "committed_transcript", text: "tam söz" }); else ses++; } }, async ({ dugme, kare, giden, yazi, soketler }) => {
+    dugme.olay("pointerdown"); await bekle(2); for (let i = 0; i < 4; i++) { kare(); await bekle(1); }
+    await dek(() => ses >= 4, "bellekteki sesin yeniden gidişi"); dugme.olay("pointerup"); await dek(() => giden.length || yazi.length, "sonuç");
+    assert.equal(soketler.length, 4); assert.ok(ses >= 4, "bellekteki ses yeniden gider: " + ses);
+    assert.deepEqual([giden, yazi], [["tam söz"], []]);
+  });
+});
+
+test("son döküm gelmezse yarım söz gönderilmez, yazı kutusuna düşer", async () => {
+  await sahne({ gelen: (j, yolla) => { if (!j.commit) yolla({ message_type: "partial_transcript", text: "Ali'ye teklifi gönder" }); } }, async ({ dugme, panel, kare, giden, yazi, iz }) => {
+    dugme.olay("pointerdown"); await dek(() => iz.basili, "basılı"); kare(); await dek(() => panel.parca['[data-bk="metin"]']?.textContent, "kısmi döküm"); dugme.olay("pointerup"); await dek(() => giden.length || yazi.length, "sonuç");
+    assert.deepEqual([giden, yazi], [[], ["Ali'ye teklifi gönder"]]);
+    assert.equal(iz.durdu, 1);
+  });
 });
 
 test("sayfa ve stil: düğme basılı tutmaya uygun, döküm paneli yerleşimi kaydırmaz, Enter telefonda yeni satır", () => {

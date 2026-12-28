@@ -10,9 +10,10 @@ export const BK = {
   IPTAL_PX: 72,          // parmak bu kadar yukarı kayınca bırakmak iptal eder
   ENCOK_MS: 120000,      // tek basışın üst sınırı; dolunca söz gönderilir
   KUYRUK_MS: 220,        // bırakınca mikrofon bu kadar daha açık kalır: son hece kesilmesin
-  SON_MS: 6000,          // son döküm en çok bu kadar beklenir; gelmezse eldeki döküm kullanılır
+  SON_MS: 6000,          // son döküm en çok bu kadar beklenir (yeni kısmi döküm süreyi yeniler); gelmezse eldeki yazı kutusuna konur
   PARCA: 1600,           // tanımaya giden parça: 100 ms (16 kHz)
-  DENEME: 2,             // kopan tanıma bağlantısı en çok bu kadar yeniden kurulur
+  BEKLE: [300, 1000, 2500, 2500, 2500],   // kopan tanıma bağlantısı bu aralarla yeniden kurulur (ms); söz bellekte bekler
+  RESUME_MS: 1500,       // iOS ses bağlamını uyandırmayı yanıtsız bırakabilir: bundan uzun beklenmez
 };
 // Mikrofonun hızından 16 kHz'e: aralıktaki örneklerin ortalaması. Durum çağrılar arasında taşınır (kesirli oranlarda kayma olmaz).
 export function indirgeyici(hiz, hedef = 16000) {
@@ -117,8 +118,8 @@ export function basKonusKur(d) {
     }
     if (!kayit) { const ctx = new (window.AudioContext || window.webkitAudioContext)(); kayit = { ctx, hazir: ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([ISLEMCI], { type: 'text/javascript' }))) }; }
     const { ctx, hazir } = kayit;
-    try { await hazir; await ctx.resume(); } catch (h) { kayit = null; throw h; }
-    if (S.mikKapali) return;
+    try { await hazir; await Promise.race([ctx.resume(), new Promise((t) => setTimeout(t, BK.RESUME_MS))]); } catch (h) { kayit = null; throw h; }
+    if (S.mikKapali) { if (!etkin) ctx.suspend().catch(() => {}); return; }
     const kaynak = ctx.createMediaStreamSource(akim), dugum = new AudioWorkletNode(ctx, 'bas-konus'), sessiz = ctx.createGain();
     sessiz.gain.value = 0; kaynak.connect(dugum).connect(sessiz).connect(ctx.destination);
     dugum.port.onmessage = (o) => kare(S, o.data, ctx.sampleRate);
@@ -143,6 +144,7 @@ export function basKonusKur(d) {
     if (S.kapandi && S.kesinleyen !== w) { S.kesinleyen = w; yolla(new Int16Array(BK.PARCA), true); }
   }
   async function baglan(S) {
+    if (S.bitti) return;
     const no = ++S.baglanti;
     try {
       const token = await d.token();
@@ -157,15 +159,16 @@ export function basKonusKur(d) {
   function yeniden(S, neden) {
     if (S.bitti) return;
     wsKapat(S);
-    if (S.deneme++ >= BK.DENEME) return hata(S, neden);
-    S.ara = ''; baglan(S);
+    if (S.deneme >= BK.BEKLE.length) return hata(S, neden);
+    if (S.ara) S.eskiAra = S.ara;                  // yeniden kurulamazsa duyulan kısım yazı kutusuna gider
+    S.ara = ''; S.baglanT = setTimeout(() => baglan(S), BK.BEKLE[S.deneme++]);
   }
   function olay(S, w, m) {
     if (S.bitti || S.ws !== w) return;
     const tur = m.message_type || '';
-    if (tur === 'partial_transcript') { S.ara = m.text || ''; dokum(S); }
+    if (tur === 'partial_transcript') { S.ara = m.text || ''; S.deneme = 0; if (S.kapandi) sonBekle(S); dokum(S); }
     else if (tur === 'committed_transcript') {     // uzun basışta servis ara ara kendisi de kesinleştirir: hepsi birikir
-      S.kesin.push(m.text || ''); S.ara = ''; S.kesinParca = S.giden; dokum(S);
+      S.kesin.push(m.text || ''); S.ara = S.eskiAra = ''; S.deneme = 0; S.kesinParca = S.giden; dokum(S);
       if (S.kesinleyen === w) sonuc(S);
     } else if (/error/i.test(tur) || m.error) {
       const metin = m.error || m.message || tur;
@@ -173,20 +176,25 @@ export function basKonusKur(d) {
       yeniden(S, metin);
     }
   }
-  function kapat(S) { S.bitti = true; clearTimeout(S.sonT); clearInterval(S.saat); clearTimeout(S.kisaT); mikKapat(S); wsKapat(S); if (etkin === S) etkin = null; S.parcalar = []; }
+  function kapat(S) { S.bitti = true; clearTimeout(S.sonT); clearTimeout(S.baglanT); clearInterval(S.saat); clearTimeout(S.kisaT); mikKapat(S); wsKapat(S); if (etkin === S) etkin = null; S.parcalar = []; }
   function hata(S, neden) {
     if (S.bitti) return;
-    const metin = metinBirlestir(S.kesin, S.ara), buydu = S === son;
+    const metin = metinBirlestir(S.kesin, S.ara || S.eskiAra), buydu = S === son;
     kapat(S); d.bitti();
     if (metin) d.yaziyaKoy(metin);
     if (buydu) ipucu(metin ? 'Tanıma kesildi; duyduğum kısım yazı kutusunda' : 'Konuşma tanınamadı: ' + neden, 5000);
   }
+  // Son döküm gelmedi: eldeki söz yarım olabilir, kendiliğinden gönderilmez ("Ali'ye teklifi gönder…" diye başlayan cümlenin sonu eksikse iş yanlış yapılır).
+  function sonBekle(S) {
+    clearTimeout(S.sonT);
+    S.sonT = setTimeout(() => { if (S.karar === 'gonder') { S.karar = 'yaz'; S.gec = true; } sonuc(S); }, BK.SON_MS);
+  }
   async function sonuc(S) {
     if (S.bitti) return;
-    const metin = metinBirlestir(S.kesin, S.ara), tepe = S.tepe, buydu = S === son;
+    const metin = metinBirlestir(S.kesin, S.ara || S.eskiAra), tepe = S.tepe, buydu = S === son;
     kapat(S);
-    if (!metin) { d.bitti(); if (buydu) ipucu(tepe > 0.0001 ? 'Sözünüzü anlayamadım, bir daha söyler misiniz?' : 'Mikrofondan ses gelmedi'); return; }
-    if (S.karar === 'yaz') { d.bitti(); d.yaziyaKoy(metin); if (buydu) ipucu('Söz yarım kaldı; yazı kutusuna koydum'); return; }
+    if (!metin) { d.bitti(); if (buydu) ipucu(S.gec ? 'Bağlantı yavaş; sözünüz yazıya çevrilemedi' : tepe > 0.0001 ? 'Sözünüzü anlayamadım, bir daha söyler misiniz?' : 'Mikrofondan ses gelmedi'); return; }
+    if (S.karar === 'yaz') { d.bitti(); d.yaziyaKoy(metin); if (buydu) ipucu(S.gec ? 'Bağlantı yavaş; duyduğum kısım yazı kutusunda' : 'Söz yarım kaldı; yazı kutusuna koydum', 5000); return; }
     if (buydu) goster(S, '');
     if (await d.gonder(metin, S.bas, S.bit)) return titret(10);
     d.bitti(); d.yaziyaKoy(metin); ipucu('Gönderilemedi; sözünüz yazı kutusunda');
@@ -198,10 +206,10 @@ export function basKonusKur(d) {
     const engel = d.engel();
     if (engel) return ipucu(engel);
     const S = etkin = son = { bas: performance.now(), bit: 0, y, iptal: false, karar: '', kare: false, hiz: 0, indir: null, tampon: new Int16Array(BK.PARCA), dolu: 0, parcalar: [], giden: 0,
-      kesinParca: 0, seviye: 0, tepe: 0, kesin: [], ara: '', ws: null, baglanti: 0, deneme: 0, kapandi: false, kesinleyen: null, mikKapali: false, bitti: false, akim: null, coz: null };
+      kesinParca: 0, seviye: 0, tepe: 0, kesin: [], ara: '', eskiAra: '', gec: false, basildi: false, ws: null, baglanti: 0, deneme: 0, kapandi: false, kesinleyen: null, mikKapali: false, bitti: false, akim: null, coz: null };
     d.basla();
     goster(S, 'hazirlik');
-    S.kisaT = setTimeout(() => { if (etkin === S) d.basili(); }, BK.KISA_MS);
+    S.kisaT = setTimeout(() => { if (etkin === S) { S.basildi = true; d.basili(); } }, BK.KISA_MS);
     S.saat = setInterval(() => { dokum(S); if (performance.now() - S.bas > BK.ENCOK_MS) birak(false); }, 250);
     baglan(S);
     mikAc(S).catch((h) => {
@@ -221,19 +229,21 @@ export function basKonusKur(d) {
     if (!S) return;
     etkin = null; S.bit = performance.now(); clearInterval(S.saat); clearTimeout(S.kisaT);
     S.karar = birakKarari({ sure: S.bit - S.bas, kare: S.kare, iptal: S.iptal, kesildi });
+    if (S.karar === 'gonder' && !S.basildi) d.basili();   // zamanlayıcı bırakmadan geç kaldı: söz etkin uçtan gitsin
     if (S.karar === 'gonder' || S.karar === 'yaz') {
       goster(S, 'yaziyor');
       setTimeout(() => {
         if (S.bitti) return;
         if (S.dolu) S.parcalar.push(S.tampon.slice(0, S.dolu));
         mikKapat(S); S.kapandi = true; akit(S);
-        S.sonT = setTimeout(() => sonuc(S), BK.SON_MS);
+        sonBekle(S);
       }, kesildi ? 0 : BK.KUYRUK_MS);
       return;
     }
-    if (S.karar === 'hazir') {                    // izin penceresi: yanıtı bekle, sonra kapat (izin alındıysa söyle)
-      S.mikKapali = true; S.bitti = true; wsKapat(S); d.bitti();
-      return ipucu('Mikrofon açılıyor; izin sorulursa onaylayın', 4500);
+    if (S.karar === 'hazir') {                    // izin penceresi: yanıtı bekle, sonra kapat (izin alındıysa söyle); akış geldiyse hemen kapanır
+      const geldi = !!S.akim;
+      kapat(S); d.bitti();
+      return ipucu(geldi ? 'Mikrofon hazır. Basılı tutup konuşun' : 'Mikrofon açılıyor; izin sorulursa onaylayın', 4500);
     }
     kapat(S); d.bitti();
     ipucu(S.karar === 'iptal' ? 'İptal edildi' : 'Konuşurken basılı tutun, bitince bırakın');
@@ -255,8 +265,8 @@ export function basKonusKur(d) {
   b.addEventListener('keydown', (o) => { if (d.acik() && (o.key === ' ' || o.key === 'Enter')) { o.preventDefault(); if (!o.repeat) bas(null); } });
   b.addEventListener('keyup', (o) => { if (d.acik() && (o.key === ' ' || o.key === 'Enter')) { o.preventDefault(); birak(false); } });
   b.addEventListener('blur', () => { if (etkin && etkin.y == null) birak(true); });
-  // Ekran okuyucu basılı tutamaz: parmaksız tıklama başlatır, ikincisi bitirir.
-  b.addEventListener('click', (o) => { if (d.acik() && o.detail === 0) { if (etkin) birak(false); else bas(null); } });
+  // Ekran okuyucu basılı tutamaz: parmaksız tıklama başlatır, ikincisi bitirir. Betikle tıklama (click()) mikrofon açmaz.
+  b.addEventListener('click', (o) => { if (d.acik() && o.isTrusted && o.detail === 0) { if (etkin) birak(false); else bas(null); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) birak(true); });
   addEventListener('pagehide', () => birak(true));
   return { ipucu, basili: () => !!etkin, suruyor: () => !!(son && !son.bitti), vazgec: () => { if (etkin) { etkin.iptal = true; birak(false); } } };

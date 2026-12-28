@@ -364,14 +364,15 @@ function kur() {
   const akis = $('akis'), altaIn = $('altaIn');
   // Geçmiş yalnız kullanıcı YUKARI kaydırınca okunuyor sayılır (2026-12-28). Kaydırma olayı geç gelir: o arada yanıt uzarsa ya da klavye açılıp
   // akış kısalırsa "dipte değil" görünür; eskiden bu da yukarı kaydırma sayılıyor, sohbet son iletiyi izlemeyi bırakıyordu.
+  // Yavaş kaydırmada kare başına bir pikselden az gidilir: en son dipteki yere göre ölçülür, önceki kareye göre değil.
   let sonUst = 0;
   function kaydirmaYaz() {
     if (!akis.clientHeight) return;
-    const dipte = akis.scrollHeight - akis.clientHeight - akis.scrollTop <= 8, yukari = akis.scrollTop < sonUst - 1;
+    const dipte = akis.scrollHeight - akis.clientHeight - akis.scrollTop <= 8, yukari = akis.scrollTop < sonUst - 8;
     if (dipte) akis.dataset.gecmisOkunuyor = '0';
     else if (yukari) akis.dataset.gecmisOkunuyor = '1';
-    else if (akis.dataset.gecmisOkunuyor !== '1') akis.scrollTop = akis.scrollHeight;
-    sonUst = akis.scrollTop;
+    else if (akis.dataset.gecmisOkunuyor !== '1' && akis.scrollTop >= sonUst) akis.scrollTop = akis.scrollHeight;
+    if (dipte) sonUst = Math.max(0, akis.scrollHeight - akis.clientHeight); else if (yukari || akis.scrollTop > sonUst) sonUst = akis.scrollTop;
     altaIn.hidden = akis.dataset.gecmisOkunuyor !== '1';
   }
   akis.addEventListener('scroll', kaydirmaYaz, { passive: true });

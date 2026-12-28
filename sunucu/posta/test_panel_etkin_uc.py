@@ -338,11 +338,60 @@ class Televizyon(EtkinUcTemel):
         await self.ustlen(a)
         self.assertEqual(len(gecisler), 1, "olağan üstlenmede satır planlanır")
         b, _ = await self.konsol_ac("k_bbbbbbbbbb", dinleyebilir=False)
-        await self.ustlen(b, neden="bas_konus")
+        await self.telefon_al(b)
         self.assertEqual(self.etkin(), "konsol:k_bbbbbbbbbb")
-        await self.yolla(b, t="uc", islem="durum", dinleyebilir=False, neden="bas_konus")
+        await self.telefon_birak(b)
         await self.bekle_kosul(lambda: self.etkin() == "konsol:k_aaaaaaaaaa")
         self.assertEqual(len(gecisler), 1, "bas konuş gidip gelirken satır planlanmaz")
+
+    async def telefon_al(self, ws):
+        await self.yolla(ws, t="uc", islem="al", neden="telefon", guclu=True, dinleyebilir=True)   # sayfa durumunu istekte bildirir
+        await self.al(ws, "masa_etkin_uc", ben=True)
+
+    async def telefon_birak(self, ws):
+        await self.yolla(ws, t="uc", islem="durum", dinleyebilir=False, neden="telefon")
+
+    async def test_telefon_araya_girince_dinleme_sirasi_bozulmaz(self):
+        """Telefon "önceki uç" olarak kalmaz: sonra etkin uç giderse dinleme, telefon hiç kullanılmamış gibi bir öncekine döner."""
+        e = panel.OTURUM.etkin_uc
+        a, _ = await self.konsol_ac("k_aaaaaaaaaa")
+        c, _ = await self.konsol_ac("k_cccccccccc")
+        b, _ = await self.konsol_ac("k_bbbbbbbbbb", dinleyebilir=False)
+        await self.ustlen(a)
+        await self.ustlen(c)
+        e.devir = "konsol:k_aaaaaaaaaa"
+        await self.telefon_al(b)
+        await self.telefon_birak(b)
+        await self.bekle_kosul(lambda: self.etkin() == "konsol:k_cccccccccc")
+        self.assertEqual((e.onceki, e.devir), ("konsol:k_aaaaaaaaaa", "konsol:k_aaaaaaaaaa"))
+        await self.telefon_al(b)                         # telefon konuşurken etkin uç gider: ondan önceki dinler
+        await self.yolla(c, t="uc", islem="durum", dinleyebilir=False, neden="kapandi")
+        await self.telefon_birak(b)
+        await self.bekle_kosul(lambda: self.etkin() == "konsol:k_aaaaaaaaaa")
+        await self.telefon_al(b)                         # telefon konuşurken başka uç üstlenir: telefon önceki sayılmaz
+        await self.yolla(c, t="uc", islem="al", neden="soz", guclu=True, dinleyebilir=True)
+        await self.bekle_kosul(lambda: self.etkin() == "konsol:k_cccccccccc")
+        self.assertEqual((e.onceki, panel.OTURUM.uc_telefon), ("konsol:k_aaaaaaaaaa", None))
+        await self.telefon_al(b)                         # telefon bas konuşu bırakıp sürekli dinlemeye geçer: artık gerçek uçtur
+        await self.yolla(b, t="uc", islem="al", neden="dugme", guclu=True, dinleyebilir=True)
+        await self.bekle_kosul(lambda: panel.OTURUM.uc_telefon is None)
+        self.assertEqual(self.etkin(), "konsol:k_bbbbbbbbbb")
+
+    async def test_telefon_bitince_ses_televizyona_doner(self):
+        gecisler, eski = [], panel.gecis_planla
+        panel.gecis_planla = lambda: gecisler.append(1)
+        self.addCleanup(setattr, panel, "gecis_planla", eski)
+        await self.tv_baglan()
+        a, _ = await self.konsol_ac("k_aaaaaaaaaa")
+        b, _ = await self.konsol_ac("k_bbbbbbbbbb", dinleyebilir=False)
+        await self.ustlen(a)
+        await panel.ses_ucu_ayarla("televizyon", "istek", None)
+        once = len(gecisler)
+        await self.telefon_al(b)
+        self.assertFalse(panel.OTURUM.ses_ucu.televizyon(), "yanıtın sesi telefondan çıkar")
+        await self.telefon_birak(b)
+        await self.bekle_kosul(lambda: self.etkin() == "konsol:k_aaaaaaaaaa" and panel.OTURUM.ses_ucu.televizyon())
+        self.assertEqual(len(gecisler), once, "gidip gelme sohbete satır yazmaz")
 
     async def test_bas_konus_sozu_kapidan_suzulmez(self):
         """Basılı düğme kasıtlıdır ve sayfa çalan sesi keser: konsolun kısa sözü yankı sayılmaz. Masa penceresinde işaret geçersizdir."""

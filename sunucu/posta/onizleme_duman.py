@@ -101,7 +101,7 @@ def bas_konus(p):
         def gelen(m):
             giden.append(json.loads(m))
             if giden[-1].get("t") == "kullanici":    # panel sözü bütün sayfalara yankılar; balonu bu çizer
-                ws.send(json.dumps({"t": "kullanici", "metin": giden[-1]["metin"]}))
+                ws.send(json.dumps({"t": "kullanici", "metin": giden[-1]["metin"], "cid": giden[-1]["cid"]}))
         ws.on_message(gelen)
 
     sayfa.route_web_socket("**/ws", panel)
@@ -140,7 +140,8 @@ def bas_konus(p):
     sayfa.locator("#yazi").blur()
     bas()
     dokun("touchEnd")
-    sayfa.locator("#akis").get_by_text("Yarın onda toplantı kur", exact=True).wait_for()
+    sayfa.locator("#akis .msj.ben:not(.bekliyor)").get_by_text("Yarın onda toplantı kur").wait_for()
+    assert sayfa.locator("#akis .msj.ben").count() == 1, "yankı ikinci balon çizmemeli"
     assert [(s["metin"], s["sesli"], s["mik"], s["bas_konus"]) for s in sozler()] == [("Yarın onda toplantı kur", True, True, True)]
     sayfa.locator("#yazi").fill("ilk satır")
     sayfa.locator("#yazi").press("Enter")
@@ -431,8 +432,14 @@ with sync_playwright() as p:
     sohbet.wait_for_function("document.getElementById('konsolDurum').textContent === 'hazır'")
     soket[0].send(json.dumps({"t": "gecmis", "olaylar": gecmis, "mesgul": False}))
     sohbet.get_by_text("Geçmiş ileti 34", exact=True).wait_for()
-    sohbet.locator("#akis").evaluate("e => e.scrollTop = 0")
+    # Yavaş kaydırma (kare başına bir pikselden az) da geçmişi okumaktır: sayfa parmağın altından dibe kaçmaz.
+    assert sohbet.locator("#akis").evaluate("""async e => {
+        e.scrollTop = e.scrollHeight; await new Promise(requestAnimationFrame);
+        const dip = e.scrollTop; let y = dip;
+        for (let i = 0; i < 60; i++) { y -= 0.5; e.scrollTop = y; await new Promise(requestAnimationFrame); }
+        return dip - e.scrollTop; }""") >= 25
     sohbet.locator("#altaIn").wait_for()
+    sohbet.locator("#akis").evaluate("e => e.scrollTop = 0")
     soket[0].send(json.dumps({"t": "delta", "metin": "Akışta yeni yanıt"}))
     sohbet.locator("#akis .md").get_by_text("Akışta yeni yanıt", exact=True).wait_for()
     assert sohbet.locator("#akis").evaluate("e => e.scrollTop < 2")
