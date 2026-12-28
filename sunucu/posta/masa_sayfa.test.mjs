@@ -197,7 +197,7 @@ function ucKur() {
   assert.ok(i > 0 && j > i, "etkin uç bölümü bulunamadı");
   const kod = KONSOL.slice(i, j);
   return (o) => new Function("o", `"use strict"; const { SES, MASA, MASA_D, $, document, sesAcik, etiket, yuBirak, sttKapat, canliYaz, pencereGoster,
-    sesDurum, isaret, cekirdekOlay, takipPenceresi, sessionStorage, crypto } = o; let ws = o.ws; let masaMikEl = false;\n${kod}
+    sesDurum, isaret, cekirdekOlay, takipPenceresi, sessionStorage, crypto, BASKONUS } = o; let ws = o.ws; let masaMikEl = false;\n${kod}
     return { UC, etkinUcOlay, ucMerhaba, ucAl, ucBirak, ucPasif, ucYazi };`)(o);
 }
 function ucOrtam() {
@@ -208,6 +208,7 @@ function ucOrtam() {
     yuBirak: () => iz.push("yuBirak"), sttKapat: () => iz.push("sttKapat"), canliYaz: () => {}, pencereGoster: () => {},
     sesDurum: (d) => { o.SES.durum = d; iz.push("durum:" + d); }, isaret: (t) => iz.push("isaret:" + t), cekirdekOlay: () => {},
     takipPenceresi: () => { o.SES.durum = "dinliyor"; iz.push("takip"); },
+    BASKONUS: { uc: false },
     sessionStorage: { _: {}, getItem(k) { return this._[k] || null; }, setItem(k, v) { this._[k] = v; } },
     crypto: { getRandomValues: (a) => { a.fill(171); return a; } },
     ws: { readyState: 1, send: (m) => gonderilen.push(JSON.parse(m)) },

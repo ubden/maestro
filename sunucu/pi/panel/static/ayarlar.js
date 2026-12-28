@@ -13,7 +13,7 @@ export const BOLUMLER = [
   { id: 'genel', ad: 'Genel', ozet: 'Uygulama, görünüm, sohbet', anahtar: 'uygulama yükle kur ana ekran görünüm düzen okuma genişlik yan sütun ray sohbet sıfırla temizle etiket ajan görev @',
     ayarlar: ['aYukle', 'aOkuma', 'aSolDar', 'aGenSifirla', 'aEtiket', 'sifirla'] },
   { id: 'ses', ad: 'Ses ve dinleme', ozet: 'Sesli yanıt, mikrofon, uyanma', anahtar: 'ses konuşma mikrofon dinleme uyandırma alkış seslendirme tts elevenlabs kota hassasiyet bekleme',
-    ayarlar: ['sesliYanit', 'aTts', 'aSes', 'aKota', 'aOturum', 'aMik', 'aBekleme', 'aSurekli', 'aUyan', 'aYerel', 'aIsaret', 'aAlkis', 'aAlkisH'] },
+    ayarlar: ['sesliYanit', 'aTts', 'aSes', 'aKota', 'aOturum', 'aBasKonus', 'aMik', 'aBekleme', 'aSurekli', 'aUyan', 'aYerel', 'aIsaret', 'aAlkis', 'aAlkisH'] },
   { id: 'model', ad: 'Model ve API yedeği', ozet: 'Sohbet modeli, kullanım, API yedeği', anahtar: 'model claude opus sonnet haiku kullanım sınır abonelik api yedek anahtar tavan eşik dolar anthropic',
     ayarlar: ['aModel', 'aKullanim', 'aYedek', 'aYedekAcik', 'aYedekGunluk', 'aYedekAylik', 'aYedekKaydet', 'aYedekDon', 'aYedekSina', 'aYedekYokla'] },
   { id: 'izinler', ad: 'İzinler ve onaylar', ozet: 'İzin modu, otomatik onay, kurallar', anahtar: 'izin onay otomatik oto yetki kural yol güvenlik chatwoot', ayarlar: ['aIzin', 'aOto'] },

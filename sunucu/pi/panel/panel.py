@@ -53,6 +53,7 @@ STATIK["/yedek.js"] = ("yedek.js", "text/javascript")       # API yedeği rozeti
 STATIK.update({"/ofis.js": ("ofis.js", "text/javascript"), "/ofis.css": ("ofis.css", "text/css")})   # Canlı ofis penceresi (2026-12-10; veri /api/ortak/ofis*)
 # Kütüphane (artefaktlar; veri /api/ortak/kutuphane*) ve MCP sayfası (veri /api/mcp/durum): 2026-12-10
 STATIK["/etiket.js"] = ("etiket.js", "text/javascript")     # sohbette "@" ile Engine ajanı etiketleme (2026-12-10; veri /api/ortak/ofis, /api/ortak/ajan-gorev)
+STATIK["/bas-konus.js"] = ("bas-konus.js", "text/javascript")   # telefonda ve tablette bas konuş (2026-12-28)
 STATIK["/ek-kutuphane.js"] = ("ek-kutuphane.js", "text/javascript")   # sohbete Kütüphane'den belge ekleme: ＋ menüsü ve "#" (2026-12-10; veri /api/ortak/kutuphane*)
 STATIK.update({"/kutuphane.js": ("kutuphane.js", "text/javascript"), "/kutuphane.css": ("kutuphane.css", "text/css"), "/mcp.js": ("mcp.js", "text/javascript")})
 # Sohbette zengin gösterim (2026-12-10): md.js'in stili, şema kitaplığı (Mermaid 11.17.2, MIT; yalnız ilk şemada istenir) ve örnek sayfa
@@ -4110,7 +4111,7 @@ async def kt_dosya(req):
 # Televizyon uygun anda (ses, tur, kart, gösterim yokken) kendini yeniler; konsol yalnız "yeni sürüm var · yenile" gösterir.
 STATIK_GRUPLARI = {"tv": ("tv.html", "tv.js", "app.js", "tv-grafana.js", "tv-kumanda.js", "tv-nobet.js", "parti.js"),   # TV ikinci aşama: sayfanın modülleri
                    "konsol": ("index.html", "konsol.js", "app.js", "hologram.js", "pencere.js", "posta.js", "ag.js", "onaylar.js", "yedek.js", "md.js", "gosterim.css", "parti.js", "ofis.js", "ofis.css",
-                              "kutuphane.js", "kutuphane.css", "mcp.js", "ayarlar.js", "duzen.js", "ayarlar.css", "etiket.js", "ek-kutuphane.js", "terminal.js", "saglayici.js", "kurulum.js", "tembel.js",
+                              "kutuphane.js", "kutuphane.css", "mcp.js", "ayarlar.js", "duzen.js", "ayarlar.css", "etiket.js", "ek-kutuphane.js", "bas-konus.js", "terminal.js", "saglayici.js", "kurulum.js", "tembel.js",
                               "ekart.js", "akilli.js", "gorevler.js", "bekleyenler.js") + KT_MODULLER}
 SAYFA_GRUBU = {"tv.html": "tv", "index.html": "konsol"}
 SURUM_META = b'<meta name="maestro-surum" content="">'
@@ -8734,10 +8735,12 @@ async def kapi_suz(ws, j, metin):
       4. Her durumda tura yalnız çıkarmadan sonra KALAN kısım gider. Çıkarılan yalnız yankıya gerçekten benzeyen dizidir
          (masa.yanki_maskesi: en az 4 birim art arda, sözün başında ya da büyük bölümü; 2026-12-02 sınaması H2: "şu an",
          "bu gece" gibi kısa ortak ifadeler sahibin sözünden silinmez)."""
-    if getattr(ws, "tv_dinleme", False) and j.get("bas_konus") is True:
+    if j.get("bas_konus") is True and (getattr(ws, "tv_dinleme", False) or getattr(ws, "masa", None) is None):
         # 2026-12-03 gece: televizyonun mikrofonu kumandanın tuşu (bas-konuş). Tuş basılı değilken mikrofon sessiz, basınca
         # televizyon çalanı kendisi keser: yankı olamaz; kapı ve içerik süzgeçleri kısa gerçek komutları atmasın diye uygulanmaz
-        GUNLUK.info("bas-konuş sözü (kumanda): kapı ve yankı süzgeçleri uygulanmadı (%d sözcük)", len(metin.split()))
+        # 2026-12-28: telefondaki konsolun konuşma düğmesi de böyledir (static/bas-konus.js; basınca sayfa çalan sesi keser)
+        GUNLUK.info("bas-konuş sözü (%s): kapı ve yankı süzgeçleri uygulanmadı (%d sözcük)",
+                    "kumanda" if getattr(ws, "tv_dinleme", False) else "konsol", len(metin.split()))
         return metin
     an = time.time()
     a = ses_ucu_ayari()
@@ -9773,7 +9776,8 @@ async def etkin_uc_ayarla(k, neden, ses_takip=False, devir=None, kaynak=None):
     gecis_once()
     if not e.degistir(k, time.time(), neden, devir=devir):
         return False
-    gecis_planla()
+    if "bas_konus" not in neden:                     # telefonda bas konuş dinlemeyi kısa süreliğine alıp geri verir: sohbete geçiş satırı yazılmaz
+        gecis_planla()
     GUNLUK.info("etkin uç: %s → %s (neden=%s%s)", uc_ad(eski) or "boş", uc_ad(k) or "boş", neden,
                 ", önceki=" + uc_ad(e.onceki) if e.onceki else "")
     if k is not None and uc_tv_mi(k):
@@ -9857,7 +9861,7 @@ async def uc_ileti(ws, j):
             GUNLUK.info("uç durumu: %s dinleyebilir=%s%s", uc_ad(k), "evet" if not once else "hayır",
                         " neden=" + ws.uc_neden if ws.uc_neden else "")
         if once and not uc_dinleyebilir(k):
-            await uc_gitti(k, "dinleyemez")
+            await uc_gitti(k, "bas_konus" if ws.uc_neden == "bas_konus" else "dinleyemez")
     elif islem == "al":
         # 2026-12-02 (gerçek kullanım): konsolun "dinleyebilirim" bildirimi panele ulaşmamış, her üstlenme "dinleyemez" diye
         # reddediliyordu. İstek güncel durumu kendisi taşır; ayrı durum iletisinin kaybolması artık kilitlemez.

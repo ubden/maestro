@@ -100,7 +100,7 @@ function kur() {
       cizgi: dugme.querySelector('polyline'), dolgu: dugme.querySelector('polygon'), gecmis: [] });
     dugme.addEventListener('click', dugme.dataset.ad === 'altyapi' ? () => window.maestroAjanlar?.ac() : () => cekmece(true));
   }
-  const altBilgi = $('altBilgi'), alt = altBilgi.parentNode, solRay = $('solRay'), orta = solRay.parentNode;
+  const altBilgi = $('altBilgi'), alt = altBilgi.parentNode, solRay = $('solRay'), orta = solRay.parentNode, sayac = $('sayac'), sayacYeri = sayac?.parentNode;
   let acan = null;
   const D = { oran: oranCoz(oku(ANAHTAR.konsol)), px: 0, s: { enAz: 0, enCok: 0, varsayilan: 0 }, ic: 0, kip: 'genis', surukle: null, son: null };
   const solDar = () => kok.dataset.sol === 'dar', okumaAcik = () => kok.dataset.okuma !== '0', cekmeceAcik = () => kok.dataset.cekmece === '1';
@@ -145,6 +145,7 @@ function kur() {
     const telefon = D.kip === 'telefon', mobil = $('mobilBilgi'), bilgiYeri = telefon ? mobil : alt;
     if (altBilgi.parentNode !== bilgiYeri) bilgiYeri.append(altBilgi);
     if (solRay.parentNode !== (telefon ? mobil : orta)) { if (telefon) mobil.prepend(solRay); else orta.append(solRay); }
+    if (sayac && sayac.parentNode !== (telefon ? mobil : sayacYeri)) { if (telefon) mobil.append(sayac); else sayacYeri.insertBefore(sayac, $('yanitSure')); }   // yanıt süresi satırı yazma kutusunun altında yer tutmasın
     if (D.kip === 'telefon') { kabuk.style.removeProperty('--konsol-gen'); D.px = 0; dugmeYaz(); duyur(); return; }
     boya(genislik(D.oran, D.s, D.ic)); dugmeYaz(); duyur();
   }
@@ -361,11 +362,17 @@ function kur() {
   }
 
   const akis = $('akis'), altaIn = $('altaIn');
+  // Geçmiş yalnız kullanıcı YUKARI kaydırınca okunuyor sayılır (2026-12-28). Kaydırma olayı geç gelir: o arada yanıt uzarsa ya da klavye açılıp
+  // akış kısalırsa "dipte değil" görünür; eskiden bu da yukarı kaydırma sayılıyor, sohbet son iletiyi izlemeyi bırakıyordu.
+  let sonUst = 0;
   function kaydirmaYaz() {
     if (!akis.clientHeight) return;
-    const dipte = akis.scrollHeight - akis.clientHeight - akis.scrollTop <= 8;
-    akis.dataset.gecmisOkunuyor = dipte ? '0' : '1';
-    altaIn.hidden = dipte;
+    const dipte = akis.scrollHeight - akis.clientHeight - akis.scrollTop <= 8, yukari = akis.scrollTop < sonUst - 1;
+    if (dipte) akis.dataset.gecmisOkunuyor = '0';
+    else if (yukari) akis.dataset.gecmisOkunuyor = '1';
+    else if (akis.dataset.gecmisOkunuyor !== '1') akis.scrollTop = akis.scrollHeight;
+    sonUst = akis.scrollTop;
+    altaIn.hidden = akis.dataset.gecmisOkunuyor !== '1';
   }
   akis.addEventListener('scroll', kaydirmaYaz, { passive: true });
   altaIn.addEventListener('click', () => {

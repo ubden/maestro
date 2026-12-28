@@ -65,7 +65,7 @@ test("takılma (2026-12-02 akşam): sayfa 'düşünüyor'da kalmaz", () => {
   // gönderilmiyor, çekirdek 'anlıyor/düşünüyor'da kalıyordu. Ayrıca atılan sözden sonra yanıt gelmezse çıkış yoktu.
   assert.match(KONSOL, /if \(\(SES\.konusma && !uzakKapi\(\)\) \|\| !SES\.birikim\) return;/, "başka uç konuşurken VAD gönderimi bekletmez");
   assert.match(KONSOL, /SES\.yanitBekleT = setTimeout\(\(\) => \{ if \(SES\.durum === 'dusunuyor' && !mesgul\)/, "güvenlik zamanlayıcısı");
-  assert.match(KONSOL, /case 'masa_kapi_red':[\s\S]{0,200}clearTimeout\(SES\.yanitBekleT\);[\s\S]{0,120}if \(!o\.sessiz\) kapiNot\(o\.metin\);[\s\S]{0,80}geriDon\(\)/,
+  assert.match(KONSOL, /case 'masa_kapi_red':[\s\S]{0,200}clearTimeout\(SES\.yanitBekleT\);[\s\S]{0,120}if \(!o\.sessiz\) kapiNot\(o\.metin\);[\s\S]{0,260}geriDon\(\)/,
     "ret gelince dinlemeye döner; yankıda not yok");
   assert.match(KONSOL, /case 'kullanici': (?:\{ )?clearTimeout\(SES\.yanitBekleT\);/);
   assert.match(KONSOL, /kapi_sor: true/, "sayfanın attığı söz sessizce panele sorulur (yerel komut, kapanmış kapı)");
@@ -107,7 +107,7 @@ test("sahne ve ilk dokunuş: denetimler mikrofonu tetiklemez, çekirdek ve mikro
   const bekleme = KONSOL.slice(KONSOL.indexOf("function dokunBekle()"), KONSOL.indexOf("async function surekliBaslat()"));
   const kur = new Function("$", "addEventListener", "removeEventListener", "yenidenKur", "konusmaAc", "sesBaglami", `
     const SUREKLI = {dokunBekle: null}, SES = {};
-    const sesAcik = () => false, surekliIstiyor = () => true, etiket = () => {}, sakla = () => {};
+    const sesAcik = () => false, basKonusAcik = () => false, surekliIstiyor = () => true, etiket = () => {}, sakla = () => {};
     ${dugmeler}
     ${bekleme}
     return dokunBekle;

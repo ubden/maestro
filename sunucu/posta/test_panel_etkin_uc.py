@@ -329,6 +329,30 @@ class Televizyon(EtkinUcTemel):
         await self.mik_soz(d, "televizyondan")
         self.assertTrue(await self.kuyruk_bos_mu())
 
+    async def test_telefonda_bas_konus_dinlemeyi_alir_ve_geri_verir(self):
+        """2026-12-28: telefondaki konuşma düğmesi basılınca etkin uç olur, işi bitince dinleme önceki cihaza döner; sohbete geçiş
+        satırı yazılmaz (her basışta iki satır düşerdi)."""
+        gecisler = []
+        self.yama("gecis_planla", lambda: gecisler.append(1))
+        a, _ = await self.konsol_ac("k_aaaaaaaaaa")
+        await self.ustlen(a)
+        self.assertEqual(len(gecisler), 1, "olağan üstlenmede satır planlanır")
+        b, _ = await self.konsol_ac("k_bbbbbbbbbb", dinleyebilir=False)
+        await self.ustlen(b, neden="bas_konus")
+        self.assertEqual(self.etkin(), "konsol:k_bbbbbbbbbb")
+        await self.yolla(b, t="uc", islem="durum", dinleyebilir=False, neden="bas_konus")
+        await self.bekle_kosul(lambda: self.etkin() == "konsol:k_aaaaaaaaaa")
+        self.assertEqual(len(gecisler), 1, "bas konuş gidip gelirken satır planlanmaz")
+
+    async def test_bas_konus_sozu_kapidan_suzulmez(self):
+        """Basılı düğme kasıtlıdır ve sayfa çalan sesi keser: konsolun kısa sözü yankı sayılmaz. Masa penceresinde işaret geçersizdir."""
+        a, sa = await self.konsol_ac("k_aaaaaaaaaa")
+        soz = {"t": "kullanici", "metin": "evet", "sesli": True, "mik": True, "bas_konus": True, "soz_once_ms": [900, 200]}
+        with self.assertLogs(panel.GUNLUK, "INFO") as g:
+            self.assertEqual(await panel.kapi_suz(sa, soz, "evet"), "evet")
+        self.assertTrue(any("bas-konuş sözü (konsol)" in x for x in g.output), g.output)
+        self.assertFalse(any("evet" in x for x in g.output), "sözün metni günlüğe yazılmaz")
+
     async def test_mikrofon_izni_yoksa_izin_istenir_gecis_olmaz(self):
         """2026-12-03 gece (sahibinin ilkesi: geçiş ya tam olur ya da olmaz): televizyon şu an dinleyemiyor (izin yok): uygulamaya
         "dinlemeyi aç" (izin penceresi) gider; açılmazsa ses de dinleme de yerinde kalır ve gerçek söylenir."""

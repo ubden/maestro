@@ -4,11 +4,11 @@
 import { mdCiz, ajanlariBildir, oneriSil, onayNedenYazi, onayMetni, ONAY_KISA, icRozet, rozetAnahtari, yanitRozeti, GENEL, genelUygula, saatBasligi } from './md.js';
 const MASA = document.documentElement.dataset.masa === '1';
 // Masa tünelinde etiket seçicisi ve ek kütüphanesi sunulmaz.
-let etiketKur, devirKarti, olayBaglari, devirPencereOlayi, devirDegisimOlayi, ekKutuphaneKur;
+let etiketKur, devirKarti, olayBaglari, devirPencereOlayi, devirDegisimOlayi, ekKutuphaneKur, basKonusKur;
 if (!MASA) {
-  const [etiketler, ekler] = await Promise.all([import('./etiket.js'), import('./ek-kutuphane.js')]);
+  const [etiketler, ekler, basKonus] = await Promise.all([import('./etiket.js'), import('./ek-kutuphane.js'), import('./bas-konus.js')]);
   ({ kur: etiketKur, devirKarti, olayBaglari, devirPencereOlayi, devirDegisimOlayi } = etiketler);
-  ekKutuphaneKur = ekler.kur;
+  ekKutuphaneKur = ekler.kur; basKonusKur = basKonus.basKonusKur;
 }
 const $ = (id) => document.getElementById(id);
 const K = window.maestroCekirdek || (window.maestroCekirdek = { mod: 'bos', seviye: 0 });
@@ -17,6 +17,12 @@ const sakla = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v)
 
 let ws, mesgul = false, acikMsj = null, sonYanit = null, yenidenMs = 1000;
 let mikSeviye = 0, ayarAcik = false;
+// Birincil işaretçisi parmak olan cihazda (telefon, tablet) konuşma bas konuştur (2026-12-28; bas-konus.js): mikrofon yalnız düğme basılıyken
+// açılır; sürekli dinleme, uyandırma sözü ve alkış orada çalışmaz. Ayarlardan kapatılırsa cihaz bilgisayar gibi dinler.
+const DOKUNMATIK = !MASA && matchMedia('(pointer: coarse)').matches;
+const TELEFON = DOKUNMATIK && Math.min(screen.width, screen.height) < 600;   // ekran klavyesi: Enter yeni satır, gönderince klavye kapanır
+const basKonusAcik = () => DOKUNMATIK && sakla('maestro.basKonus') !== '0';
+const BASKONUS = { kur: null, uc: false, metin: '', kilit: null, ucT: null, sonAn: 0 };
 // Konuşma modu durumu. durum: kapali | uyku ("Maestro" bekleniyor) | dinliyor | duyuyor | anliyor | dusunuyor | konusuyor
 const SES = { durum: 'kapali', onceki: 'dinliyor', vad: null, stt: null, token: null, tokenZaman: 0, halka: [], konusma: false, akisBitis: 0,
   uykuT: null, kesinT: null, segment: 0, kesinSeg: -1, yanit: '', soylenen: '', kilit: null, gizliT: null, yukleniyor: false,
@@ -964,12 +970,12 @@ function gonder(metin, sesli, ekler = [], kapi = '', etiketler = null, belgeler 
   // mik: söz mikrofondan mı (yazılı söz mikrofon kapısına girmez); soz_once_ms: sözün başından/sonundan bu yana ms (2026-12-02)
   // kapi: sayfanın kapı kararı (kes | cevap | sahip; söz zaten ayıklandı, panel yeniden sınıflamaz)
   ws.send(JSON.stringify({ t: 'kullanici', metin, ekler, sesli: sesli || $('sesliYanit').checked, mik: !!sesli,
-    soz_once_ms: sesli ? sozOnce(true) : undefined, kapi: kapi || undefined, tts_model: $('aTts').value || undefined,
+    soz_once_ms: sesli ? sozOnce(true) : undefined, bas_konus: ek && ek.basKonus ? true : undefined, kapi: kapi || undefined, tts_model: $('aTts').value || undefined,
     etiketler: !sesli && etiketler && etiketler.length ? etiketler : undefined,   // "@" ile etiketlenen ajan anahtarları (etiket.js; panel ipucu satırını kurar)
     belgeler: belgeler || undefined,               // Kütüphane'den eklenen artefakt kimlikleri (ek-kutuphane.js; tutamaç ve bağlam satırını panel kurar)
     cid: !sesli && ek && ek.cid ? ek.cid : undefined, etiket_coz: !sesli && ek && ek.coz ? true : undefined,
     gorev: !sesli ? gorevOdagi() : undefined }));   // Görevler paneli: seçili görevin kimliği (panel kısa kayıt satırını ekler)
-  if (!sesli && ek && ek.cid && !mesgul && !sesAcik()) { K.mod = 'dusunuyor'; etiket('düşünüyor'); durumYaz('gönderildi'); }   // yankıyı beklemeden: "Maestro düşünüyor"
+  if (ek && (ek.basKonus || (!sesli && ek.cid)) && !mesgul && !sesAcik()) { K.mod = 'dusunuyor'; etiket('düşünüyor'); durumYaz('gönderildi'); }   // yankıyı beklemeden: "Maestro düşünüyor"
   if (sesli) {                                    // güvenlik: söz gitti ama ne tur başladı ne ret geldi → dinlemeye dön (takılma olmasın)
     clearTimeout(SES.yanitBekleT);
     SES.yanitBekleT = setTimeout(() => { if (SES.durum === 'dusunuyor' && !mesgul) { kapiNot('Yanıt gelmedi; dinliyorum.'); geriDon(); } }, YANIT_BEKLE_MS);
@@ -1027,6 +1033,7 @@ $('giris').addEventListener('submit', async (e) => {
   // geciktirmez. Düz iletide (etiket, belge, ek yok) bu işleyicide hiç `await` edilen ağ isteği yoktur: tek iş WebSocket'e yazmaktır.
   const y = yerelBalon(m.trim(), eb.belgeler, EKLER.length > 0);
   yazi.value = ''; yazi.style.height = ''; girisDurum();
+  if (TELEFON) yazi.blur();                         // klavye kapanır: yanıt ekranın tamamında okunur
   const bitti = () => { if (EKB) { EKB.bos(); EKB.diyez.sifirla(); } girisDurum(); if (ETK) ETK.bos(); };
   if (eb.dosyalar.length) {                           // "dosyayı da gönder" açık çipler: dosya biletle alınıp ek kuyruğuna konur
     etkGidiyor = true; durumYaz('belge alınıyor');
@@ -1050,7 +1057,7 @@ const ETK = MASA ? null : etiketKur({ yazi, form: $('giris'), ekle: (d) => { aki
   belge: EKB ? EKB.diyez : null, belgeGoster: EKB ? EKB.belgeGoster : null,
   ekleriYukle, ekGoster, ekKayit: (yol, id) => { if (EKB) EKB.kayitYaz(yol, id); }, eklerTemizle: () => { EKLER.forEach((e) => e.url && URL.revokeObjectURL(e.url)); EKLER.length = 0; eklerCiz(); } });   // ekli doğrudan "@" görevi
 if ($('aEtiket')) { $('aEtiket').value = sakla('maestro.etiket') === 'ipucu' ? 'ipucu' : 'dogrudan'; $('aEtiket').addEventListener('change', (e) => sakla('maestro.etiket', e.target.value === 'ipucu' ? 'ipucu' : 'dogrudan')); }
-yazi.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('giris').requestSubmit(); } });
+yazi.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (!TELEFON || e.ctrlKey || e.metaKey)) { e.preventDefault(); $('giris').requestSubmit(); } });
 // ACIK-PENCERE-BAS: Escape'i başkası kullanıyorsa sıraya dokunulmaz: modal pencere (ayarlar, onaylar, Kütüphane, ajanlar: <dialog open>),
 // gösterim pencereleri (pencere.js Escape'le kapatır), posta önizlemesi (posta.js), telefonda sistem çekmecesi (duzen.js Escape'le kapatır).
 // Okunamazsa açık sayılır (emin değilsek sıraya dokunmayız).
@@ -1189,13 +1196,17 @@ async function tokenAl() {
   if (!j.token) throw new Error(j.hata || 'anahtar alınamadı');
   SES.token = j.token; SES.tokenZaman = Date.now();
 }
+async function sttToken() {                     // belirteç tek kullanımlık: sıradakini şimdiden hazırla
+  if (!SES.token || Date.now() - SES.tokenZaman > 12 * 60000) await tokenAl();
+  const token = SES.token; SES.token = null;
+  tokenAl().catch(() => {});
+  return token;
+}
 async function sttAc() {
   if (SES.stt) return;
   const bag = SES.stt = { ws: null, acik: false, kuyruk: [] };     // bağlantı kurulurken gelen ses burada bekler
   try {
-    if (!SES.token || Date.now() - SES.tokenZaman > 12 * 60000) await tokenAl();
-    const token = SES.token; SES.token = null;                      // tek kullanımlık; sıradakini şimdiden hazırla
-    tokenAl().catch(() => {});
+    const token = await sttToken();
     if (SES.stt !== bag) return;
     const q = new URLSearchParams({ model_id: 'scribe_v3_live', token, audio_format: 'pcm_16000', language_code: 'tr', commit_strategy: 'turn_prediction', vad_silence_threshold_secs: '1.5' });
     const w = bag.ws = new WebSocket('wss://api.elevenlabs.io/v1/speech-to-text/realtime?' + q);
@@ -1493,7 +1504,7 @@ UC.kimlik = (() => {
 })();
 function ucPasif() { return UC.acik && !UC.ben; }          // etkin uç başka yerde (ya da boş): bu sayfada tanıma kapalı
 function ucYolla(m) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify({ t: 'uc', ...m })); return true; } return false; }
-function ucDinleyebilir() { return sesAcik() && !SES.yukleniyor && !(MASA && (MASA_D.kapandi || masaMikEl)); }
+function ucDinleyebilir() { return BASKONUS.uc || sesAcik() && !SES.yukleniyor && !(MASA && (MASA_D.kapandi || masaMikEl)); }
 function ucMerhaba() {
   ucYolla({ islem: 'merhaba', surum: 1, tur: MASA ? 'masa' : 'konsol', kimlik: MASA ? undefined : UC.kimlik,
     dinleyebilir: ucDinleyebilir(), neden: ucDinleyebilir() ? '' : 'konusma_kapali', etkin_idi: UC.etkinIdi });
@@ -1565,6 +1576,7 @@ function sesUcuOlay(o) {                          // true: olay burada tüketild
     case 'masa_kapi_red':                         // gönderilen söz tur olmadı (panelin kapısı ya da yankı süzgeci): dinlemeye dön
       clearTimeout(SES.yanitBekleT);
       if (!o.sessiz) kapiNot(o.metin);
+      if (BASKONUS.metin && o.neden === 'etkin_uc') { yaziyaKoy(BASKONUS.metin); BASKONUS.metin = ''; if (!mesgul) K.mod = 'bos'; }   // bas konuş sözü yitmez
       if (SES.durum === 'dusunuyor' && !mesgul) geriDon();
       return true;
   }
@@ -1851,7 +1863,7 @@ function sessizlikBekcisi() {
 const VAD_SURUM = '2';                              // static/vad/ dosyaları değişince sw.js'teki eşiyle birlikte artırılır
 const betik = (src) => new Promise((tamam, hata) => { const e = document.createElement('script'); e.src = src; e.onload = tamam; e.onerror = () => hata(new Error(src + ' yüklenemedi')); document.head.append(e); });
 async function konusmaAc() {
-  if (sesAcik() || SES.yukleniyor) return;
+  if (sesAcik() || SES.yukleniyor || basKonusAcik()) return;   // telefonda mikrofonu yalnız basılı düğme açar
   SES.yukleniyor = true;
   const mik = $('mik');
   try {
@@ -1899,12 +1911,13 @@ function konusmaKapat(neden, ucBildirme) {     // ucBildirme: teknik yeniden ba�
 // Elle açıp kapatma tercihi hatırlanır: kapatılmadıkça uygulama her açılışta dinlemeye başlar ("Her zaman dinle").
 const MIK_DENETIMLER = 'button,a,select,input,textarea,label,[role="button"]';
 function mikDugme() {
+  if (basKonusAcik()) { BASKONUS.kur?.ipucu('Konuşmak için alttaki düğmeye basılı tutun'); return; }
   if (SUREKLI.dokunBekle?.()) return;            // açık mikrofon isteği bekleyen ilk etkileşimi de karşılar
   if (sesAcik() && ucPasif()) { ucAl('dugme'); return; }   // etkin uç başka yerde: dinleme buraya gelir (2026-12-02 gece)
   if (sesAcik()) { sakla('maestro.sesKapali', '1'); ucBirak('dugme'); konusmaKapat(); }
   else { sakla('maestro.sesKapali', '0'); SES.ucIstek = 'dugme'; konusmaAc(); }
 }
-$('mik').addEventListener('click', mikDugme);
+$('mik').addEventListener('click', () => { if (!basKonusAcik()) mikDugme(); });   // bas konuşta düğmenin olayları bas-konus.js'te
 $('sahne').addEventListener('click', (e) => {
   if (e.target.closest(MIK_DENETIMLER)) return;
   mikDugme();
@@ -1928,7 +1941,7 @@ document.addEventListener('visibilitychange', async () => {
 // ---------- Her zaman dinle: uygulama açılınca mikrofon kendiliğinden açılır, elle kapatılana kadar açık kalır ----------
 const SUREKLI = { acik: sakla('maestro.surekli') !== '0', dokunBekle: null, denetT: null };
 let masaMikEl = false;                            // masa kipi (2026-12-01): mikrofon el işaretiyle kapatıldı; "her zaman dinle" yeniden açmaz
-const surekliIstiyor = () => SUREKLI.acik && sakla('maestro.sesKapali') !== '1' && !masaMikEl;
+const surekliIstiyor = () => !basKonusAcik() && SUREKLI.acik && sakla('maestro.sesKapali') !== '1' && !masaMikEl;
 async function yenidenKur() {                     // askıda kalmış ses bağlamını bırakıp sıfırdan başlat
   if (sesAcik()) konusmaKapat(undefined, true);
   try { SES.vad && SES.vad.destroy && SES.vad.destroy(); } catch {}
@@ -1980,6 +1993,55 @@ $('aSurekli').addEventListener('change', (e) => {
   SUREKLI.acik = e.target.checked; sakla('maestro.surekli', e.target.checked ? '1' : '0');
   if (SUREKLI.acik) { sakla('maestro.sesKapali', '0'); surekliBaslat(); }
 });
+// ---------- bas konuş (bas-konus.js; telefon ve tablet) ----------
+function yaziyaKoy(metin) {                       // gönderilemeyen ya da yarım kalan söz: kullanıcı düzeltip gönderir
+  yazi.value = (yazi.value.trim() ? yazi.value.trimEnd() + ' ' : '') + metin;
+  yazi.dispatchEvent(new Event('input'));
+}
+// Basınca bu sayfa etkin uç olur (yanıtın sesi telefondan çıksın); yanıt bitip 8 sn geçince dinleme önceki cihaza döner:
+// telefon cepteyken evdeki cihaz "Maestro" sözünü yine duyar. Düşüş yolu bilinen "dinleyemez" durumudur (panel uc_gitti).
+function basKonusIzle() {
+  clearTimeout(BASKONUS.ucT);
+  BASKONUS.ucT = setTimeout(() => {
+    if (BASKONUS.kur.suruyor() || mesgul || calan || sesKuyruk.length) BASKONUS.sonAn = performance.now();
+    if (performance.now() - BASKONUS.sonAn < 8000) return basKonusIzle();
+    BASKONUS.metin = '';
+    if (BASKONUS.uc) { BASKONUS.uc = false; ucYolla({ islem: 'durum', dinleyebilir: false, neden: 'bas_konus' }); }
+    try { BASKONUS.kilit && BASKONUS.kilit.release(); } catch {} BASKONUS.kilit = null;
+  }, 1000);
+}
+function basKonusYaz() {
+  if (basKonusAcik()) document.documentElement.dataset.basKonus = '1'; else delete document.documentElement.dataset.basKonus;
+  const m = $('mik'), ad = basKonusAcik() ? 'Bas konuş: basılı tutup konuşun, bırakınca gönderilir' : 'Konuşma modu';
+  m.setAttribute('aria-label', ad); m.title = basKonusAcik() ? ad : 'Konuşma modu: aç, sonra “Maestro” diye seslen';
+}
+if (DOKUNMATIK) {
+  BASKONUS.kur = basKonusKur({
+    dugme: $('mik'), panel: $('bkPanel'), acik: basKonusAcik, token: sttToken, mikId: () => SES.mikId, yaziyaKoy,
+    engel: () => (ws && ws.readyState === 1 ? '' : 'Bağlantı yok; yeniden bağlanınca deneyin'),
+    basla: () => { if (uzakKapi()) uzakKes('soz'); sesKesildiyse('yeni_soz'); sesBaglami(); },   // Maestro hemen susar: mikrofona karışmasın
+    basili: () => {
+      BASKONUS.uc = true; ucAl('bas_konus'); BASKONUS.sonAn = performance.now(); basKonusIzle();
+      if (!BASKONUS.kilit) navigator.wakeLock?.request('screen').then((k) => { BASKONUS.kilit = k; }).catch(() => {});
+    },
+    bitti: () => { if (BASKONUS.uc) { BASKONUS.sonAn = performance.now(); basKonusIzle(); } },
+    gonder: (metin, bas, bit) => {
+      SES.birikimBas = bas; SES.sozBit = bit; BASKONUS.metin = metin; BASKONUS.sonAn = performance.now();
+      sesBaglami(); isaret('gonder');
+      return eklerleGonder(metin, true, '', null, null, { basKonus: true });
+    },
+  });
+  addEventListener('pointerup', () => { if (ac && ac.state !== 'running') sesBaglami(); }, true);   // iOS sesi parmak kalkınca açar: yanıt duyulsun
+  $('aBasKonusSatir').hidden = false; $('aBasKonus').checked = basKonusAcik();
+  $('aBasKonus').addEventListener('change', (e) => {
+    sakla('maestro.basKonus', e.target.checked ? '1' : '0'); basKonusYaz();
+    if (basKonusAcik()) konusmaKapat(); else { BASKONUS.kur.vazgec(); surekliBaslat(); }
+  });
+  basKonusYaz();
+  // Düğmeye dokununca yazı kutusu odağını yitirmez: klavye kapanıp yerleşim kaydığı için dokunuş boşa gitmesin.
+  document.querySelectorAll('#gonder,#dur').forEach((d) => d.addEventListener('mousedown', (e) => e.preventDefault()));
+}
+if (TELEFON) yazi.enterKeyHint = 'enter';
 if (MASA) { /* masa: dinleme pencere açılınca başlar (tercih ve izin penceresi yok); masaBaslat() dosyanın sonunda */ }
 else if (location.hash === '#konus') { SES.gunluk = true; konusmaAc(); }
 else if (location.hash === '#surekli') { SES.gunluk = true; surekliBaslat(); }   // sınama: günlükle

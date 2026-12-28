@@ -34,7 +34,7 @@ STATIK = os.path.join(BURA, "..", "pi", "panel", "static")
 ESKI_AYARLAR = {
     "aYukle": "genel", "aYukleNot": "genel", "sifirla": "genel",
     "aBildirim": "bildirimler", "aBildirimNot": "bildirimler", "aBildirimDene": "bildirimler",
-    "sesliYanit": "ses", "aMik": "ses", "aMikDurum": "ses", "aMikC": "ses", "aMikAd": "ses", "aBekleme": "ses", "aSurekli": "ses", "aUyan": "ses",
+    "sesliYanit": "ses", "aMik": "ses", "aBasKonusSatir": "ses", "aBasKonus": "ses", "aMikDurum": "ses", "aMikC": "ses", "aMikAd": "ses", "aBekleme": "ses", "aSurekli": "ses", "aUyan": "ses",
     "aIsaret": "ses", "aYerel": "ses", "aAlkis": "ses", "aAlkisH": "ses", "aAlkisHD": "ses", "aSes": "ses", "aTts": "ses", "aKota": "ses", "aKotaC": "ses",
     "aYenileme": "ses", "aOturum": "ses",
     "aModel": "model", "aKullanim": "model", "aYedek": "model", "aYedekDurum": "model", "aYedekC": "model", "aYedekAcik": "model", "aYedekGunluk": "model",

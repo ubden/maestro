@@ -83,8 +83,8 @@ test('konsol.js: masa kipinde erişilebilen dinamik modüller masa izin listesin
     return yollar;
   }
 
-  const yalnizKonsol = ['./ek-kutuphane.js', './etiket.js'];
-  assert.deepEqual(hedefler(normalKod).sort(), yalnizKonsol, 'iki modül normal kipte yüklenir');
+  const yalnizKonsol = ['./bas-konus.js', './ek-kutuphane.js', './etiket.js'];
+  assert.deepEqual(hedefler(normalKod).sort(), yalnizKonsol, 'üç modül normal kipte yüklenir');
   assert.deepEqual(hedefler(kaynak).filter((yol) => yalnizKonsol.includes(yol)).sort(), yalnizKonsol,
     'bu modüller başka yerde yüklenmez');
 
