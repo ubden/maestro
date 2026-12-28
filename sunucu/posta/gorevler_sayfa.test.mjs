@@ -886,15 +886,15 @@ test('başarı iletisi kalıcı değil: o görevin sonraki gorev_durum / gorev_s
   const d = new Dugum('div'); d.append('x'); akis.append(d);
   yay({ t: 'gorev_satir', id: 'G-1', olay: 'girdi', baslik: 'x', dugum: d });
   assert.equal(ileti(govde).textContent, '', 'gorev_satir olayında kalkar');
-  G.SURE.ileti = 20;
+  G.SURE.ileti = 300;                              // yük altında da ilk bakış süreden önce olsun
   eylemDugmesi(govde, 'durdur').click(); await bekle(); await bekle();
   assert.match(ileti(govde).textContent, /^İletildi/);
-  await new Promise((r) => setTimeout(r, 50));
+  await new Promise((r) => setTimeout(r, 400));
   assert.equal(ileti(govde).textContent, '', 'en geç süre dolunca');
   YANIT.push({ uc: '/soz', status: 429, json: {} });
   eylemDugmesi(govde, 'bitir').click(); await bekle(); await bekle();
   durumYolla(gorev('G-1', 'suruyor'));
-  await new Promise((r) => setTimeout(r, 50));
+  await new Promise((r) => setTimeout(r, 400));
   assert.equal(ileti(govde).textContent, 'Maestro meşgul (kuyruk dolu); birazdan yeniden deneyin.', 'hata iletisi olayla ve süreyle kalkmaz');
 });
 

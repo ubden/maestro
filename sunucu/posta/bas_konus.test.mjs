@@ -47,7 +47,7 @@ test("konsol bağları: yalnız dokunmatik cihaz, sürekli dinleme orada kapalı
   assert.match(KONSOL, /const surekliIstiyor = \(\) => !basKonusAcik\(\) && /);
   assert.match(KONSOL, /async function konusmaAc\(\) \{\n  if \([^\n]*\|\| basKonusAcik\(\)\) return;/, "mikrofonu yalnız basılı düğme açar");
   assert.match(KONSOL, /bas_konus: ek && ek\.basKonus \? true : undefined/);
-  assert.match(KONSOL, /if \(o\.neden === 'etkin_uc'\) basKonusGeri\(/, "etkin uç reddinde söz yazı kutusuna döner");
+  assert.match(KONSOL, /if \(o\.neden === 'etkin_uc' && BASKONUS\.giden\.has\(o\.cid\)\) basKonusGeri\(o\.cid\);/, "etkin uç reddinde söz yazı kutusuna döner");
   assert.match(KONSOL, /BASKONUS\.giden\.has\(o\.cid\)\) basKonusGeri\(o\.cid\);/, "kuyruk doluysa da");
   assert.match(KONSOL, /s\.onclose = \(\) => \{[^]{0,1100}basKonusGeri\(c\);/, "bağlantı koparsa da");
   assert.match(KONSOL, /addEventListener\('input', \(\) => \{ if \(!yazi\.value\.trim\(\)\) BASKONUS\.donen\.clear\(\);/, "kutu boşaltılınca eski kimlik unutulur: sonradan yazılan aynı söz yeni iletidir");
