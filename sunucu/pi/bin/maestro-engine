@@ -9,6 +9,7 @@
 #>   durum <ABC-12>                                   durum, son yorum, bekleyen onay, kosu maliyeti
 #>   yorum <ABC-12> <metin...>                        goreve yorum ekle (ajan yeniden uyanir)
 #>   bekleyenler                                      sahibinin kararini bekleyen gorevler ve onaylar
+#>   biten [--saat 12]                                son saatlerde tamamlanan gorevler, en yeni once
 #>   devirler                                         ajanlarin Maestro'ya devrettigi acik isler, en eski once
 #>   devir-bitir <ABC-12> --sonuc METIN | --sonuc -   devredilen isi bitir (ilk ~400 karakter ajanin uyanma ozetine girer)
 #>   onkosul <ABC-12> <depo#45> --dal main [--ata AD] [--kuru]   isi PR birlesene dek beklet (yazma kapisi ONKOSUL_YAZMA kapaliyken yalniz --kuru)

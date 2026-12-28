@@ -29,14 +29,14 @@ DIZIN = "/usr/local/bin/"                                   # kardeş komutlar m
 _GH = "repo list|repo view|pr list|pr view|pr checks|pr diff|issue list|issue view|run list|run view|release list|release view|search|workflow list|workflow view"
 _ARAC = ("liste|bilgi|defter_bugun|defter_hafta|defter_listele|defter_goster|defter_ozet|defter_takvim|taahhut_listele|hafiza_ara|hafiza_oku|olgu_ara|"
          "kisi_ara|eylem_listele|posta_gelen|posta_bekleyen|posta_oku|posta_gonderen_tani|muhatap_bul|posta_ara|posta_ek_metin|engine_ajanlar|"
-         "engine_gorev_durum|engine_bekleyenler|engine_devirler|muhasebe_ozet|muhasebe_faturalar|muhasebe_cari|muhasebe_giderler|onay_listele|"
+         "engine_gorev_durum|engine_bekleyenler|engine_bitenler|engine_devirler|muhasebe_ozet|muhasebe_faturalar|muhasebe_cari|muhasebe_giderler|onay_listele|"
          "kullanim_ozet|artefakt_ara|artefakt_oku|kutu_ara|kutu_oku|bildirim_kurali_listele|altyapi_oku|beceri_listele|beceri_adaylar")
 # Yalnız okuyan alt komutlar ("" = komutun kendisi). İzin listesindeki yazan, cihazı oynatan ve sırası önemli komutlar bilerek yok.
 OKUMALAR = {"maestro-" + ad: tuple(alt.split("|")) for ad, alt in {
     "api": "GET|list", "gh": _GH, "arac": _ARAC, "bul": "", "ortak-ara": "", "takvim": "",
     "hafiza": "ara|oku|katalog|durum|aday liste|aday oku", "not": "dizin|oku|bekleyen",
     "defter": "bugun|hafta|listele|goster|taahhut listele|ozet", "mail": "kutular|ara|oku|taslaklar|bekleyen",
-    "engine": "ajanlar|bekleyenler|durum|devirler|beceri liste|beceri adaylar", "gorev": "liste|goster",
+    "engine": "ajanlar|bekleyenler|biten|durum|devirler|beceri liste|beceri adaylar", "gorev": "liste|goster",
     "zabbix": "sorunlar|araclar|sema|kaynak|toplu|host_get|hostgroup_get|problem_get|trigger_get|template_get|templategroup_get|maintenance_get",
     "ajan": "liste|bilgi|yokla|pencereler|oturumlar|surum-bilgi|tv liste|tv durum", "secret": "projects|harita|check|ssh-list",
     "ayar": "listele|goster", "betik": "listele|durum", "rutin": "liste|goster", "kalip": "liste|goster|ozet",

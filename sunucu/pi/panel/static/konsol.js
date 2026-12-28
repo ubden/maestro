@@ -1585,7 +1585,7 @@ function sesUcuOlay(o) {                          // true: olay burada tüketild
     case 'masa_kapi_red':                         // gönderilen söz tur olmadı (panelin kapısı ya da yankı süzgeci): dinlemeye dön
       clearTimeout(SES.yanitBekleT);
       if (!o.sessiz) kapiNot(o.metin);
-      if (o.neden === 'etkin_uc') basKonusGeri([...BASKONUS.giden.keys()].find((c) => BEKLEYEN.has(c)));   // yanıtlar sırayla gelir: en eski yankısız söz
+      if (o.neden === 'etkin_uc' && BASKONUS.giden.has(o.cid)) basKonusGeri(o.cid);
       if (SES.durum === 'dusunuyor' && !mesgul) geriDon();
       return true;
   }

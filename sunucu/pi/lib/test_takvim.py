@@ -83,6 +83,20 @@ class Yazim(Temel):
         self.assertNotIn("Öğle", self.ana("siradaki", liste=self.LISTE)[1])
         self.assertEqual([x["konu"] for x in json.loads(self.ana("--json", liste=self.LISTE)[1])], ["Tatil", "Öğle", "Akşam konu"])
 
+    def test_anlik_ag_hatasi_bir_kez_yeniden_denenir(self):
+        for hatalar, beklenen, cagri in (([takvim.AgHatasi("HATA: fetch failed")], 0, 2), ([takvim.AgHatasi("HATA: fetch failed")] * 3, 1, 2),
+                                         ([takvim.Hata("HATA: giriş yok")] * 3, 1, 1)):
+            sira, sayi = list(hatalar), []
+
+            def cagir(*_):
+                sayi.append(1)
+                if sira:
+                    raise sira.pop(0)
+                return [], False
+            with self.subTest(beklenen=beklenen, cagri=cagri), mock.patch.object(takvim, "cagir", cagir), mock.patch.object(takvim.time, "sleep"), \
+                    mock.patch.object(takvim, "saat_dilimi", lambda: LIZBON), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual((takvim.ana(["bugun"], simdi=SIMDI), len(sayi)), (beklenen, cagri))
+
     def test_hata_uydurmaz(self):
         self.assertEqual(self.ana(hata=takvim.Hata("bağlı değil", 78))[::2], (78, "maestro-takvim: bağlı değil\n"))
         kod, c, h = self.ana(liste=[{"subject": "x"}])
@@ -130,6 +144,11 @@ class Baglayici(unittest.TestCase):
             self.sunucu(yanit)
             with self.subTest(soz=soz), self.assertRaisesRegex(takvim.Hata, soz):
                 self.cagir()
+
+    def test_ag_hatasi_ayrilir(self):
+        self.sunucu("console.log(JSON.stringify({id: 2, result: {isError: true, content: [{type: 'text', text: 'HATA: fetch failed'}]}}));")
+        with self.assertRaises(takvim.AgHatasi):
+            self.cagir()
 
     def test_yanitsiz_baglayici_sureyle_biter(self):
         self.sunucu("")

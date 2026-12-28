@@ -54,7 +54,7 @@ def ayar_duzenegi(dizin, ops=OPS, secret="./maestro-secret"):
 OKUYAN = ("defter_bugun", "defter_hafta", "defter_listele", "defter_goster", "defter_ozet", "defter_takvim", "taahhut_listele", "hafiza_ara",
           "hafiza_oku", "olgu_ara", "kisi_ara", "eylem_listele", "posta_gelen", "posta_bekleyen", "posta_oku", "posta_gonderen_tani", "muhatap_bul",
           "posta_ara", "posta_ek_metin", "posta_eslestir", "posta_sablon_listele", "posta_sablon_uret", "engine_ajanlar", "engine_gorev_durum",
-          "engine_bekleyenler", "engine_devirler", "muhasebe_ozet", "muhasebe_faturalar", "muhasebe_cari", "muhasebe_ekstre", "muhasebe_giderler",
+          "engine_bekleyenler", "engine_bitenler", "engine_devirler", "muhasebe_ozet", "muhasebe_faturalar", "muhasebe_cari", "muhasebe_ekstre", "muhasebe_giderler",
           "onay_listele", "oto_onay_listele", "yol_ara", "yol_listele", "kullanim_ozet", "artefakt_ara", "artefakt_oku", "belge_sablon_listele",
           "video_kareler", "ses_listele", "kutu_ara", "kutu_oku", "bildirim_kurali_listele", "altyapi_oku", "beceri_listele", "beceri_adaylar",
           "dogrula")
@@ -254,8 +254,8 @@ class Izinler(unittest.TestCase):
         kumeler = (OKUYAN, KARTA_BIRAKAN, DOGRUDAN, REDDEDILEN)
         hepsi = [a for k in kumeler for a in k]
         self.assertEqual(len(hepsi), len(set(hepsi)), "bir araç tek listede")
-        self.assertEqual((len(OKUYAN), len(KARTA_BIRAKAN), len(DOGRUDAN), len(REDDEDILEN), len(hepsi)), (48, 3, 40, 9, 100),
-                         "sahip rolünün gördüğü 100 araç (95 MCP + 5 REST'e özgü; Ortak 0.5.20)")
+        self.assertEqual((len(OKUYAN), len(KARTA_BIRAKAN), len(DOGRUDAN), len(REDDEDILEN), len(hepsi)), (49, 3, 40, 9, 101),
+                         "sahip rolünün gördüğü 101 araç (95 MCP + 6 REST'e özgü; Ortak 0.5.37)")
         self.assertTrue(all(re.fullmatch(r"[a-z][a-z0-9_]{1,63}", a) for a in hepsi))
         self.assertFalse([a for a in OKUYAN + KARTA_BIRAKAN + DOGRUDAN if a.endswith("_karar")], "_karar ile biten her araç istemcide reddedilir")
 

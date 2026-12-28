@@ -16,9 +16,11 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
+import time
 import zoneinfo
 
 BAGLAYICI = "~/.local/lib/maestro/microsoft365-mcp/index.mjs"
@@ -33,6 +35,13 @@ class Hata(Exception):
     def __init__(self, metin, kod=1):
         super().__init__(metin)
         self.kod = kod
+
+
+class AgHatasi(Hata):
+    """Anlık ağ hatası: istek yalnız okur, bir kez yeniden denenir."""
+
+
+AG_HATASI = re.compile(r"fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up", re.I)
 
 
 def saat_dilimi():
@@ -107,12 +116,21 @@ def cagir(bas, son, dilim):
     r = j.get("result") or {}
     metin = "".join(x.get("text", "") for x in r.get("content") or [] if isinstance(x, dict))
     if "error" in j or r.get("isError"):
-        raise Hata((metin or json.dumps(j.get("error"), ensure_ascii=False))[:300])
+        metin = (metin or json.dumps(j.get("error"), ensure_ascii=False))[:300]
+        raise (AgHatasi if AG_HATASI.search(metin) else Hata)(metin)
     try:
         v = json.loads(metin)
     except ValueError:
         raise Hata("takvim yanıtı çok uzun ya da bozuk; daha az gün iste")
     return v["value"], bool(v.get("devami_var"))
+
+
+def oku(bas, son, dilim):
+    try:
+        return cagir(bas, son, dilim)
+    except AgHatasi:
+        time.sleep(0.5)
+        return cagir(bas, son, dilim)
 
 
 def kayit(e, dilim):
@@ -149,7 +167,7 @@ def ana(argv=None, simdi=None):
         ilk = simdi.date() + dt.timedelta(days=n.ne == "yarin")
         gun = n.gun or {"hafta": 7, "siradaki": 14}.get(n.ne, 1)
         gece = lambda d: dt.datetime.combine(d, dt.time(), dilim)
-        liste, eksik = cagir(simdi if n.ne == "siradaki" else gece(ilk), gece(ilk + dt.timedelta(days=gun)), dilim)
+        liste, eksik = oku(simdi if n.ne == "siradaki" else gece(ilk), gece(ilk + dt.timedelta(days=gun)), dilim)
         k = sorted((kayit(e, dilim) for e in liste if not e.get("isCancelled")), key=lambda x: (x["bas"], x["son"]))
         if n.ne == "siradaki":
             k = [x for x in k if not x["tum_gun"] and x["son"] > simdi][:1]

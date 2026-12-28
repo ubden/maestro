@@ -7064,7 +7064,7 @@ async def ws_konsol(req):
                 mik = bool(metin) and konsol_mik_sozu(j)
                 ses_uc = None
                 if mik:                                # mikrofondan gelen söz: etkin uç, kapı ve yankı süzgeci (2026-12-02)
-                    if not await etkin_soz_denetle(ws, j):
+                    if not await etkin_soz_denetle(ws, j, cid):
                         continue
                     metin = await kapi_suz(ws, j, metin)
                     if metin is None:
@@ -9983,7 +9983,7 @@ async def uc_kopma_denetle(k):
         await uc_gitti(k, "koptu")
 
 
-async def etkin_soz_denetle(ws, j):
+async def etkin_soz_denetle(ws, j, cid=None):
     """Mikrofondan gelen söz etkin uç kuralına uyuyor mu (kapıdan ÖNCE). Değilse soran bağlantıya masa_kapi_red ("etkin_uc";
     sayfa "düşünüyor"da kalmasın) ve günlüğe yazılır. Eski istemcinin sözü etkin uç boşken geçer ve onu etkin uç yapar."""
     a = etkin_uc_ayari()
@@ -10008,7 +10008,8 @@ async def etkin_soz_denetle(ws, j):
     yer = uc_ad(e.uc)
     try:
         await ws.send_str(json.dumps({"t": "masa_kapi_red", "neden": "etkin_uc", "sessiz": False,
-                                      "metin": ("Dinleme şu an %s üzerinde." % yer) if yer else "Şu an dinleyen cihaz yok."},
+                                      "metin": ("Dinleme şu an %s üzerinde." % yer) if yer else "Şu an dinleyen cihaz yok.",
+                                      **({"cid": cid} if cid else {})},   # cid: sayfa hangi sözün reddedildiğini bilir
                                      ensure_ascii=False))
     except Exception:
         pass
