@@ -103,7 +103,7 @@ type KurAyari struct {
 	DefenderDislamaZorla *bool
 
 	// Masa (Asama 7.5, --masa): nil verilmemis (kayitli ayar korunur; yoksa
-	// acik). false: oturum parcalari mikrofonu hic dinlemez, masa penceresi
+	// acik, Windows Server'a yeni kurulumda kapali). false: oturum parcalari mikrofonu hic dinlemez, masa penceresi
 	// acilmaz, merkezden masa bileti istenmez. Calisan servis ~15 sn icinde
 	// gorur (yeniden baslatma gerekmez).
 	Masa *bool
@@ -360,6 +360,27 @@ func korumaKur(a *KurAyari, ikili, veri string) {
 	}
 }
 
+// sunucuMu, bu makinenin Windows Server (etki alani denetleyicisi dahil) olup
+// olmadigini bildirir.
+func sunucuMu() bool {
+	const isIstasyonu = 1 // VER_NT_WORKSTATION
+	return windows.RtlGetVersion().ProductType != isIstasyonu
+}
+
+// masaVarsayilani, yeni kurulumda verilmemis masa ayarini belirler: sunucuda
+// mikrofon dinleyen bir pencere beklenmez, kapali kurulur. Acikca verilen ya da
+// onceki kurulumdan kalan ayara dokunmaz.
+func masaVarsayilani(a *KurAyari, veri string, sunucu bool) {
+	if a.Masa != nil || !sunucu {
+		return
+	}
+	if _, err := os.Stat(filepath.Join(veri, servis.MasaAyarDosyasi)); !errors.Is(err, os.ErrNotExist) {
+		return
+	}
+	kapali := false
+	a.Masa = &kapali
+}
+
 // masaKur (Asama 7.5), acikca verilen masa ayarini veri klasorune yazar ve
 // gecerli ayari yazar.
 func masaKur(a *KurAyari, veri string) {
@@ -490,6 +511,7 @@ func Kur(a KurAyari) error {
 		return fmt.Errorf("koruma ayarı yazılamadı: %w", err)
 	}
 	korumaKur(&a, a.Ikili, a.VeriDizini)
+	masaVarsayilani(&a, a.VeriDizini, sunucuMu())
 	masaKur(&a, a.VeriDizini)
 	a.yaz("")
 
