@@ -22,7 +22,7 @@ let mikSeviye = 0, ayarAcik = false;
 const DOKUNMATIK = !MASA && matchMedia('(pointer: coarse)').matches;
 const TELEFON = DOKUNMATIK && Math.min(screen.width, screen.height) < 600;   // ekran klavyesi: Enter yeni satır, gönderince klavye kapanır
 const basKonusAcik = () => DOKUNMATIK && sakla('maestro.basKonus') !== '0';
-const BASKONUS = { kur: null, uc: false, cid: '', kilit: null, ucT: null, gitT: null, sonAn: 0, kesildi: false };
+const BASKONUS = { kur: null, uc: false, cid: '', donen: null, kilit: null, ucT: null, gitT: null, sonAn: 0, kesildi: false };
 // Konuşma modu durumu. durum: kapali | uyku ("Maestro" bekleniyor) | dinliyor | duyuyor | anliyor | dusunuyor | konusuyor
 const SES = { durum: 'kapali', onceki: 'dinliyor', vad: null, stt: null, token: null, tokenZaman: 0, halka: [], konusma: false, akisBitis: 0,
   uykuT: null, kesinT: null, segment: 0, kesinSeg: -1, yanit: '', soylenen: '', kilit: null, gizliT: null, yukleniyor: false,
@@ -124,8 +124,8 @@ function sesEtiketi(balon, s) { if (s && balon && !balon.querySelector('.msjEtik
 // çizilmez, bekleyen balon tamamlanır (ekler, giriş etiketi). Yankı başka sayfadan / Slack'ten / masadan geldiyse (cid yok) olağan çizilir.
 const BEKLEYEN = new Map();                          // cid -> {balon, metin}
 export function cidUret(rastgele = Math.random) { let s = ''; while (s.length < 12) s += Math.floor(rastgele() * 36 ** 6).toString(36); return s.slice(0, 12); }
-function yerelBalon(metin, belgeler, ekVar) {
-  const cid = cidUret(), balon = msj('ben bekliyor', metin || (ekVar || !(belgeler && belgeler.length) ? 'Ekteki dosyaya bak.' : 'Ekteki belgeye bak.'));
+function yerelBalon(metin, belgeler, ekVar, cid = cidUret()) {
+  const balon = msj('ben bekliyor', metin || (ekVar || !(belgeler && belgeler.length) ? 'Ekteki dosyaya bak.' : 'Ekteki belgeye bak.'));
   if (EKB) EKB.belgeGoster(balon, belgeler);
   BEKLEYEN.set(cid, { balon, metin });
   return { cid, balon };
@@ -209,6 +209,7 @@ const DUR = durKur({ dugme: $('dur'), el: (a) => document.createElement(a), isar
 $('dur').addEventListener('click', () => { if (DUR.tikla()) { sesiKes(); durumYaz('durduruluyor…'); } });   // kendi sesi hemen; öbür uçları panel susturur
 function yankiBalonu(o, gecmis) {                    // panelin yankısı bekleyen balonla eşleşiyorsa onu döndürür (sohbetin sonuna alınır: sıra sunucununki)
   const b = !gecmis && o.cid ? yerelTamam(o.cid) : null;
+  if (o.cid && BASKONUS.donen?.cid === o.cid) basKonusUlasmis();
   if (b && b !== akis.lastElementChild) { akis.append(b); asagi(); }
   if (b && o.metin && b.firstChild && b.firstChild.nodeType === 3) b.firstChild.nodeValue = o.metin;
   return b;
@@ -843,6 +844,7 @@ function olay(o, gecmis) {
     case 'dur': DUR.yanit(o); if (o.durum === 'bos') arayuz(); break;   // Durdur'un yanıtı (2026-12-14): bos → düğme çözülür
     case 'sirada': DUR.sirada(o.cid, (BEKLEYEN.get(o.cid) || {}).balon); break;   // söz sırada: balonda iptal çarpısı
     case 'sira_iptal': DUR.iptalOlay(o); break;      // iptal (bütün sekmeler) ya da geç (söz başlamış)
+    case 'soz_var': { const y = BEKLEYEN.get(o.cid); if (y) { BEKLEYEN.delete(o.cid); DUR.birak(o.cid); y.balon.remove(); } kapiNot('Sözünüz ulaşmış'); if (!mesgul && !calan && !sesKuyruk.length) bosaDon(); break; }   // aynı cid ikinci kez geldi: ilki sohbette ya da sırada
     case 'hata': if (!gecmis && o.cid && o.cid === BASKONUS.cid) basKonusGeri(); else if (!gecmis && o.cid) { yerelGeriAl(o.cid); if (!mesgul && !calan && !sesKuyruk.length) bosaDon(); arayuz(); } msj('sis h', o.metin); if (!gecmis) { cekirdekOlay('hata', { metin: o.metin }); DUR.bitti(); } break;   // hata yolunda `bitti` gelmeyebilir: Durdur kilidi çözülür
     case 'sistem': durumYaz(o.metin); break;
     case 'sistem_mesaj': if (o.devir && !MASA) { akis.append(devirKarti(o.devir)); asagi(); } else satirBaglari(msj('sis', o.metin), o); break;   // Ortak 0.5.20: devir kartı (etiket.js); Engine satırında bağlantılar
@@ -1036,7 +1038,9 @@ $('giris').addEventListener('submit', async (e) => {
   if (!ws || ws.readyState !== 1) { arayuz(); return; }       // bağlantı yok: metin kutuda kalır
   // Kural: balon Enter'da ANINDA (senkron) çizilir ve kutu boşalır; aşağıdaki hiçbir bekleyiş (ek yükleme, belge dosyası, doğrudan görev) balonu
   // geciktirmez. Düz iletide (etiket, belge, ek yok) bu işleyicide hiç `await` edilen ağ isteği yoktur: tek iş WebSocket'e yazmaktır.
-  const y = yerelBalon(m.trim(), eb.belgeler, EKLER.length > 0);
+  const donen = BASKONUS.donen?.metin === m.trim() ? BASKONUS.donen.cid : undefined;   // yankısı gelmeyen söz: aynı cid, panel iki kez işlemez
+  const y = yerelBalon(m.trim(), eb.belgeler, EKLER.length > 0, donen);
+  if (donen) BASKONUS.donen = null;
   yazi.value = ''; yazi.style.height = ''; girisDurum();
   if (TELEFON) yazi.blur();                         // klavye kapanır: yanıt ekranın tamamında okunur
   const bitti = () => { if (EKB) { EKB.bos(); EKB.diyez.sifirla(); } girisDurum(); if (ETK) ETK.bos(); };
@@ -2016,9 +2020,15 @@ function basKonusGeri(not) {
   clearTimeout(BASKONUS.gitT); BASKONUS.cid = '';
   if (!y || y.balon.classList.contains('sirada')) return false;   // yankılandı ya da panel sırada dedi
   BEKLEYEN.delete(cid); DUR.birak(cid); y.balon.remove(); yaziyaKoy(y.metin);
+  BASKONUS.donen = { cid, metin: y.metin };
   if (not) kapiNot(not);
   if (!mesgul && !calan && !sesKuyruk.length) bosaDon();
   return true;
+}
+function basKonusUlasmis() {                      // kutuya dönen sözün yankısı geç geldi: ikinci kez gönderilmesin
+  const { metin } = BASKONUS.donen; BASKONUS.donen = null;
+  if (yazi.value.endsWith(metin)) { yazi.value = yazi.value.slice(0, -metin.length).trimEnd(); yazi.dispatchEvent(new Event('input')); }
+  kapiNot('Sözünüz ulaşmış');
 }
 // Basınca bu sayfa etkin uç olur (yanıtın sesi telefondan çıksın); yanıt bitip 8 sn geçince dinleme önceki cihaza döner:
 // telefon cepteyken evdeki cihaz "Maestro" sözünü yine duyar. Panel, telefon araya girmeden önceki sırayı geri kurar (panel.py uc_telefon).
@@ -2049,16 +2059,14 @@ if (DOKUNMATIK) {
     gonder: async (metin, bas, bit) => {
       SES.birikimBas = bas; SES.sozBit = bit; BASKONUS.sonAn = performance.now();
       sesBaglami(); isaret('gonder');
-      const { cid } = yerelBalon(metin, null, EKLER.length > 0);
-      BASKONUS.cid = cid;
+      const { cid, balon } = yerelBalon(metin, null, EKLER.length > 0);
       if (await eklerleGonder(metin, true, '', null, null, { basKonus: true, cid })) {
-        clearTimeout(BASKONUS.gitT);
+        clearTimeout(BASKONUS.gitT); BASKONUS.cid = cid;   // ancak sokete yazıldıktan sonra: ek yüklenirken kopan bağlantı sözü ikilemez
         BASKONUS.gitT = setTimeout(() => { if (BASKONUS.cid === cid) basKonusGeri('Sözünüz ulaşmadı; yazı kutusunda'); }, YANIT_BEKLE_MS);
         return true;
       }
-      const y = BEKLEYEN.get(cid); BASKONUS.cid = '';
-      if (y) { BEKLEYEN.delete(cid); y.balon.remove(); }
-      return !y;                                  // balon yoksa söz bu arada yazı kutusuna döndü; varsa modül koyar ve söyler
+      BEKLEYEN.delete(cid); balon.remove();
+      return false;                               // söz gitmedi: modül yazı kutusuna koyar ve söyler
     },
   });
   addEventListener('pointerup', () => { if (ac && ac.state !== 'running') sesBaglami(); }, true);   // iOS sesi parmak kalkınca açar: yanıt duyulsun

@@ -721,11 +721,13 @@ with sync_playwright() as p:
             ekran.reload()
             ekran.get_by_role("button", name="Hologram yüklenemedi", exact=False).click()
             ekran.wait_for_function("!document.documentElement.dataset.holo && glKare > 0")
+            ekran.locator("#odakAc").click()          # telefonda kipler Odak görünümündedir
             ekran.locator("#webglKip").wait_for(state="visible")
             assert ekran.locator("#webglKip").inner_text() == "Hazır"
             soketler[-1].send(json.dumps({"t": "dusunuyor"}))
             ekran.wait_for_function("webglKip.textContent === 'Düşünme'")
         else:
+            ekran.locator("#odakAc").click()          # telefonda kipler Odak görünümündedir
             ekran.locator("#webglKip").wait_for(state="visible")
             assert ekran.locator("#webglKip").inner_text() == "Hazır"
             soketler[-1].send(json.dumps({"t": "dusunuyor"}))
@@ -934,6 +936,7 @@ with sync_playwright() as p:
     assert "ornek@example.org" in bilgi.locator("#bilgiDurum").inner_text()
     bilgi.keyboard.press("Escape")
     soket[0].send(json.dumps({"t": "parti", "acik": False, "hedef": "tv"}))
+    bilgi.locator("#odakAc").click()                  # telefonda kipler ve Parti düğmesi Odak görünümündedir
     bilgi.locator("#partiKip[aria-pressed=true]").click()
     bilgi.locator("#partiKip[aria-pressed=false]").click()
     bilgi.locator("#partiKip[aria-pressed=true]").click()

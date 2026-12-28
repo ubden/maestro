@@ -110,6 +110,33 @@ test("son döküm gelmezse yarım söz gönderilmez, yazı kutusuna düşer", as
   });
 });
 
+test("tanıma hatasında kısmi döküm komut olarak gitmez: yeniden denenir, olmazsa yazı kutusuna düşer", async () => {
+  const kismi = (j, yolla, w) => { if (!j.commit) yolla({ message_type: "partial_transcript", text: "Ali'ye teklifi gönder" }); };
+  for (const kurtul of [true, false]) {
+    let kesin = 0;
+    await sahne({ sure: { SON_MS: 400 }, gelen: (j, yolla) => {
+      if (!j.commit) return kismi(j, yolla);
+      if (kurtul && ++kesin === 2) return yolla({ message_type: "committed_transcript", text: "Ali'ye teklifi gönderme" });
+      yolla({ message_type: "rate_limited", error: "yoğun" });
+    } }, async ({ dugme, panel, kare, giden, yazi }) => {
+      dugme.olay("pointerdown"); await bekle(20); kare(); await dek(() => panel.parca['[data-bk="metin"]']?.textContent, "kısmi döküm");
+      dugme.olay("pointerup"); await dek(() => giden.length || yazi.length, "sonuç");
+      assert.deepEqual([giden, yazi], kurtul ? [["Ali'ye teklifi gönderme"], []] : [[], ["Ali'ye teklifi gönder"]]);
+    });
+  }
+});
+
+test("art arda iki basış: düşen ilk sözün uyarısı ikincisi bitince görünür", async () => {
+  await sahne({ sure: { SON_MS: 120 }, gelen: (j, yolla, w) => { if (j.commit && w.i === 2) yolla({ message_type: "committed_transcript", text: "ikinci söz" }); } }, async ({ dugme, panel, iz, kare, giden }) => {
+    dugme.olay("pointerdown"); await dek(() => iz.basili === 1, "ilk basış"); kare(); await bekle(5); dugme.olay("pointerup"); await bekle(10);
+    dugme.olay("pointerdown"); await dek(() => iz.basili === 2, "ikinci basış"); kare(); await bekle(250);
+    assert.notEqual(panel.dataset.durum, "ipucu", "konuşurken uyarı araya girmez");
+    dugme.olay("pointerup"); await dek(() => giden.length, "ikinci söz");
+    await dek(() => /Önceki söz: .*çevrilemedi/.test(panel.parca['[data-bk="durum"]'].textContent), "geciken uyarı");
+    assert.deepEqual(giden, ["ikinci söz"]);
+  });
+});
+
 test("sayfa ve stil: düğme basılı tutmaya uygun, döküm paneli yerleşimi kaydırmaz, Enter telefonda yeni satır", () => {
   for (const ad of ["durum", "sure", "metin", "ipucu"]) assert.match(HTML, new RegExp(`id="bkPanel"[^]*data-bk="${ad}"[^]*</form>`), ad);
   assert.match(HTML, /<span class="mik-yazi">Basılı tutup konuşun<\/span>/);

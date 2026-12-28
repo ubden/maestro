@@ -393,6 +393,39 @@ class Televizyon(EtkinUcTemel):
         await self.bekle_kosul(lambda: self.etkin() == "konsol:k_aaaaaaaaaa" and panel.OTURUM.ses_ucu.televizyon())
         self.assertEqual(len(gecisler), once, "gidip gelme sohbete satır yazmaz")
 
+    async def test_ikinci_telefon_asil_sirayi_bozmaz(self):
+        a, sa, sayfa, d, sd = await self.tv_etkin()
+        e, kaynak = panel.OTURUM.etkin_uc, panel.OTURUM.ses_ucu.kaynak
+        b, _ = await self.konsol_ac("k_bbbbbbbbbb", dinleyebilir=False)
+        c, _ = await self.konsol_ac("k_cccccccccc", dinleyebilir=False)
+        await self.telefon_al(b)
+        await self.telefon_al(c)
+        await self.telefon_birak(b)
+        await self.telefon_birak(c)
+        await self.bekle_kosul(lambda: self.etkin() == "ajan:" + TV_AJAN)
+        self.assertEqual((e.onceki, panel.OTURUM.ses_ucu.televizyon()), ("konsol:k_aaaaaaaaaa", True))
+        self.assertEqual((panel.OTURUM.ses_ucu.kaynak or {}).get("uc"), (kaynak or {}).get("uc"), "televizyon kapanınca haber telefona gitmez")
+
+    async def test_telefondan_televizyondan_cik_kalici_olur(self):
+        a, sa, sayfa, d, sd = await self.tv_etkin()
+        b, sb = await self.konsol_ac("k_bbbbbbbbbb", dinleyebilir=False)
+        await self.telefon_al(b)
+        self.assertTrue(await panel.OTURUM.hizli_dene({"metin": "televizyondan çık", "sesli": True, "ekler": [], "ws": sb, "mik": True}))
+        self.assertNotEqual(self.cumle(), tv_kipi.ZATEN["cihaz"])
+        await self.telefon_birak(b)
+        await self.bekle_kosul(lambda: self.etkin() == "konsol:k_aaaaaaaaaa")
+        self.assertFalse(panel.OTURUM.ses_ucu.televizyon(), "telefon bırakınca televizyona dönülmez")
+
+    async def test_ayni_soz_ikinci_kez_islenmez(self):
+        b, _ = await self.konsol_ac("k_bbbbbbbbbb", dinleyebilir=False)
+        await self.telefon_al(b)
+        soz = dict(t="kullanici", metin="yarın onda toplantı kur", sesli=True, mik=True, bas_konus=True, cid="abc123def456")
+        await self.yolla(b, **soz)
+        self.assertEqual((await self.soz_al())["cid"], "abc123def456")
+        await self.yolla(b, **dict(soz, sesli=False, mik=False, bas_konus=None))      # zayıf ağ: kullanıcı kutuya dönen sözü yeniden gönderdi
+        await self.al(b, "soz_var", cid="abc123def456")
+        self.assertEqual(panel.OTURUM.kuyrukta(), 0)
+
     async def test_bas_konus_sozu_kapidan_suzulmez(self):
         """Basılı düğme kasıtlıdır ve sayfa çalan sesi keser: konsolun kısa sözü yankı sayılmaz. Masa penceresinde işaret geçersizdir."""
         a, sa = await self.konsol_ac("k_aaaaaaaaaa")

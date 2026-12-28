@@ -52,7 +52,7 @@ export function basKonusKur(d) {
   const ic = (ad) => d.panel.querySelector('[data-bk="' + ad + '"]');
   const e = { durum: ic('durum'), sure: ic('sure'), metin: ic('metin'), ipucu: ic('ipucu') }, etiket = d.dugme.querySelector('.mik-yazi');
   const bosYazi = etiket ? etiket.textContent : '';
-  let etkin = null, son = null, ipucuT = null, kayit = null;
+  let etkin = null, son = null, ipucuT = null, kayit = null, geciken = '';
 
   // ---------- görünüm ----------
   function goster(S, ad) {
@@ -68,13 +68,16 @@ export function basKonusKur(d) {
   }
   function dokum(S) { if (S === son) { e.metin.textContent = metinBirlestir(S.kesin, S.ara); e.sure.textContent = sureYazi((S.bit || performance.now()) - S.bas); } }
   function ipucu(metin, ms = 3200) {
-    if (etkin) return;
+    if (etkin || (son && !son.bitti)) { geciken = 'Önceki söz: ' + metin; return; }   // yeni söz sürüyor: uyarı o bitince görünür
+    const ek = geciken; geciken = '';
+    if (ek) ms = Math.max(ms, 6000);
     clearTimeout(ipucuT); son = null;
     d.panel.dataset.durum = 'ipucu'; d.panel.hidden = false; d.dugme.dataset.bk = ''; d.dugme.setAttribute('aria-pressed', 'false');
     if (etiket) etiket.textContent = bosYazi;
-    e.durum.textContent = metin; e.sure.textContent = ''; e.metin.textContent = ''; e.ipucu.textContent = '';
+    e.durum.textContent = metin; e.sure.textContent = ''; e.metin.textContent = ''; e.ipucu.textContent = ek;
     ipucuT = setTimeout(() => { d.panel.hidden = true; }, ms);
   }
+  function gecikenGoster() { if (geciken && !etkin && !(son && !son.bitti)) { const m = geciken; geciken = ''; ipucu(m, 6000); } }
   const titret = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
 
   // ---------- mikrofon ----------
@@ -166,23 +169,23 @@ export function basKonusKur(d) {
   function olay(S, w, m) {
     if (S.bitti || S.ws !== w) return;
     const tur = m.message_type || '';
-    if (tur === 'partial_transcript') { S.ara = m.text || ''; S.deneme = 0; if (S.kapandi) sonBekle(S); dokum(S); }
+    if (tur === 'partial_transcript') { S.ara = m.text || ''; if (S.kapandi) sonBekle(S); else S.deneme = 0; dokum(S); }   // bırakınca deneme sayısı sınırlıdır: sürekli hata veren servis sözü askıda bırakmaz
     else if (tur === 'committed_transcript') {     // uzun basışta servis ara ara kendisi de kesinleştirir: hepsi birikir
       S.kesin.push(m.text || ''); S.ara = S.eskiAra = ''; S.deneme = 0; S.kesinParca = S.giden; dokum(S);
       if (S.kesinleyen === w) sonuc(S);
     } else if (/error/i.test(tur) || m.error) {
       const metin = m.error || m.message || tur;
-      if (S.kapandi && !/auth|quota|token/i.test(tur + ' ' + metin)) return sonuc(S);   // "yeterli ses yok" gibi: eldekiyle bitir
+      if (S.kapandi && /insufficient_audio|commit_throttled/i.test(tur)) return sonuc(S);   // kesinleştirilecek ses kalmamış: eldekiyle bitir
       yeniden(S, metin);
     }
   }
   function kapat(S) { S.bitti = true; clearTimeout(S.sonT); clearTimeout(S.baglanT); clearInterval(S.saat); clearTimeout(S.kisaT); mikKapat(S); wsKapat(S); if (etkin === S) etkin = null; S.parcalar = []; }
   function hata(S, neden) {
     if (S.bitti) return;
-    const metin = metinBirlestir(S.kesin, S.ara || S.eskiAra), buydu = S === son;
+    const metin = metinBirlestir(S.kesin, S.ara || S.eskiAra);
     kapat(S); d.bitti();
     if (metin) d.yaziyaKoy(metin);
-    if (buydu) ipucu(metin ? 'Tanıma kesildi; duyduğum kısım yazı kutusunda' : 'Konuşma tanınamadı: ' + neden, 5000);
+    ipucu(metin ? 'Tanıma kesildi; duyduğum kısım yazı kutusunda' : 'Konuşma tanınamadı: ' + neden, 5000);
   }
   // Son döküm gelmedi: eldeki söz yarım olabilir, kendiliğinden gönderilmez ("Ali'ye teklifi gönder…" diye başlayan cümlenin sonu eksikse iş yanlış yapılır).
   function sonBekle(S) {
@@ -191,12 +194,13 @@ export function basKonusKur(d) {
   }
   async function sonuc(S) {
     if (S.bitti) return;
+    if (S.karar === 'gonder' && (S.ara || S.eskiAra)) S.karar = 'yaz';   // kesinleşmemiş döküm yarım olabilir: komut olarak gitmez
     const metin = metinBirlestir(S.kesin, S.ara || S.eskiAra), tepe = S.tepe, buydu = S === son;
     kapat(S);
-    if (!metin) { d.bitti(); if (buydu) ipucu(S.gec ? 'Bağlantı yavaş; sözünüz yazıya çevrilemedi' : tepe > 0.0001 ? 'Sözünüzü anlayamadım, bir daha söyler misiniz?' : 'Mikrofondan ses gelmedi'); return; }
-    if (S.karar === 'yaz') { d.bitti(); d.yaziyaKoy(metin); if (buydu) ipucu(S.gec ? 'Bağlantı yavaş; duyduğum kısım yazı kutusunda' : 'Söz yarım kaldı; yazı kutusuna koydum', 5000); return; }
+    if (!metin) { d.bitti(); ipucu(S.gec ? 'Bağlantı yavaş; sözünüz yazıya çevrilemedi' : tepe > 0.0001 ? 'Sözünüzü anlayamadım, bir daha söyler misiniz?' : 'Mikrofondan ses gelmedi'); return; }
+    if (S.karar === 'yaz') { d.bitti(); d.yaziyaKoy(metin); ipucu(S.gec ? 'Bağlantı yavaş; duyduğum kısım yazı kutusunda' : 'Söz yarım kaldı; yazı kutusuna koydum', 5000); return; }
     if (buydu) goster(S, '');
-    if (await d.gonder(metin, S.bas, S.bit)) return titret(10);
+    if (await d.gonder(metin, S.bas, S.bit)) { titret(10); return gecikenGoster(); }
     d.bitti(); d.yaziyaKoy(metin); ipucu('Gönderilemedi; sözünüz yazı kutusunda');
   }
 
