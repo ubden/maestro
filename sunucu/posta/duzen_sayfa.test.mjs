@@ -161,7 +161,7 @@ test("kısa telefon: 360×740'ta akış en az 370 px", () => {
 // sohbet başlığı yatay kayıyor; kırmızı temada 1280 px'te üst çubuk taşıyıp profil düğmesini kesiyordu.
 test("telefon sahnesi ve sohbet başlığı taşmaz; kırmızı temada geniş üst çubuk sığar", () => {
   const css = readFileSync(new URL("../pi/panel/static/ayarlar.css", import.meta.url), "utf8");
-  assert.match(css, /grid-template-areas:"holo durum rozet" "holo kip kip" "ust ust ust"/, "üst denetimler kendi satırında, tam genişlikte");
+  assert.match(css, /grid-template-areas:"holo durum rozet" "ust ust ust"/, "üst denetimler kendi satırında, tam genişlikte");
   assert.match(css, /\.sahne-ust\{grid-area:ust;[^}]*min-width:0;overflow-x:auto/);
   assert.match(css, /\.durum-baslik>\.kabuk-simge\{flex:none;/, "kip simgesi büzülüp yazının üstüne taşmaz");
   const kirmizi = css.match(/@media \(min-width:1181px\) and \(max-width:1360px\)\{([^]*?)\n\}/);

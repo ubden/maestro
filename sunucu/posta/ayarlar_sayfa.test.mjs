@@ -18,7 +18,7 @@ const bolumHtml = (id) => {
 // Eski pencerenin (2026-12-10 öncesi) kullanıcıya görünen ayarları: [ad, denetim kimliği, yeni bölüm]
 const ENVANTER = [
   ["Uygulama (yükle)", "aYukle", "genel"], ["Bildirimler", "aBildirim", "bildirimler"], ["Deneme bildirimi", "aBildirimDene", "bildirimler"],
-  ["Sesli yanıt", "sesliYanit", "ses"], ["Mikrofon", "aMik", "ses"], ["Konuşma sonu beklemesi", "aBekleme", "ses"], ["Her zaman dinle", "aSurekli", "ses"],
+  ["Sesli yanıt", "sesliYanit", "ses"], ["Mikrofon", "aMik", "ses"], ["Bas konuş", "aBasKonus", "ses"], ["Konuşma sonu beklemesi", "aBekleme", "ses"], ["Her zaman dinle", "aSurekli", "ses"],
   ["Uyandırma sözcüğü", "aUyan", "ses"], ["Ses işaretleri", "aIsaret", "ses"], ["Uyandırma sözcüğünü yerelde tanı", "aYerel", "ses"], ["Çift alkışla uyan", "aAlkis", "ses"],
   ["Alkış hassasiyeti", "aAlkisH", "ses"], ["Ses", "aSes", "ses"], ["Seslendirme modeli", "aTts", "ses"], ["Sohbet modeli", "aModel", "model"],
   ["Claude kullanımı", "aKullanim", "model"], ["API yedeği", "aYedek", "model"], ["API yedeği açık", "aYedekAcik", "model"], ["Günlük uyarı eşiği", "aYedekGunluk", "model"],

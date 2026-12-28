@@ -12,7 +12,14 @@ Konsol sayfasını (`sunucu/pi/panel/static/`) değiştirmeden önce okuyun. "Ek
 
 ### Telefon
 
-Sohbet önceliklidir ve sayfa kaymaz. Sahne üstte tek şerittir (ekranın en çok yüzde 30'u ve 128 piksel). Tam sahne Odak düğmesiyle açılır. Ölçüler ve alt bilgi Sistem çekmecesine taşınır.
+Sohbet önceliklidir ve sayfa kaymaz. Sahne üstte tek satırdır (küçük hologram, durum ve Odak düğmesi); kipler ve tam sahne Odak görünümündedir. Ölçüler, alt bilgi ve yanıt süresi Sistem çekmecesine taşınır. Yatay telefonda yalnız başlık, sohbet ve giriş kutusu kalır.
+
+Konuşma bas konuştur (`bas-konus.js`, 28 Aralık 2026). Birincil işaretçisi parmak olan cihazda mikrofon yalnız düğme basılıyken açıktır; sürekli dinleme, uyandırma sözü ve alkış orada çalışmaz.
+
+- Düğme giriş kutusunun altında, tam genişlikte ve 56 piksel yüksektir. Yazarken boş kutuda satırın sonunda simgeye iner, metin girilince yerini gönder düğmesine bırakır.
+- Döküm paneli kutunun üstünde açılır ve yerleşimi kaydırmaz: basılı parmağın altındaki düğme yerinden oynamaz.
+- Söz hiçbir durumda sessizce kaybolmaz: kesilen ya da reddedilen söz yazı kutusuna düşer, kopan tanıma bağlantısı bellekteki sesle artan aralıklarla yeniden kurulur. Balon hemen çizilir; panelden dokuz saniyede yankı gelmezse kalkar ve söz kutuya döner. Son döküm gelmediyse yarım söz kendiliğinden gönderilmez. Kutuya dönen söz değiştirilmeden yeniden gönderilirse aynı kimlikle gider ve panel onu iki kez işlemez.
+- Basmak dinlemeyi bu sayfaya alır, yanıt bitip sekiz saniye geçince önceki cihaza geri verir. Dinleme sırası, devir kaydı ve ses yeri telefon hiç araya girmemiş gibi kalır. Bu gidiş gelişler sohbete satır yazmaz.
 
 ### Neden böyle
 

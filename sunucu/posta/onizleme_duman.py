@@ -83,7 +83,79 @@ def cekmece_ve_alt_bilgi(browser, dinleme_kapali):
     sayfa.close()
 
 
+def bas_konus(p):
+    """Telefonda bas konuş (2026-12-28): sahte mikrofon, sahte tanıma servisi ve gerçek dokunma olaylarıyla uçtan uca."""
+    tarayici = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
+    baglam = tarayici.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, permissions=["microphone"])
+    sayfa, giden, hatalar = baglam.new_page(), [], []
+    sayfa.on("pageerror", lambda hata: hatalar.append(str(hata)))
+    sayfa.route("**/api/stt-token", lambda r: r.fulfill(json={"token": "deneme"}))
+
+    def tanima(ws):
+        ws.on_message(lambda m: ws.send(json.dumps({"message_type": "committed_transcript", "text": "Yarın onda toplantı kur"}))
+                      if json.loads(m).get("commit") else None)
+
+    sayfa.route_web_socket("wss://api.elevenlabs.io/**", tanima)
+
+    def panel(ws):
+        def gelen(m):
+            giden.append(json.loads(m))
+            if giden[-1].get("t") == "kullanici":    # panel sözü bütün sayfalara yankılar; balonu bu çizer
+                ws.send(json.dumps({"t": "kullanici", "metin": giden[-1]["metin"], "cid": giden[-1]["cid"]}))
+        ws.on_message(gelen)
+
+    sayfa.route_web_socket("**/ws", panel)
+    sayfa.goto(adres)
+    sayfa.locator("html[data-gezinme=hazir][data-bas-konus]").wait_for()
+    sayfa.wait_for_function("document.getElementById('konsolDurum').textContent === 'hazır'")
+    kutu = sayfa.locator("#mik").bounding_box()
+    assert kutu["height"] >= 52 and kutu["width"] >= 300, kutu
+    x, y = kutu["x"] + kutu["width"] / 2, kutu["y"] + kutu["height"] / 2
+    cdp = baglam.new_cdp_session(sayfa)
+
+    def dokun(tur, dy=0):
+        cdp.send("Input.dispatchTouchEvent", {"type": tur, "touchPoints": [] if tur in ("touchEnd", "touchCancel") else [{"x": x, "y": y + dy}]})
+
+    def bas():
+        dokun("touchStart")
+        sayfa.locator("#mik[data-bk=dinliyor]").wait_for()
+        sayfa.wait_for_timeout(600)
+
+    sozler = lambda: [g for g in giden if g.get("t") == "kullanici"]
+    dokun("touchStart")
+    dokun("touchEnd")
+    sayfa.locator("#bkPanel[data-durum=ipucu]").wait_for()
+    bas()
+    dokun("touchMove", -140)
+    sayfa.locator("#mik[data-bk=iptal]").wait_for()
+    dokun("touchEnd")
+    sayfa.get_by_text("İptal edildi", exact=True).wait_for()
+    assert not sozler(), "kısa dokunuş ve iptal hiçbir şey göndermemeli"
+    bas()
+    sayfa.screenshot(path=cikti / "telefon-bas-konus.png")
+    dokun("touchCancel")                             # sistem kesti (arama geldi): söz kutuya düşer
+    sayfa.wait_for_function("document.getElementById('yazi').value === 'Yarın onda toplantı kur'")
+    assert not sozler(), "kesilen söz kendiliğinden gitmemeli"
+    sayfa.locator("#yazi").fill("")
+    sayfa.locator("#yazi").blur()
+    bas()
+    dokun("touchEnd")
+    sayfa.locator("#akis .msj.ben:not(.bekliyor)").get_by_text("Yarın onda toplantı kur").wait_for()
+    assert sayfa.locator("#akis .msj.ben").count() == 1, "yankı ikinci balon çizmemeli"
+    assert [(s["metin"], s["sesli"], s["mik"], s["bas_konus"]) for s in sozler()] == [("Yarın onda toplantı kur", True, True, True)]
+    sayfa.locator("#yazi").fill("ilk satır")
+    sayfa.locator("#yazi").press("Enter")
+    assert sayfa.locator("#yazi").input_value() == "ilk satır\n" and len(sozler()) == 1, "telefonda Enter yeni satırdır"
+    sayfa.set_viewport_size({"width": 844, "height": 390})
+    sayfa.locator("#yazi").blur()
+    sayfa.wait_for_function("akis.getBoundingClientRect().height >= 120")
+    assert sayfa.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not hatalar, hatalar
+    tarayici.close()
+
+
 with sync_playwright() as p:
+    bas_konus(p)
     browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     # Tıklama senaryosu bir mikrofon kullanmaz. Boş profilde ilk tıklama
@@ -177,6 +249,8 @@ with sync_playwright() as p:
             for dugme in dugmeler.all()[1:]:
                 page.keyboard.press("Tab")
                 assert dugme.evaluate("e => e === document.activeElement")
+            assert page.locator("#gonder").is_hidden(), "boş kutuda gönder düğmesi yer tutmamalı"
+            page.locator("#yazi").fill("deneme")
             page.locator("#yazi").focus()
             assert page.locator("#gezinme").is_hidden()
             assert page.locator(".kabuk").evaluate("e => parseFloat(getComputedStyle(e).paddingBottom)") == 0
@@ -194,6 +268,7 @@ with sync_playwright() as p:
                     assert 0 <= kutu["y"] < kutu["y"] + kutu["height"] <= gorunur, (secici, kutu)
             page.evaluate("delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize'))")
             page.set_viewport_size({"width": genislik, "height": 900})
+            page.locator("#yazi").fill("")
             page.locator("#yazi").blur()
             assert page.locator("#gezinme").is_visible()
             page.evaluate("scrollTo(0, 0)")
@@ -357,8 +432,14 @@ with sync_playwright() as p:
     sohbet.wait_for_function("document.getElementById('konsolDurum').textContent === 'hazır'")
     soket[0].send(json.dumps({"t": "gecmis", "olaylar": gecmis, "mesgul": False}))
     sohbet.get_by_text("Geçmiş ileti 34", exact=True).wait_for()
-    sohbet.locator("#akis").evaluate("e => e.scrollTop = 0")
+    # Yavaş kaydırma (kare başına bir pikselden az) da geçmişi okumaktır: sayfa parmağın altından dibe kaçmaz.
+    assert sohbet.locator("#akis").evaluate("""async e => {
+        e.scrollTop = e.scrollHeight; await new Promise(requestAnimationFrame);
+        const dip = e.scrollTop; let y = dip;
+        for (let i = 0; i < 60; i++) { y -= 0.5; e.scrollTop = y; await new Promise(requestAnimationFrame); }
+        return dip - e.scrollTop; }""") >= 25
     sohbet.locator("#altaIn").wait_for()
+    sohbet.locator("#akis").evaluate("e => e.scrollTop = 0")
     soket[0].send(json.dumps({"t": "delta", "metin": "Akışta yeni yanıt"}))
     sohbet.locator("#akis .md").get_by_text("Akışta yeni yanıt", exact=True).wait_for()
     assert sohbet.locator("#akis").evaluate("e => e.scrollTop < 2")
@@ -640,11 +721,13 @@ with sync_playwright() as p:
             ekran.reload()
             ekran.get_by_role("button", name="Hologram yüklenemedi", exact=False).click()
             ekran.wait_for_function("!document.documentElement.dataset.holo && glKare > 0")
+            ekran.locator("#odakAc").click()          # telefonda kipler Odak görünümündedir
             ekran.locator("#webglKip").wait_for(state="visible")
             assert ekran.locator("#webglKip").inner_text() == "Hazır"
             soketler[-1].send(json.dumps({"t": "dusunuyor"}))
             ekran.wait_for_function("webglKip.textContent === 'Düşünme'")
         else:
+            ekran.locator("#odakAc").click()          # telefonda kipler Odak görünümündedir
             ekran.locator("#webglKip").wait_for(state="visible")
             assert ekran.locator("#webglKip").inner_text() == "Hazır"
             soketler[-1].send(json.dumps({"t": "dusunuyor"}))
@@ -853,6 +936,7 @@ with sync_playwright() as p:
     assert "ornek@example.org" in bilgi.locator("#bilgiDurum").inner_text()
     bilgi.keyboard.press("Escape")
     soket[0].send(json.dumps({"t": "parti", "acik": False, "hedef": "tv"}))
+    bilgi.locator("#odakAc").click()                  # telefonda kipler ve Parti düğmesi Odak görünümündedir
     bilgi.locator("#partiKip[aria-pressed=true]").click()
     bilgi.locator("#partiKip[aria-pressed=false]").click()
     bilgi.locator("#partiKip[aria-pressed=true]").click()

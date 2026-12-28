@@ -659,11 +659,15 @@ window.addEventListener('load',function(){var d=document.getElementById('acilisD
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
       </button>
       <button type="button" class="ikon mik" id="mik" aria-pressed="false" aria-label="Konuşma modu" title="Konuşma modu: aç, sonra “Maestro” diye seslen">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.6a6 6 0 0 0 5-5.9Z"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.6a6 6 0 0 0 5-5.9Z"/></svg><span class="mik-yazi">Basılı tutup konuşun</span>
       </button>
       <button type="submit" class="ikon gonder" id="gonder" aria-label="Gönder" title="Gönder (Enter; yeni satır: Shift+Enter)">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
       </button>
+      <div class="bk-panel" id="bkPanel" role="status" hidden>
+        <div class="bk-bas"><b data-bk="durum"></b><span class="sayi" data-bk="sure" aria-hidden="true"></span></div>
+        <p data-bk="metin"></p><small data-bk="ipucu"></small>
+      </div>
     </form>
     <div class="sohbet-alt"><button type="button" class="rozet" id="otoRozet" disabled role="switch" aria-checked="false" aria-label="Otomatik onay / Auto approval" title="Otomatik onay / Auto approval">Oto onay</button><button type="button" class="rozet" id="otoUzat" hidden>Süreyi uzat</button><div class="sayac" id="sayac"></div><span id="yanitSure" title="Panel yanıt süresi / Panel response time">– ms</span></div>
   </section>
@@ -754,6 +758,7 @@ window.addEventListener('load',function(){var d=document.getElementById('acilisD
           <option value="hizli">Hızlı (kısa duraksamada gönderir)</option><option value="normal">Normal</option><option value="sabirli">Sabırlı (düşünme payı uzun)</option></select>
           <small>Sustuktan sonra sözünüzün bittiğine karar vermeden önce ne kadar beklenir. Cümle yarım görünüyorsa daha uzun beklenir.</small></div>
         <h4 class="ay-grup">Dinleme ve uyanma</h4>
+        <label class="satir anahtar" id="aBasKonusSatir" hidden><span>Bas konuş<small>Telefonda ve tablette mikrofon yalnız konuşma düğmesine basılı tuttuğunuz sürece açıktır; bırakınca sözünüz gönderilir. Açıkken aşağıdaki dinleme ve uyanma ayarları bu cihazda çalışmaz. Kapatırsanız cihaz bilgisayar gibi sürekli dinler.</small></span><input type="checkbox" id="aBasKonus"></label>
         <label class="satir anahtar"><span>Her zaman dinle<small>Uygulama açılınca mikrofon kendiliğinden açılır ve siz kapatana kadar bekleme halinde dinler. Mikrofon düğmesiyle kapatırsanız siz yeniden açana kadar kapalı kalır.</small></span><input type="checkbox" id="aSurekli"></label>
         <label class="satir anahtar"><span>Uyandırma sözcüğü<small>Bekleme halinde yalnız “Maestro” diye başlayan sözleri dinler. Kapalıyken her konuşmayı soru sayar.</small></span><input type="checkbox" id="aUyan"></label>
         <label class="satir anahtar"><span>Uyandırma sözcüğünü yerelde tanı<small>Bekleme halinde duyulan sesler yalnız Maestro'nun kendi cihazında denetlenir; ElevenLabs ancak “Maestro” duyulunca devreye girer. Kapalıyken her konuşma ElevenLabs'e gider.</small></span><input type="checkbox" id="aYerel"></label>

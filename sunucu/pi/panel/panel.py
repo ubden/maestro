@@ -53,6 +53,7 @@ STATIK["/yedek.js"] = ("yedek.js", "text/javascript")       # API yedeği rozeti
 STATIK.update({"/ofis.js": ("ofis.js", "text/javascript"), "/ofis.css": ("ofis.css", "text/css")})   # Canlı ofis penceresi (2026-12-10; veri /api/ortak/ofis*)
 # Kütüphane (artefaktlar; veri /api/ortak/kutuphane*) ve MCP sayfası (veri /api/mcp/durum): 2026-12-10
 STATIK["/etiket.js"] = ("etiket.js", "text/javascript")     # sohbette "@" ile Engine ajanı etiketleme (2026-12-10; veri /api/ortak/ofis, /api/ortak/ajan-gorev)
+STATIK["/bas-konus.js"] = ("bas-konus.js", "text/javascript")   # telefonda ve tablette bas konuş (2026-12-28)
 STATIK["/ek-kutuphane.js"] = ("ek-kutuphane.js", "text/javascript")   # sohbete Kütüphane'den belge ekleme: ＋ menüsü ve "#" (2026-12-10; veri /api/ortak/kutuphane*)
 STATIK.update({"/kutuphane.js": ("kutuphane.js", "text/javascript"), "/kutuphane.css": ("kutuphane.css", "text/css"), "/mcp.js": ("mcp.js", "text/javascript")})
 # Sohbette zengin gösterim (2026-12-10): md.js'in stili, şema kitaplığı (Mermaid 11.17.2, MIT; yalnız ilk şemada istenir) ve örnek sayfa
@@ -1566,6 +1567,8 @@ class Oturum:
         # mikrofonundan kabul edilen son söz (ajan, an): televizyon etkin uçken sahibi "başında" sayılır (tv_basinda).
         self.etkin_uc = ses_ucu.EtkinUc()
         self.tv_son_soz = None
+        self.son_cid = collections.deque(maxlen=60)   # sıraya alınan sözlerin sayfa kimlikleri: zayıf ağda yeniden gönderilen söz iki kez işlenmez
+        self.uc_telefon = None         # telefonun bas konuşu dinlemeyi geçici aldı: {"uc", "etkin", "onceki", "devir", "ses_tv", "ses_kaynak"} (uc_ileti, uc_gitti)
         self.uc_deneme = None          # Tanı'nın geçici üstlenmesi: {"uc", "etkin", "onceki", "ses_tv", "an"} (uc_deneme_bitir)
         # SENSEI dinleme ucu (2026-12-02 gece): SENSEI'nin mikrofonundan kabul edilen son söz (ajan, an; sensei_basinda) ve
         # "sesim şimdilik buradan" notunun son söylendiği an (sıklık sınırı, MAESTRO_SENSEI_SES_NOT_SN)
@@ -4110,7 +4113,7 @@ async def kt_dosya(req):
 # Televizyon uygun anda (ses, tur, kart, gösterim yokken) kendini yeniler; konsol yalnız "yeni sürüm var · yenile" gösterir.
 STATIK_GRUPLARI = {"tv": ("tv.html", "tv.js", "app.js", "tv-grafana.js", "tv-kumanda.js", "tv-nobet.js", "parti.js"),   # TV ikinci aşama: sayfanın modülleri
                    "konsol": ("index.html", "konsol.js", "app.js", "hologram.js", "pencere.js", "posta.js", "ag.js", "onaylar.js", "yedek.js", "md.js", "gosterim.css", "parti.js", "ofis.js", "ofis.css",
-                              "kutuphane.js", "kutuphane.css", "mcp.js", "ayarlar.js", "duzen.js", "ayarlar.css", "etiket.js", "ek-kutuphane.js", "terminal.js", "saglayici.js", "kurulum.js", "tembel.js",
+                              "kutuphane.js", "kutuphane.css", "mcp.js", "ayarlar.js", "duzen.js", "ayarlar.css", "etiket.js", "ek-kutuphane.js", "bas-konus.js", "terminal.js", "saglayici.js", "kurulum.js", "tembel.js",
                               "ekart.js", "akilli.js", "gorevler.js", "bekleyenler.js") + KT_MODULLER}
 SAYFA_GRUBU = {"tv.html": "tv", "index.html": "konsol"}
 SURUM_META = b'<meta name="maestro-surum" content="">'
@@ -7051,6 +7054,9 @@ async def ws_konsol(req):
             belgeler = ek_belge_kimlikleri(j.get("belgeler")) if j.get("t") == "kullanici" and not j.get("mik") else []   # Kütüphane'den eklenen belgeler (yalnız kimlik)
             if j.get("t") == "kullanici" and isinstance(j.get("metin"), str) and (j["metin"].strip() or ekler or belgeler):
                 cid = j["cid"] if isinstance(j.get("cid"), str) and re.fullmatch(r"[a-z0-9]{6,20}", j["cid"]) else None   # sayfanın iyimser balonu
+                if cid and cid in OTURUM.son_cid:
+                    await ws.send_str(json.dumps({"t": "soz_var", "cid": cid}))
+                    continue
                 if OTURUM.kuyrukta() >= 3:
                     await ws.send_str(json.dumps(dict({"t": "hata", "metin": "kuyruk dolu, önceki iş bitsin"}, **({"cid": cid} if cid else {}))))
                     continue
@@ -7073,11 +7079,13 @@ async def ws_konsol(req):
                 coz = j.get("etiket_coz") is True and not etiketler and not mik and "@" in metin
                 m = {"metin": metin or ("Ekteki dosyaya bak." if ekler or not belgeler else "Ekteki belgeye bak."), "sesli": bool(j.get("sesli")),
                      "tts_model": j.get("tts_model"), "ekler": ekler, "ws": ws, "mik": mik,
-                     **({"ses_uc": ses_uc} if ses_uc else {}), **({"cid": cid} if cid and not mik else {}), **({"belgeler": belgeler} if belgeler else {})}
+                     **({"ses_uc": ses_uc} if ses_uc else {}), **({"cid": cid} if cid and (not mik or j.get("bas_konus") is True) else {}), **({"belgeler": belgeler} if belgeler else {})}
                 m.update(gorev_panel.odak(j))          # görev defteri (3. aşama): konsolda seçili görev ("gorev": "G-n") → kayıt satırı
                 if etiketler or belgeler or coz:
                     m["baglam"] = asyncio.ensure_future(sohbet_baglami(etiketler, belgeler, metin if coz else None))
                     m["baglam"].add_done_callback(lambda f, m=m: m.update(f.result()) if not f.cancelled() and f.exception() is None else None)
+                if m.get("cid"):
+                    OTURUM.son_cid.append(m["cid"])
                 onunde = OTURUM.sira_ekle(m)
                 if onunde and m.get("cid"):            # 2026-12-14: söz sırada; sayfa balonuna "sıradaki sözü iptal et" çarpısı koyar
                     await ws.send_str(json.dumps({"t": "sirada", "cid": m["cid"], "n": onunde}))
@@ -8734,10 +8742,12 @@ async def kapi_suz(ws, j, metin):
       4. Her durumda tura yalnız çıkarmadan sonra KALAN kısım gider. Çıkarılan yalnız yankıya gerçekten benzeyen dizidir
          (masa.yanki_maskesi: en az 4 birim art arda, sözün başında ya da büyük bölümü; 2026-12-02 sınaması H2: "şu an",
          "bu gece" gibi kısa ortak ifadeler sahibin sözünden silinmez)."""
-    if getattr(ws, "tv_dinleme", False) and j.get("bas_konus") is True:
+    if j.get("bas_konus") is True and (getattr(ws, "tv_dinleme", False) or getattr(ws, "masa", None) is None):
         # 2026-12-03 gece: televizyonun mikrofonu kumandanın tuşu (bas-konuş). Tuş basılı değilken mikrofon sessiz, basınca
         # televizyon çalanı kendisi keser: yankı olamaz; kapı ve içerik süzgeçleri kısa gerçek komutları atmasın diye uygulanmaz
-        GUNLUK.info("bas-konuş sözü (kumanda): kapı ve yankı süzgeçleri uygulanmadı (%d sözcük)", len(metin.split()))
+        # 2026-12-28: telefondaki konsolun konuşma düğmesi de böyledir (static/bas-konus.js; basınca sayfa çalan sesi keser)
+        GUNLUK.info("bas-konuş sözü (%s): kapı ve yankı süzgeçleri uygulanmadı (%d sözcük)",
+                    "kumanda" if getattr(ws, "tv_dinleme", False) else "konsol", len(metin.split()))
         return metin
     an = time.time()
     a = ses_ucu_ayari()
@@ -8869,7 +8879,8 @@ async def ses_ucu_ayarla(hedef, neden, kaynak=None):
     gecis_once()
     if not OTURUM.ses_ucu.degistir(hedef, time.time(), neden, ad, kaynak):
         return False
-    gecis_planla()                                  # sohbette "ses ve dinleme: … → …" satırı
+    if not str(neden or "").startswith("telefon"):  # telefonda bas konuş: gidip gelme satır yazmaz
+        gecis_planla()                              # sohbette "ses ve dinleme: … → …" satırı
     GUNLUK.info("ses ucu: %s (neden=%s%s)", hedef, neden, ", " + ad if ad else "")
     await OTURUM.yayinla(OTURUM.ses_ucu.olay(ses_ucu_ayari()["kip"]), kaydet=False)
     await kapi_yayinla()
@@ -9037,6 +9048,14 @@ async def ses_ucu_gec(hedef, kaynak=None, karakter="maestro", soyle=False, uc=No
         # gerçek eski uçta söylenir: hiçbir geçiş "dinleyen uç yok"a düşürmez.
         k_src = (kaynak or {}).get("uc")
         e = o.etkin_uc
+        t, telefon_tv = o.uc_telefon, False
+        if t is not None and e.uc == t["uc"]:        # telefondan "televizyondan çık": telefon bırakınca da televizyona dönülmez
+            telefon_tv = t["ses_tv"] or uc_tv_mi(t["etkin"])
+            t["ses_tv"], t["ses_kaynak"] = False, None
+            if uc_tv_mi(t["etkin"]):
+                t["etkin"] = None
+            if uc_tv_mi(t["onceki"]):
+                t["onceki"] = None
         tv_etkin = acik and uc_tv_mi(e.uc)
         sensei_etkin = acik and uc_sensei_mi(e.uc) and k_src != e.uc
         hedef_uc, neden, ne = None, "", uc or "donus"
@@ -9064,7 +9083,7 @@ async def ses_ucu_gec(hedef, kaynak=None, karakter="maestro", soyle=False, uc=No
             await ses_ucu_ayarla("cihaz", "istek", None)
             s = {"tamam": True, "cumle": tv_kipi.donus(karakter), "durum": "tamam"}
         else:
-            s = {"tamam": True, "cumle": tv_kipi.ZATEN["cihaz"], "durum": "tamam"}
+            s = {"tamam": True, "cumle": tv_kipi.donus(karakter) if telefon_tv else tv_kipi.ZATEN["cihaz"], "durum": "tamam"}
     elif ses_ucu_ayari()["kip"] == ses_ucu.KIP_KAPALI:
         s = {"tamam": False, "cumle": tv_kipi.gecemedim_cumlesi("kapali_ayar"), "durum": "hata"}
     elif o.ses_ucu.televizyon() and tv_hazir():
@@ -9773,7 +9792,14 @@ async def etkin_uc_ayarla(k, neden, ses_takip=False, devir=None, kaynak=None):
     gecis_once()
     if not e.degistir(k, time.time(), neden, devir=devir):
         return False
-    gecis_planla()
+    t = OTURUM.uc_telefon
+    if t is not None and eski == t["uc"]:            # telefon bıraktı ya da yerini başka uç aldı: sıra, telefon hiç araya girmemiş gibi kalır
+        OTURUM.uc_telefon = None
+        e.onceki = next((u for u in (t["etkin"], t["onceki"]) if u and u not in (k, eski)), None)
+        if k is not None and k == t["etkin"] and devir is None:
+            e.devir = t["devir"]
+    if not str(neden or "").startswith("telefon"):  # telefonda bas konuş dinlemeyi kısa süreliğine alıp geri verir: sohbete geçiş satırı yazılmaz
+        gecis_planla()
     GUNLUK.info("etkin uç: %s → %s (neden=%s%s)", uc_ad(eski) or "boş", uc_ad(k) or "boş", neden,
                 ", önceki=" + uc_ad(e.onceki) if e.onceki else "")
     if k is not None and uc_tv_mi(k):
@@ -9868,7 +9894,18 @@ async def uc_ileti(ws, j):
         e = OTURUM.etkin_uc
         deneme = uc_tv_mi(k) and (j.get("deneme") is True or neden == "tani") and e.uc != k
         once = {"uc": k, "etkin": e.uc, "onceki": e.onceki, "ses_tv": OTURUM.ses_ucu.televizyon(), "an": time.time()} if deneme else None
-        if await uc_ustlen(ws, neden or "yerel", j.get("guclu") is not False) and once is not None and e.uc == k:
+        telefon, t = None, OTURUM.uc_telefon
+        if neden == "telefon" and e.uc != k:
+            # ikinci telefon birincinin yerine geçerse asıl sıra korunur: birinci telefon "etkin uç" sayılmaz
+            telefon = dict(t, uc=k) if t is not None and t["uc"] == e.uc else {
+                "uc": k, "etkin": e.uc, "onceki": e.onceki, "devir": e.devir, "ses_tv": OTURUM.ses_ucu.televizyon(),
+                "ses_kaynak": OTURUM.ses_ucu.kaynak}
+            if telefon["etkin"] == k:                # sürekli dinleyen telefon dinlemeyi geri aldı: gerçek uçtur
+                telefon = None
+        verildi = await uc_ustlen(ws, neden or "yerel", j.get("guclu") is not False)
+        if verildi and e.uc == k and (telefon is not None or neden != "telefon"):   # telefon sürekli dinlemeye geçtiyse artık gerçek uçtur
+            OTURUM.uc_telefon = telefon
+        if verildi and once is not None and e.uc == k:
             OTURUM.uc_deneme = once
             GUNLUK.info("etkin uç: %s geçici deneme (tanı); bitince %s geri kurulur", uc_ad(k), uc_ad(once["etkin"]) or "boş uç")
     elif islem == "birak":
@@ -9877,6 +9914,8 @@ async def uc_ileti(ws, j):
         if d is not None and d["uc"] == k and e.uc == k and time.time() - d["an"] < UC_DENEME_SN:
             await uc_deneme_bitir(d)
             return
+        if OTURUM.uc_telefon is not None and OTURUM.uc_telefon["uc"] == k:
+            OTURUM.uc_telefon = None                 # dinlemeyi bilerek kapattı: saklanan sıraya dönülmez
         if e.uc == k and e.birak(time.time(), "birakti:" + (neden or "yerel")):
             GUNLUK.info("etkin uç: %s bıraktı (neden=%s); dinleyen uç yok", uc_ad(k), neden or "-")
             await etkin_uc_yayinla()
@@ -9922,6 +9961,13 @@ async def uc_gitti(k, neden):
     karar, hedef = ses_ucu.gitti_karari(OTURUM.etkin_uc, k, uc_dinleyebilir)
     if karar == "degisme":
         return False
+    t = OTURUM.uc_telefon
+    if t is not None and t["uc"] == k:               # telefonun bas konuşu bitti (ya da telefon koptu): önceki sıra geri kurulur
+        hedef = next((u for u in (t["etkin"], t["onceki"]) if u and u != k and uc_dinleyebilir(u)), None)
+        await etkin_uc_ayarla(hedef, "telefon_bitti:" + ("onceki" if hedef else "bos"), kaynak=t["ses_kaynak"] or uc_kaynagi(t["onceki"]))
+        if t["ses_tv"] and not OTURUM.ses_ucu.televizyon() and tv_kipi.tv_baglantilari(OTURUM.baglantilar):
+            await ses_ucu_ayarla("televizyon", "telefon_bitti", t["ses_kaynak"])
+        return True
     return await etkin_uc_ayarla(hedef, "gitti:%s:%s" % (neden, "onceki" if hedef else "bos"))
 
 

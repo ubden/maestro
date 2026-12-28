@@ -165,7 +165,7 @@ test('kaynak: innerHTML yok, durağan içe aktarım yok, yalnız panelin görev 
   assert.match(KONSOL, /girisEtiketi\(b, o\.giris\); if \(o\.gorev\) gorevOlay\(\{ t: 'kullanici', gorev: o\.gorev, balon: b \}\); \}/, 'görev sözünün balonu');
   assert.match(KONSOL, /msj\('ben', o\.metin, o\.kart \? 'KART' : o\.masa \? 'MASA' : o\.slack \? 'SLACK' : icRozet\(o\.ic\) \|\| o\.sesli\)/, 'var olan rozet zinciri değişmedi');
   const g = KONSOL.slice(KONSOL.indexOf('function gonder('), KONSOL.indexOf('const YANIT_BEKLE_MS'));
-  assert.match(g, /cid: !sesli && ek && ek\.cid \? ek\.cid : undefined, etiket_coz: !sesli && ek && ek\.coz \? true : undefined,\n\s+gorev: !sesli \? gorevOdagi\(\) : undefined \}\)\);/,
+  assert.match(g, /cid: \(!sesli \|\| ek\?\.basKonus\) && ek && ek\.cid \? ek\.cid : undefined, etiket_coz: !sesli && ek && ek\.coz \? true : undefined,\n\s+gorev: !sesli \? gorevOdagi\(\) : undefined \}\)\);/,
     'odak yalnız yazılı sözde, WS iletisinin `gorev` alanında');
   assert.ok(g.indexOf('gorevOdagi()') > g.indexOf("ws.readyState !== 1) return false;"), 'odak bağlantı denetiminden sonra tüketilir (gitmeyen söz odağı yemez)');
   assert.ok(HTML.indexOf('<script type="module" src="gorevler.js"></script>') > HTML.indexOf('<script type="module" src="akilli.js"></script>'));

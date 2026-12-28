@@ -25,6 +25,8 @@ Tarayıcınız uygulama kurmayı destekliyorsa konsolu ana ekrana ekleyin; bildi
 
 - Yazın ve Enter'a basın; yeni satır için Shift+Enter kullanın. Artı düğmesi dosya, fotoğraf ya da Kütüphane belgesi ekler.
 - Mikrofon düğmesi konuşma kipini açar. Uyandırma servisi kuruluysa "Maestro" diye seslenin.
+- Telefonda ve tablette konuşma bas konuştur: "Basılı tutup konuşun" düğmesini basılı tutun, bırakınca sözünüz gönderilir. Yukarı kaydırıp bırakmak iptal eder. Araya arama girerse söz yazı kutusuna düşer. Bilgisayar gibi sürekli dinlemesi için Ayarlar > Ses ve dinleme > Bas konuş kutusunu kapatın.
+- Telefonda Enter yeni satıra geçer; ok düğmesi gönderir.
 - Maestro çalışırken yazdığınız söz sıraya girer. Sıradaki sözü balonundaki çarpıyla iptal edin.
 - **Durdur** düğmesi süren işi keser, sesi susturur, bekleyen onay kartlarını iptal eder ve konsoldan sıraya giren sözleri düşürür. Slack'ten gelen işlere ve rutinlere dokunmaz.
 - Geçmiş düğmesi eski sohbetleri açar; gizli görünen alanlar orada maskelenir.
