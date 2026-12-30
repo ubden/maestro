@@ -10746,6 +10746,7 @@ async def api_ortak_onay_karar(req):
     try:
         s = await ortak_istek("POST", "/api/v1/konsol/onay/%d/karar" % no, govde, sure=90)
     except OrtakHatasi as h:
+        GUNLUK.info("ortak onay kararı tutmadı (%s): O-%d %s, durum %s: %s", ortak_kaynak(req), no, karar, h.durum, str(h.neden or "")[:200])
         if h.durum == 409:
             gorev_panel.ortak_tazele()               # Bekleyenler (4. aşama): liste değişmiş; önbellek arka planda tazelenir (tek uçuş)
             return ortak_yanit({"tamam": False, "degisti": True, "neden": h.neden or "O-%d değişti; liste yenilendi, yeniden bakın" % no}, 409)

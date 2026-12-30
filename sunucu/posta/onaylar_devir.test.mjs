@@ -39,14 +39,14 @@ globalThis.setInterval = () => 0;                            // pencerenin 60 sn
 
 const DEVIR = { gorev: 'ABC-227', gorev_url: 'https://engine.ornek.com/ABC/issues/ABC-227', ajan: 'gokhan', ajan_gorunen: 'Gökhan Demir', baslik: 'Fatura eşleme',
   durum: 'sirada', neden: '', deneme: 0, deneme_sinir: 2, son: 0, an: 1765600000, acildi: '', elle: false };
-let devirler = [DEVIR], onaylar = [], planlar = [];
+let devirler = [DEVIR], onaylar = [], planlar = [], kararYaniti = { tamam: true };
 const kararlar = [];
 const istekler = [];
 globalThis.fetch = async (yol, secenek) => {
   yol = String(yol); istekler.push(yol);
   if (yol === '/api/ortak/onay/karar') kararlar.push(JSON.parse(secenek.body));
   const j = yol === '/api/ortak/onay?durum=acik' ? { tamam: true, onaylar, planlar }
-    : yol === '/api/ortak/onay/karar' ? { tamam: true } : yol === '/api/ortak/oto-onay' ? { tamam: true, kurallar: [] }
+    : yol === '/api/ortak/onay/karar' ? kararYaniti : yol === '/api/ortak/oto-onay' ? { tamam: true, kurallar: [] }
     : yol === '/api/ortak/yol' ? { tamam: true, yollar: [] } : yol === '/api/ortak/devir' ? { tamam: true, acik: false, gunluk: { n: 0, sinir: 3 }, devirler: [...devirler] }
       : { tamam: false, neden: 'bilinmeyen uç' };
   return { ok: true, status: 200, json: async () => j };
@@ -137,4 +137,32 @@ test('posta kartı saatli kararı Berlin dakikasıyla iletir, planlanan kart yal
     planlar[0].durum = durum; await goster();
     assert.equal(bul('Zamanlamayı iptal et'), undefined); assert.equal(bul('Onayla'), undefined);
   }
+});
+
+test('tutmayan saat: neden kartın içinde kalır, seçilen saat kaybolmaz; kart değiştiyse soru kapanır', async () => {
+  const kart = { tur: 'posta', id: 7, surum: 1, durum: 'bekliyor', zamanlama_acik: true };
+  const alan = () => pencere.hepsi().find((d) => d.id === 'oyPano-onay');
+  const bul = (ad) => alan().hepsi().find((d) => d.tagName === 'button' && d.textContent === ad);
+  const saatKutusu = () => alan().hepsi().find((d) => d.type === 'datetime-local');
+  const satir = () => pencere.hepsi().find((d) => d._oz.role === 'status' && d.className.startsWith('ag-not')).textContent;   // sekmelerin altındaki sonuç satırı
+  onaylar = [{ ...kart }]; planlar = [];
+  window.maestroOnaylar.ac('onay'); await bekle(0);
+  await bul('Saat seç')._olay.click[0]();
+  const saat = saatKutusu();
+  saat.reportValidity = () => true; saat.value = '2030-07-15T09:30';
+  kararYaniti = { tamam: false, degisti: true, neden: 'ek onaylı kopyada korunamıyor' };
+  await bul('Gönderimi zamanla')._olay.click[0]();
+  assert.match(alan().textContent, /Zamanlanmadı: ek onaylı kopyada korunamıyor/, 'neden kartın içinde');
+  assert.equal(saatKutusu(), saat, 'saat kutusu ve seçim duruyor');
+  assert.equal(bul('Gönderimi zamanla').disabled, false, 'yeniden denenebilir');
+  assert.equal(satir(), '', 'aynı neden iki yerde yazılmaz');
+  onaylar = [{ ...kart, surum: 2 }];
+  await bul('Gönderimi zamanla')._olay.click[0]();
+  assert.equal(saatKutusu(), undefined, 'kart yenilendi: eski sürümün sorusu kapanır');
+  assert.match(satir(), /Zamanlanmadı: ek onaylı kopyada korunamıyor/);
+  await bul('Saat seç')._olay.click[0]();
+  const yeni = saatKutusu(); yeni.reportValidity = () => true; yeni.value = '2030-07-15T09:30';
+  kararYaniti = { tamam: true, metin: 'O-7 zamanlandı' }; onaylar = [];
+  await bul('Gönderimi zamanla')._olay.click[0]();
+  assert.equal(satir(), 'O-7 zamanlandı');
 });

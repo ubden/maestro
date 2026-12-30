@@ -289,6 +289,7 @@ def bitti(kod):
 KAPI_ARAC = {"Read", "Grep", "Glob", "WebSearch", "Skill"}
 KAPI_KOMUT = {"maestro-mail": {"oku", "ara", "kutular", "bekleyen"}, "maestro-hafiza": {"ara", "oku", "katalog"},
               "maestro-bul": None, "maestro-zabbix": {"sorunlar"}, "maestro-not": {"oku", "dizin"}, "maestro-defter": {"bugun", "hafta", "listele", "goster", "ozet"},
+              "maestro-ortak-ara": None, "maestro-engine": {"durum", "bekleyenler", "biten"},
               "maestro-arac": {"posta_oku", "posta_ara", "posta_eslestir", "posta_gonderen_tani", "muhatap_bul", "olgu_ara", "kisi_ara",
                                "hafiza_ara", "hafiza_oku", "defter_takvim"},
               "maestro-posta-nobet": {"goster", "bitti"}, "maestro-bildir": None}

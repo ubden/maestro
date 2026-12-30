@@ -82,6 +82,9 @@ const PLAN_DURUM = { zamanlandi: 'Zamanlandı', gonderiliyor: 'Gönderiliyor', t
 function saatSecilebilir(o) {
   return o.tur === 'posta' && o.durum === 'bekliyor' && o.zamanlama_acik === true;
 }
+function kartDuruyor(o, liste) {                      // tutmayan karar: kart aynı sürümle bekliyorsa soru (seçilen saat, not) açık kalır
+  return !!o && liste.some((x) => x.id === o.id && x.surum === o.surum && x.durum === o.durum);
+}
 // Seçilen gönderim saatini Ortak kendi sabit dilimiyle okur (onay_zamani.py). Buradaki etiket konsolun ayarına DEĞİL ona bağlıdır:
 // yanlış dilim yazarsa ileti yanlış saatte gider. Ortak dilimi değişirse burası da değişir.
 const GONDERIM_DILIMI = 'Europe/Berlin', GONDERIM_YERI = GONDERIM_DILIMI.split('/').pop();
@@ -268,10 +271,16 @@ function sor(k, metin, dugmeMetni, sinif, yap, girdiTuru, onayKutusu) {
     evet.disabled = vaz.disabled = true; G.mesgul++;
     k.not.className = 'ag-not ipucu'; k.not.textContent = 'gönderiliyor…';
     const j = await yap(saat ? saat.value : n);
-    G.mesgul--; soruKapat();
-    const yazi = j.tamam ? (String(j.metin || '').split('\n')[0] || 'Yapıldı.') : (j.neden || 'yapılamadı');
+    G.mesgul--;
+    const yazi = j.tamam ? (String(j.metin || '').split('\n')[0] || 'Yapıldı.') : (saat && j.degisti ? 'Zamanlanmadı: ' : '') + (j.neden || 'yapılamadı');
     canliNot.textContent = yazi;
-    await yenile();                                   // kart listeden düşebilir: sonuç başlığın altında da görünsün
+    if (j.tamam) { soruKapat(); await yenile(); }     // kart listeden düşebilir: sonuç başlığın altında da görünsün
+    else {                                            // neden kartın içinde görünür; yalnız üstteki satır, liste kaydırılmışken fark edilmiyordu
+      k.not.className = 'ag-not'; k.not.textContent = yazi;
+      await yenile();
+      if (kartDuruyor(k.kayit, D.onaylar)) { evet.disabled = vaz.disabled = false; sonuc.textContent = ''; (saat || not || vaz).focus(); return; }
+      soruKapat(); ciz();
+    }
     sonuc.className = 'ag-not' + (j.tamam ? ' iyi' : ''); sonuc.textContent = yazi;
   });
   k.eylem.append(kutu); G.soru = { kutu };
@@ -318,6 +327,7 @@ function onayKarti(o) {
   const yazi = (s) => String(s || '').split('{no}').join(no);
   const k = kartIskelet(no, o.isteyen, [...(tt.etiket ? [[tt.etiket, false]] : []), ...(ih ? [['uyarılı', true]] : []),
     ...bayraklar(o).filter((b) => b !== tt.etiket).map((b) => [b, true])], PLAN_DURUM[o.durum] || sureYazi(o.olusturma, Date.now()) + ' bekliyor');
+  k.kayit = o;
   k.bas.lastChild.title = tarihYazi(o.olusturma);
   if (ih) {                                           // kartın İLK satırı: kırmızı uyarı (hüküm + bulgu sayısı)
     const u = el('div', 'oy-ihtar', String(ih.ozet || 'UYARI'));
